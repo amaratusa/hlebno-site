@@ -8,9 +8,11 @@
 </head>
 <body>
 <header class="hdr"><div class="hdr-in">
-  <button class="burger" type="button" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="hdr-left">
+    <button class="burger" type="button" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="Основное меню"><a class="" href="menu.html">Меню</a><a class="" href="delivery.html">Доставка</a><a class="" href="about.html">О нас</a><a class="" href="contacts.html">Контакты</a></nav>
+  </div>
   <a class="logo" href="index.html">ХЛЕБНО</a>
-  <nav class="nav" aria-label="Основное меню"><a class="" href="menu.html">Меню</a><a class="" href="delivery.html">Доставка</a><a class="" href="about.html">О нас</a><a class="" href="contacts.html">Контакты</a></nav>
   <div class="tools">
     <a class="ico" data-account href="login.html" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
     <a class="ico" href="cart.html" aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="n" data-cart-badge hidden></span></a>
@@ -29,15 +31,55 @@
 </div>
 <main>
 
-<section class="login wrap">
-  <h1>Вход</h1>
-  <p class="lead" style="margin:0 auto">Личный кабинет</p>
-  <form data-login action="profile.html" method="post">
-    <label>Почта<input type="email" name="email" value="demo@hlebno.ru" autocomplete="username"></label>
-    <label>Пароль<input type="password" name="password" value="demopass" autocomplete="current-password"></label>
-    <button class="btn" type="submit" style="width:100%">Войти</button>
-  </form>
-  <p class="hint">Демо-вход: demo@hlebno.ru. Пароль демонстрационный.</p>
+<section class="login wrap" data-auth-login>
+  <h1 data-auth-title>Вход</h1>
+  <p class="lead" data-auth-lead>В личный кабинет</p>
+  <div class="auth-tabs" data-auth-tabs role="tablist" aria-label="Способ входа">
+    <button type="button" class="on" data-tab="phone">По телефону</button>
+    <button type="button" data-tab="email">По почте</button>
+  </div>
+
+  <div data-step="phone">
+    <form data-phone-form>
+      <label>Номер телефона<input type="tel" name="phone" inputmode="numeric" autocomplete="tel" placeholder="+7" value="+7"></label>
+      <p class="field-err" data-err hidden></p>
+      <button class="btn" type="submit" style="width:100%">Получить код</button>
+    </form>
+  </div>
+
+  <div data-step="code" hidden>
+    <form data-code-form>
+      <p class="auth-note">Код отправим на <b data-code-phone></b></p>
+      <label>Код из SMS<input type="text" name="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code"></label>
+      <p class="field-err" data-err hidden></p>
+      <p class="demo">Демо: код 1234, SMS пока не отправляются</p>
+      <button class="btn" type="submit" style="width:100%">Войти</button>
+      <p class="hint"><button type="button" class="link" data-resend disabled>Отправить код ещё раз через <span data-timer>60</span> с</button></p>
+      <p class="hint"><button type="button" class="link" data-change-phone>Изменить номер</button></p>
+      <p class="hint" data-resend-ok hidden></p>
+    </form>
+  </div>
+
+  <div data-step="name" hidden>
+    <form data-name-form>
+      <p class="auth-note">Номер <b data-new-phone></b> ещё не зарегистрирован. Как к вам обращаться?</p>
+      <label>Имя<input type="text" name="name" autocomplete="name"></label>
+      <p class="field-err" data-err hidden></p>
+      <button class="btn" type="submit" style="width:100%">Создать аккаунт</button>
+    </form>
+  </div>
+
+  <div data-step="email" hidden>
+    <form data-email-form>
+      <label>Почта<input type="email" name="email" autocomplete="username"></label>
+      <label>Пароль<input type="password" name="password" autocomplete="current-password"></label>
+      <p class="field-err" data-err hidden></p>
+      <button class="btn" type="submit" style="width:100%">Войти</button>
+      <p class="hint"><a href="forgot.html">Забыли пароль?</a></p>
+    </form>
+  </div>
+
+  <p class="hint" data-auth-register-link>Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
 </section>
 
 </main>

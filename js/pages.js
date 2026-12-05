@@ -94,7 +94,8 @@
         }
         if (e.target.closest("[data-add]")) {
           C.add(id, qty);
-          location.href = "cart.html";
+          if (window.HlebnoSheet) window.HlebnoSheet.open();
+          else location.href = "cart.html";
         }
       });
     }
@@ -206,11 +207,18 @@
     const DEMO_BAD = "Невский проспект, 1";
     const saved = sessionStorage.getItem("hlebno-addr");
     let address = saved != null ? saved : DEMO_OK;
+    const user0 = C.auth();
+    let contactName = user0 ? user0.name || "" : "";
+    let contactPhone = user0 && user0.phone ? C.formatPhone(user0.phone) : "";
     if (root.dataset.ready === "1") {
       const inp = root.querySelector("[name=address]");
       if (inp) address = inp.value;
       const m = root.querySelector("[data-method]");
       if (m) method = m.value;
+      const nm = root.querySelector("[name=name]");
+      if (nm) contactName = nm.value;
+      const ph = root.querySelector("[name=phone]");
+      if (ph) contactPhone = ph.value;
     }
 
     function paint() {
@@ -266,6 +274,11 @@
         '<div><div class="k" style="font-size:13px;color:var(--soft);margin:18px 0 8px">Оплата</div>' +
         '<div class="pay times"><button type="button" class="on" data-pay>Картой онлайн</button>' +
         '<button type="button" data-pay>При получении · демо</button></div></div>' +
+        '<div class="split" style="margin-top:8px"><label>Имя<input type="text" name="name" autocomplete="name" value="' +
+        contactName.replace(/"/g, "&quot;") +
+        '"></label><label>Телефон<input type="tel" name="phone" autocomplete="tel" value="' +
+        contactPhone.replace(/"/g, "&quot;") +
+        '"></label></div>' +
         '<label style="margin-top:8px">Комментарий<textarea name="comment" rows="3" placeholder="Например, домофон или подъезд. Демо"></textarea></label>' +
         "</form>" +
         '<aside class="sum"><h2>Итого</h2>' +
@@ -347,6 +360,8 @@
         const payBtn = root.querySelector("[data-pay].on");
         const comment = (root.querySelector("[name=comment]") || {}).value || "";
         const user = C.auth();
+        const nameVal = (root.querySelector("[name=name]") || {}).value || (user ? user.name : "") || "";
+        const phoneVal = (root.querySelector("[name=phone]") || {}).value || (user ? user.phone : "") || "";
         C.placeOrder({
           items: C.lines().map(function (l) {
             return { id: l.id, qty: l.qty, price: l.product.p, title: l.product.t };
@@ -359,7 +374,9 @@
           sub: cur.sub,
           fee: cur.fee,
           total: cur.total,
-          email: user ? user.email : "demo@hlebno.ru",
+          name: nameVal,
+          phone: phoneVal,
+          email: user && user.email ? user.email : "",
           demo: true,
         });
         location.href = "success.html";
@@ -376,29 +393,326 @@
       suc.innerHTML =
         '<section class="success wrap"><h1>Заказа пока нет</h1><p class="lead" style="margin:0 auto 32px">Соберите корзину и оформите заказ.</p><a class="btn" href="menu.html">Смотреть меню</a></section>';
     } else {
-      const mail = o.email || "demo@hlebno.ru";
+      const contact =
+        o.email
+          ? " Письмо отправим на " + o.email + "."
+          : o.phone
+          ? " Напишем на номер " + (C.formatPhone ? C.formatPhone(o.phone) : o.phone) + "."
+          : "";
       suc.innerHTML =
         '<section class="success wrap"><div class="ok-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg></div>' +
         "<h1>Заказ принят</h1>" +
         '<p class="lead" style="margin:0 auto 12px">Номер заказа ' +
         o.id +
         ". Демо</p>" +
-        '<p class="lead" style="margin:0 auto 32px">Мы начнём собирать заказы в день открытия, после Нового года. Письмо отправим на ' +
-        mail +
-        ". Демо</p>" +
+        '<p class="lead" style="margin:0 auto 32px">Мы начнём собирать заказы в день открытия, после Нового года.' +
+        contact +
+        " Демо</p>" +
         '<a class="btn" href="orders.html">К заказам</a></section>';
     }
   }
 
+  /* —— auth helpers —— */
+  function authNext() {
+    return new URLSearchParams(location.search).get("next") || "profile.html";
+  }
+  function showErr(root, text) {
+    const el = root.querySelector("[data-err]");
+    if (!el) return;
+    if (text) {
+      el.hidden = false;
+      el.textContent = text;
+    } else {
+      el.hidden = true;
+      el.textContent = "";
+    }
+  }
+  function bindPhoneMask(input) {
+    if (!input || input.dataset.masked === "1") return;
+    input.dataset.masked = "1";
+    if (!input.value) input.value = "+7";
+    input.addEventListener("focus", function () {
+      if (!input.value) input.value = "+7";
+    });
+    input.addEventListener("input", function () {
+      input.value = C.formatPhone(input.value);
+    });
+  }
+
   /* —— login —— */
-  const loginForm = document.querySelector("[data-login]");
-  if (loginForm) {
-    loginForm.addEventListener("submit", function (e) {
+  const loginRoot = document.querySelector("[data-auth-login]");
+  if (loginRoot) {
+    if (C.auth()) {
+      location.replace(authNext());
+    } else {
+      const tabs = loginRoot.querySelector("[data-auth-tabs]");
+      const title = loginRoot.querySelector("[data-auth-title]");
+      const lead = loginRoot.querySelector("[data-auth-lead]");
+      const registerLink = loginRoot.querySelector("[data-auth-register-link]");
+      let pendingPhone = "";
+      let resendLeft = 0;
+      let resendTimer = null;
+
+      function step(name) {
+        loginRoot.querySelectorAll("[data-step]").forEach(function (el) {
+          el.hidden = el.getAttribute("data-step") !== name;
+        });
+        const onPhoneFlow = name === "code" || name === "name";
+        if (tabs) tabs.hidden = onPhoneFlow;
+        if (registerLink) registerLink.hidden = onPhoneFlow;
+        if (title) title.textContent = name === "name" ? "Регистрация" : "Вход";
+        if (lead) {
+          lead.textContent =
+            name === "code"
+              ? "Введите код из SMS"
+              : name === "name"
+              ? "Как к вам обращаться"
+              : "В личный кабинет";
+        }
+      }
+      function setTab(which) {
+        loginRoot.querySelectorAll("[data-tab]").forEach(function (b) {
+          b.classList.toggle("on", b.getAttribute("data-tab") === which);
+        });
+        step(which === "email" ? "email" : "phone");
+      }
+      function startResend() {
+        resendLeft = 60;
+        const btn = loginRoot.querySelector("[data-resend]");
+        const timer = loginRoot.querySelector("[data-timer]");
+        if (btn) btn.disabled = true;
+        if (resendTimer) clearInterval(resendTimer);
+        function tick() {
+          if (timer) timer.textContent = String(resendLeft);
+          if (resendLeft <= 0) {
+            clearInterval(resendTimer);
+            resendTimer = null;
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "Отправить код ещё раз";
+            }
+            return;
+          }
+          if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = "Отправить код ещё раз через <span data-timer>" + resendLeft + "</span> с";
+          }
+          resendLeft -= 1;
+        }
+        tick();
+        resendTimer = setInterval(tick, 1000);
+      }
+
+      loginRoot.querySelectorAll("[data-tab]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          setTab(b.getAttribute("data-tab"));
+        });
+      });
+      bindPhoneMask(loginRoot.querySelector("[data-step=phone] [name=phone]"));
+
+      const phoneForm = loginRoot.querySelector("[data-phone-form]");
+      if (phoneForm) {
+        phoneForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const input = phoneForm.querySelector("[name=phone]");
+          if (!C.isPhone(input.value)) {
+            showErr(phoneForm, "Введите номер телефона полностью, в формате +7 (999) 123-45-67");
+            return;
+          }
+          showErr(phoneForm, "");
+          pendingPhone = C.toE164(input.value);
+          const label = loginRoot.querySelector("[data-code-phone]");
+          if (label) label.textContent = C.formatPhone(pendingPhone);
+          step("code");
+          startResend();
+          const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
+          if (codeInput) {
+            codeInput.value = "";
+            codeInput.focus();
+          }
+        });
+      }
+
+      const codeForm = loginRoot.querySelector("[data-code-form]");
+      if (codeForm) {
+        const codeInput = codeForm.querySelector("[name=code]");
+        if (codeInput) {
+          codeInput.addEventListener("input", function () {
+            codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 4);
+          });
+        }
+        codeForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const code = (codeForm.querySelector("[name=code]") || {}).value || "";
+          if (code.length !== 4) {
+            showErr(codeForm, "Введите четырёхзначный код");
+            return;
+          }
+          if (code !== "1234") {
+            showErr(codeForm, "Неверный код. Для демо введите 1234");
+            return;
+          }
+          showErr(codeForm, "");
+          const existing = C.findByPhone(pendingPhone);
+          if (existing) {
+            C.loginByPhone(pendingPhone);
+            location.href = authNext();
+            return;
+          }
+          const np = loginRoot.querySelector("[data-new-phone]");
+          if (np) np.textContent = C.formatPhone(pendingPhone);
+          step("name");
+          const nameInput = loginRoot.querySelector("[data-name-form] [name=name]");
+          if (nameInput) nameInput.focus();
+        });
+        const change = codeForm.querySelector("[data-change-phone]");
+        if (change) {
+          change.addEventListener("click", function () {
+            if (resendTimer) clearInterval(resendTimer);
+            step("phone");
+            const input = loginRoot.querySelector("[data-phone-form] [name=phone]");
+            if (input) {
+              input.value = C.formatPhone(pendingPhone);
+              input.focus();
+            }
+          });
+        }
+        const resend = codeForm.querySelector("[data-resend]");
+        if (resend) {
+          resend.addEventListener("click", function () {
+            if (resendLeft > 0) return;
+            startResend();
+            showErr(codeForm, "");
+            const note = codeForm.querySelector("[data-resend-ok]");
+            if (note) {
+              note.hidden = false;
+              note.textContent = "Код отправлен повторно. Демо: код 1234, SMS пока не отправляются.";
+            }
+          });
+        }
+      }
+
+      const nameForm = loginRoot.querySelector("[data-name-form]");
+      if (nameForm) {
+        nameForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const name = ((nameForm.querySelector("[name=name]") || {}).value || "").trim();
+          if (name.length < 2) {
+            showErr(nameForm, "Введите имя");
+            return;
+          }
+          C.createAccount({ name: name, phone: pendingPhone });
+          location.href = authNext();
+        });
+      }
+
+      const emailForm = loginRoot.querySelector("[data-email-form]");
+      if (emailForm) {
+        emailForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const email = ((emailForm.querySelector("[name=email]") || {}).value || "").trim();
+          const password = (emailForm.querySelector("[name=password]") || {}).value || "";
+          if (!email) {
+            showErr(emailForm, "Введите почту");
+            return;
+          }
+          if (!C.isEmail(email)) {
+            showErr(emailForm, "Введите почту в формате name@example.com");
+            return;
+          }
+          if (!password) {
+            showErr(emailForm, "Введите пароль");
+            return;
+          }
+          const res = C.loginByEmail(email, password);
+          if (!res.ok) {
+            showErr(emailForm, "Неверная почта или пароль");
+            return;
+          }
+          location.href = authNext();
+        });
+      }
+    }
+  }
+
+  /* —— registration —— */
+  const regForm = document.querySelector("[data-register]");
+  if (regForm) {
+    if (C.auth()) {
+      location.replace("profile.html");
+    } else {
+      bindPhoneMask(regForm.querySelector("[name=phone]"));
+      regForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const name = ((regForm.querySelector("[name=name]") || {}).value || "").trim();
+        const phone = (regForm.querySelector("[name=phone]") || {}).value || "";
+        const email = ((regForm.querySelector("[name=email]") || {}).value || "").trim();
+        const password = (regForm.querySelector("[name=password]") || {}).value || "";
+        const repeat = (regForm.querySelector("[name=repeat]") || {}).value || "";
+        const consent = regForm.querySelector("[name=consent]");
+        if (name.length < 2) {
+          showErr(regForm, "Введите имя");
+          return;
+        }
+        if (!C.isPhone(phone)) {
+          showErr(regForm, "Введите номер телефона полностью, в формате +7 (999) 123-45-67");
+          return;
+        }
+        if (!email) {
+          showErr(regForm, "Введите почту");
+          return;
+        }
+        if (!C.isEmail(email)) {
+          showErr(regForm, "Введите почту в формате name@example.com");
+          return;
+        }
+        if (password.length < 8) {
+          showErr(regForm, "Пароль должен быть не короче 8 символов");
+          return;
+        }
+        if (password !== repeat) {
+          showErr(regForm, "Пароли не совпадают");
+          return;
+        }
+        if (!consent || !consent.checked) {
+          showErr(regForm, "Чтобы создать аккаунт, нужно согласие на обработку персональных данных");
+          return;
+        }
+        if (C.findByPhone(phone)) {
+          showErr(regForm, "Этот номер уже зарегистрирован. Войдите по телефону");
+          return;
+        }
+        if (C.findByEmail(email)) {
+          showErr(regForm, "Эта почта уже зарегистрирована. Войдите по почте и паролю");
+          return;
+        }
+        C.createAccount({ name: name, phone: phone, email: email, password: password });
+        location.href = "profile.html";
+      });
+    }
+  }
+
+  /* —— forgot password —— */
+  const forgotForm = document.querySelector("[data-forgot]");
+  if (forgotForm) {
+    forgotForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      const email = (loginForm.querySelector("[name=email]") || {}).value || "demo@hlebno.ru";
-      C.login(email, "Анна И.");
-      const next = new URLSearchParams(location.search).get("next") || "profile.html";
-      location.href = next;
+      const email = ((forgotForm.querySelector("[name=email]") || {}).value || "").trim();
+      if (!email) {
+        showErr(forgotForm, "Введите почту");
+        return;
+      }
+      if (!C.isEmail(email)) {
+        showErr(forgotForm, "Введите почту в формате name@example.com");
+        return;
+      }
+      showErr(forgotForm, "");
+      const toast = forgotForm.querySelector("[data-toast]");
+      if (toast) {
+        toast.hidden = false;
+        toast.textContent =
+          "Это демо: письма не отправляются. Войдите по телефону или с тем паролем, который указали при регистрации.";
+      }
     });
   }
 
@@ -407,16 +721,59 @@
     location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "profile.html"));
     return;
   }
-  const profileMail = document.querySelector("[data-profile-email]");
-  if (profileMail && C.auth()) {
-    profileMail.value = C.auth().email;
+  if (document.querySelector("[data-profile]") && C.auth()) {
+    const u = C.auth();
     const name = document.querySelector("[data-profile-name]");
-    if (name) name.value = C.auth().name || "Анна И.";
+    const phone = document.querySelector("[data-profile-phone]");
+    const mail = document.querySelector("[data-profile-email]");
+    const addr = document.querySelector("[data-profile-address]");
+    if (name) name.value = u.name || "";
+    if (phone) {
+      phone.value = u.phone ? C.formatPhone(u.phone) : "+7";
+      bindPhoneMask(phone);
+    }
+    if (mail) mail.value = u.email || "";
+    if (addr) addr.value = u.address || "";
   }
   const saveBtn = document.querySelector("[data-profile-save]");
   if (saveBtn) {
     saveBtn.addEventListener("click", function () {
+      const name = (document.querySelector("[data-profile-name]") || {}).value || "";
+      const phone = (document.querySelector("[data-profile-phone]") || {}).value || "";
+      const email = (document.querySelector("[data-profile-email]") || {}).value || "";
+      const address = (document.querySelector("[data-profile-address]") || {}).value || "";
       const toast = document.querySelector("[data-toast]");
+      const errBox = document.querySelector("[data-profile] [data-err]") || document.querySelector("[data-err]");
+      function profileErr(text) {
+        if (errBox) {
+          errBox.hidden = !text;
+          errBox.textContent = text || "";
+        }
+      }
+      if (name.trim().length < 2) {
+        profileErr("Введите имя");
+        return;
+      }
+      if (phone && !C.isPhone(phone)) {
+        profileErr("Введите номер телефона полностью");
+        return;
+      }
+      if (email && !C.isEmail(email)) {
+        profileErr("Введите почту в формате name@example.com");
+        return;
+      }
+      const otherPhone = C.findByPhone(phone);
+      if (otherPhone && otherPhone.id !== C.auth().id) {
+        profileErr("Этот номер уже указан в другом аккаунте");
+        return;
+      }
+      const otherMail = email ? C.findByEmail(email) : null;
+      if (otherMail && otherMail.id !== C.auth().id) {
+        profileErr("Эта почта уже указана в другом аккаунте");
+        return;
+      }
+      profileErr("");
+      C.updateProfile({ name: name, phone: phone, email: email, address: address });
       if (toast) {
         toast.hidden = false;
         toast.textContent = "Сохранено. Демо — данные остаются только в этом браузере.";

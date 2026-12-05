@@ -71,3 +71,293 @@
     });
   });
 })();
+
+/* Шторка корзины: иконка в шапке открывает лист, а не страницу /cart */
+(function () {
+  const C = window.HlebnoCart;
+  const H = window.HLEBNO;
+  if (!C || !H) return;
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let open = false;
+  let dragging = false;
+  let startY = 0;
+  let startT = 0;
+  let lastY = 0;
+  let lastT = 0;
+  let dragDy = 0;
+  let prevFocus = null;
+  let unlockY = 0;
+
+  const root = document.createElement("div");
+  root.className = "sheet-root";
+  root.hidden = true;
+  root.innerHTML =
+    '<div class="sheet-backdrop" data-sheet-dismiss></div>' +
+    '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">' +
+    '<div class="sheet-handle-wrap" data-sheet-drag><div class="sheet-handle"></div></div>' +
+    '<div class="sheet-bar" data-sheet-drag>' +
+    '<h2 id="sheet-title">Корзина</h2>' +
+    '<button type="button" class="sheet-close" aria-label="Закрыть" data-sheet-dismiss>×</button>' +
+    "</div>" +
+    '<div class="sheet-body" data-sheet-body></div>' +
+    '<div class="sheet-foot" data-sheet-foot></div>' +
+    "</div>";
+  document.body.appendChild(root);
+  const sheet = root.querySelector(".sheet");
+  const bodyEl = root.querySelector("[data-sheet-body]");
+  const footEl = root.querySelector("[data-sheet-foot]");
+
+  function hintText() {
+    const q = C.quote("delivery", "ул. Примерная, 10, Приморский район");
+    if (!C.lines().length) return "";
+    if (q.note === "min") {
+      return "До минимальной суммы доставки не хватает " + H.money(C.MIN_DEL - q.sub) + ". Доставка от " + H.money(C.MIN_DEL) + ".";
+    }
+    if (q.note === "fee") {
+      return "Доставка " + H.money(C.FEE) + ". До бесплатной — ещё " + H.money(C.FREE_AT - q.sub) + ".";
+    }
+    if (q.note === "free") return "Доставка бесплатно — заказ от 2\u00a0000\u00a0₽.";
+    return "Доставка 349\u00a0₽ до 2\u00a0000\u00a0₽, бесплатно от 2\u00a0000\u00a0₽. Минимум для доставки 700\u00a0₽.";
+  }
+
+  function render() {
+    const lines = C.lines();
+    if (!lines.length) {
+      bodyEl.innerHTML =
+        '<div class="sheet-empty"><p>Корзина пуста</p><a class="btn" href="menu.html" data-sheet-nav>Смотреть меню</a></div>';
+      footEl.hidden = true;
+      footEl.innerHTML = "";
+      return;
+    }
+    footEl.hidden = false;
+    let rows = "";
+    lines.forEach(function (l) {
+      rows +=
+        '<div class="sheet-line">' +
+        '<a href="product.html?id=' +
+        l.id +
+        '" data-sheet-nav><img src="' +
+        H.img(l.id) +
+        '" alt="' +
+        l.product.t +
+        '"></a>' +
+        "<div><h3><a href=\"product.html?id=" +
+        l.id +
+        '" data-sheet-nav>' +
+        l.product.t +
+        "</a></h3>" +
+        '<div class="w">' +
+        l.product.u +
+        " · " +
+        H.money(l.product.p) +
+        "</div>" +
+        '<div class="qty" style="height:36px;margin-top:8px;width:max-content">' +
+        '<button type="button" data-sheet-qty="' +
+        l.id +
+        ":" +
+        (l.qty - 1) +
+        '">−</button><b>' +
+        l.qty +
+        '</b><button type="button" data-sheet-qty="' +
+        l.id +
+        ":" +
+        (l.qty + 1) +
+        '">+</button></div>' +
+        '<button type="button" class="sheet-remove" data-sheet-remove="' +
+        l.id +
+        '">Удалить</button></div>' +
+        '<div class="pr">' +
+        H.money(l.sum) +
+        "</div></div>";
+    });
+    bodyEl.innerHTML = rows;
+    const sub = C.subtotal();
+    footEl.innerHTML =
+      '<div class="row"><span>Сумма</span><span>' +
+      H.money(sub) +
+      "</span></div>" +
+      '<p class="sheet-hint">' +
+      hintText() +
+      "</p>" +
+      '<a class="btn" style="width:100%;margin-top:12px" href="checkout.html" data-sheet-nav>Оформить заказ</a>';
+  }
+
+  function setOffset(dy) {
+    const y = Math.max(0, dy);
+    sheet.style.transform = "translate(-50%, " + y + "px)";
+    const fade = Math.max(0, 1 - y / 420);
+    const bd = root.querySelector(".sheet-backdrop");
+    if (bd) bd.style.opacity = String(fade);
+  }
+  function clearOffset() {
+    sheet.style.transform = "";
+    const bd = root.querySelector(".sheet-backdrop");
+    if (bd) bd.style.opacity = "";
+  }
+
+  function lockScroll() {
+    unlockY = window.scrollY || window.pageYOffset || 0;
+    document.body.classList.add("sheet-open");
+    document.body.style.top = "-" + unlockY + "px";
+  }
+  function unlockScroll() {
+    document.body.classList.remove("sheet-open");
+    document.body.style.top = "";
+    window.scrollTo(0, unlockY);
+  }
+
+  function finishClose() {
+    open = false;
+    root.hidden = true;
+    root.classList.remove("is-open", "is-closing", "is-dragging");
+    clearOffset();
+    unlockScroll();
+    if (prevFocus && typeof prevFocus.focus === "function") {
+      try { prevFocus.focus(); } catch (e) {}
+    }
+  }
+
+  function close() {
+    if (!open && !root.classList.contains("is-open")) return;
+    dragging = false;
+    root.classList.remove("is-dragging");
+    clearOffset();
+    if (reduced.matches) {
+      finishClose();
+      return;
+    }
+    root.classList.remove("is-open");
+    root.classList.add("is-closing");
+    let done = false;
+    function end() {
+      if (done) return;
+      done = true;
+      sheet.removeEventListener("transitionend", end);
+      finishClose();
+    }
+    sheet.addEventListener("transitionend", end);
+    setTimeout(end, 520);
+  }
+
+  function openSheet() {
+    render();
+    prevFocus = document.activeElement;
+    root.hidden = false;
+    lockScroll();
+    open = true;
+    if (reduced.matches) {
+      root.classList.add("is-open");
+      sheet.focus();
+      return;
+    }
+    root.classList.remove("is-open", "is-closing");
+    clearOffset();
+    // force start position, then animate in
+    void sheet.offsetWidth;
+    requestAnimationFrame(function () {
+      root.classList.add("is-open");
+      sheet.focus();
+    });
+  }
+
+  function onDragStart(event) {
+    if (event.button != null && event.button !== 0) return;
+    if (event.target.closest("[data-sheet-dismiss]")) return;
+    dragging = true;
+    startY = event.clientY;
+    startT = Date.now();
+    lastY = startY;
+    lastT = startT;
+    dragDy = 0;
+    root.classList.add("is-dragging");
+    if (event.pointerId != null && event.target.setPointerCapture) {
+      try { event.target.setPointerCapture(event.pointerId); } catch (e) {}
+    }
+  }
+  function onDragMove(event) {
+    if (!dragging) return;
+    lastY = event.clientY;
+    lastT = Date.now();
+    dragDy = lastY - startY;
+    if (dragDy < 0) dragDy = 0;
+    setOffset(dragDy);
+  }
+  function onDragEnd() {
+    if (!dragging) return;
+    dragging = false;
+    root.classList.remove("is-dragging");
+    const dt = Math.max(1, lastT - startT);
+    const v = dragDy / dt;
+    const tall = sheet.getBoundingClientRect().height || 400;
+    const shouldClose = dragDy > Math.min(140, tall * 0.22) || v > 0.65;
+    if (shouldClose) close();
+    else clearOffset();
+  }
+
+  root.querySelectorAll("[data-sheet-drag]").forEach(function (el) {
+    el.addEventListener("pointerdown", onDragStart);
+  });
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", onDragEnd);
+  window.addEventListener("pointercancel", onDragEnd);
+
+  root.addEventListener("click", function (e) {
+    if (e.target.closest("[data-sheet-dismiss]")) {
+      e.preventDefault();
+      close();
+      return;
+    }
+    const qty = e.target.closest("[data-sheet-qty]");
+    if (qty) {
+      const parts = qty.getAttribute("data-sheet-qty").split(":");
+      C.setQty(parts[0], Number(parts[1]));
+      render();
+      return;
+    }
+    const rm = e.target.closest("[data-sheet-remove]");
+    if (rm) {
+      C.setQty(rm.getAttribute("data-sheet-remove"), 0);
+      render();
+      return;
+    }
+    const nav = e.target.closest("[data-sheet-nav]");
+    if (nav) close();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && open) {
+      e.preventDefault();
+      close();
+    }
+  });
+
+  window.addEventListener("hlebno:cart", function () {
+    if (open) render();
+  });
+
+  function isModified(e) {
+    return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1;
+  }
+  function intercept(e) {
+    if (isModified(e)) return;
+    e.preventDefault();
+    if (document.body.classList.contains("nav-open")) {
+      document.body.classList.remove("nav-open");
+      const drawer = document.getElementById("drawer");
+      if (drawer) drawer.setAttribute("hidden", "");
+    }
+    openSheet();
+  }
+
+  document.querySelectorAll('a[href="cart.html"]').forEach(function (a) {
+    // На самой странице корзины иконка тоже открывает шторку; прямой заход на /cart остаётся.
+    a.addEventListener("click", intercept);
+  });
+
+  window.HlebnoSheet = {
+    open: openSheet,
+    close: close,
+    isOpen: function () { return open; },
+  };
+})();

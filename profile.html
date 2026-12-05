@@ -8,9 +8,11 @@
 </head>
 <body data-need-auth="1">
 <header class="hdr"><div class="hdr-in">
-  <button class="burger" type="button" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="hdr-left">
+    <button class="burger" type="button" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="Основное меню"><a class="" href="menu.html">Меню</a><a class="" href="delivery.html">Доставка</a><a class="" href="about.html">О нас</a><a class="" href="contacts.html">Контакты</a></nav>
+  </div>
   <a class="logo" href="index.html">ХЛЕБНО</a>
-  <nav class="nav" aria-label="Основное меню"><a class="" href="menu.html">Меню</a><a class="" href="delivery.html">Доставка</a><a class="" href="about.html">О нас</a><a class="" href="contacts.html">Контакты</a></nav>
   <div class="tools">
     <a class="ico" data-account href="login.html" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
     <a class="ico" href="cart.html" aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="n" data-cart-badge hidden></span></a>
@@ -37,14 +39,16 @@
       <a href="orders.html">Заказы</a>
       <a href="index.html" data-logout>Выйти</a>
     </nav>
-    <div>
+    <div data-profile>
       <form>
-        <label>Имя<input type="text" data-profile-name value="Анна И."></label>
-        <label>Почта<input type="email" data-profile-email value="demo@hlebno.ru" readonly></label>
+        <label>Имя<input type="text" data-profile-name autocomplete="name"></label>
+        <label>Телефон<input type="tel" data-profile-phone autocomplete="tel"></label>
+        <label>Почта<input type="email" data-profile-email autocomplete="email"></label>
         <label>Адрес доставки · демо
-          <input type="text" value="ул. Примерная, 10, Приморский район">
+          <input type="text" data-profile-address>
         </label>
-        <p class="demo">Имя и адрес демонстрационные. Почта — демо-логин.</p>
+        <p class="field-err" data-err hidden></p>
+        <p class="demo">Данные аккаунта хранятся только в этом браузере. Демо</p>
         <button class="btn sm" type="button" data-profile-save>Сохранить</button>
         <p class="toast" data-toast hidden></p>
       </form>
