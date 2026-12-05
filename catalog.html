@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ХЛЕБНО — Каталог</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="hdr"><div class="hdr-in">
+  <div class="hdr-left">
+    <button class="burger" type="button" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="Основное меню"><a class="on" href="catalog.html">Каталог</a></nav>
+  </div>
+  <a class="logo" href="index.html">ХЛЕБНО</a>
+  <div class="tools">
+    <a class="ico" data-account href="login.html" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
+    <a class="ico" href="cart.html" aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="n" data-cart-badge hidden></span></a>
+  </div>
+</div></header>
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-top">
+    <a class="logo" href="index.html">ХЛЕБНО</a>
+    <button type="button" class="drawer-close" aria-label="Закрыть меню">×</button>
+  </div>
+    <nav aria-label="Мобильное меню">
+    <a href="catalog.html">Каталог</a>
+  </nav>
+  <div class="drawer-foot">
+    <a class="drawer-account" data-account data-account-card href="login.html">
+      <span class="drawer-acc-head"><b data-acc-name>Войти</b><span data-acc-hello></span></span>
+      <span data-acc-card>Карта лояльности и история заказов</span>
+      <span data-acc-order></span>
+      <span data-acc-address></span>
+    </a>
+    <button type="button" class="drawer-cart" data-drawer-cart aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="n" data-cart-badge hidden></span><span class="drawer-cart-sum" data-cart-sum></span></button>
+  </div>
+</div>
+<main data-menu>
+
+<section class="page"><div class="wrap">
+  <h1>Каталог</h1>
+  <div class="bento-stack" data-bento><div class="bento"></div></div>
+</div></section>
+
+</main>
+<footer class="ft"><div class="wrap ft-in">
+  <div><a class="logo" href="index.html">ХЛЕБНО</a>
+    <p>Пекарня в Санкт-Петербурге. Открываемся после Нового года.</p></div>
+  <nav>
+    <a href="catalog.html">Каталог</a><a href="delivery.html">Доставка</a>
+    <a href="about.html">О нас</a><a href="contacts.html">Контакты</a>
+    <a data-account href="login.html">Кабинет</a>
+  </nav>
+  <p class="demo">Демо-версия: цены из мок-каталога. Адреса, телефон, часы работы и точка самовывоза — демонстрационные.</p>
+</div></footer>
+  <script src="js/catalog.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>

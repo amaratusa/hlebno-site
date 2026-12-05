@@ -22,7 +22,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return False
         return True
 
+    def _redirect_menu(self):
+        path = self.path.split("?", 1)[0]
+        if path in ("/menu", "/menu.html"):
+            dest = "/catalog.html"
+            if "?" in self.path:
+                dest += "?" + self.path.split("?", 1)[1]
+            self.send_response(302)
+            self.send_header("Location", dest)
+            self.end_headers()
+            return True
+        return False
+
     def do_GET(self):
+        if self._redirect_menu():
+            return
         if self._is_missing():
             data = (ROOT / "404.html").read_bytes()
             self.send_response(404)
@@ -34,6 +48,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_HEAD(self):
+        if self._redirect_menu():
+            return
         if self._is_missing():
             data = (ROOT / "404.html").read_bytes()
             self.send_response(404)

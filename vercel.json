@@ -1,5 +1,9 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/menu", "destination": "/catalog", "permanent": false },
+    { "source": "/menu.html", "destination": "/catalog", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/img/(.*)",

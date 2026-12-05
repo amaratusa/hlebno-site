@@ -51,10 +51,120 @@
     if (e.key === "Escape") closeNav();
   });
 
+  /* Демо-данные плашки кабинета: карта, бонусы и статус заказа только для прототипа */
+  function greeting() {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12) return "Доброе утро";
+    if (h >= 12 && h < 17) return "Добрый день";
+    if (h >= 17 && h < 23) return "Добрый вечер";
+    return "Доброй ночи";
+  }
+  function demoLoyalty(user) {
+    let n = 0;
+    const s = String((user && user.id) || "demo");
+    for (let i = 0; i < s.length; i++) n = (n * 33 + s.charCodeAt(i)) >>> 0;
+    return {
+      last4: String(1000 + (n % 9000)),
+      pct: [3, 5, 5, 7][n % 4],
+      bonus: 80 + (n % 40) * 10,
+    };
+  }
+  function demoOrderStatus(order) {
+    const hrs = (Date.now() - (order.at || 0)) / 3600000;
+    if (hrs < 1) return "Принят";
+    if (hrs < 3) return "Собираем";
+    if (hrs < 6) return "В пути";
+    return "Доставлен";
+  }
+  function money(n) {
+    return window.HLEBNO ? window.HLEBNO.money(n) : n + " ₽";
+  }
+  function paintDrawerCart() {
+    const sum = cart ? cart.subtotal() : 0;
+    const count = cart ? cart.count() : 0;
+    document.querySelectorAll("[data-cart-sum]").forEach(function (el) {
+      el.textContent = count > 0 ? money(sum) : "";
+    });
+  }
+  function paintAccountCard() {
+    const card = document.querySelector("[data-account-card]");
+    if (!card) return;
+    const user = cart && cart.auth();
+    const nameEl = card.querySelector("[data-acc-name]");
+    const helloEl = card.querySelector("[data-acc-hello]");
+    const cardEl = card.querySelector("[data-acc-card]");
+    const orderEl = card.querySelector("[data-acc-order]");
+    const addrEl = card.querySelector("[data-acc-address]");
+    if (!user) {
+      if (nameEl) nameEl.textContent = "Войти";
+      if (helloEl) helloEl.textContent = "";
+      if (cardEl) cardEl.textContent = "Карта лояльности и история заказов";
+      if (orderEl) orderEl.innerHTML = "";
+      if (addrEl) addrEl.textContent = "";
+      card.setAttribute("href", "login.html");
+      return;
+    }
+    card.setAttribute("href", "profile.html");
+    if (nameEl) nameEl.textContent = user.name || "Профиль";
+    if (helloEl) helloEl.textContent = greeting();
+    const loy = demoLoyalty(user);
+    if (cardEl) {
+      cardEl.textContent =
+        "Карта •••• " + loy.last4 + " · " + loy.pct + "% · " + money(loy.bonus);
+    }
+    const list = cart.orders() || [];
+    const active = list.filter(function (o) {
+      return demoOrderStatus(o) !== "Доставлен";
+    })[0];
+    const latest = list[0];
+    if (orderEl) {
+      if (active) {
+        orderEl.textContent = "Заказ " + active.id + " · " + demoOrderStatus(active);
+      } else if (latest) {
+        orderEl.innerHTML =
+          '<button type="button" class="drawer-repeat" data-repeat-order>Повторить прошлый заказ</button>';
+      } else {
+        orderEl.textContent = "Заказов пока нет";
+      }
+    }
+    if (addrEl) {
+      addrEl.textContent = user.address
+        ? user.address
+        : "Адрес доставки не указан";
+    }
+  }
+  paintAccountCard();
+  paintDrawerCart();
+
+  const drawerCart = document.querySelector("[data-drawer-cart]");
+  if (drawerCart) {
+    drawerCart.addEventListener("click", function () {
+      closeNav();
+      if (window.HlebnoSheet) window.HlebnoSheet.open();
+      else location.href = "cart.html";
+    });
+  }
+  if (drawer) {
+    drawer.addEventListener("click", function (e) {
+      const rpt = e.target.closest("[data-repeat-order]");
+      if (!rpt) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const last = (cart.orders() || [])[0];
+      if (!last || !last.items) return;
+      last.items.forEach(function (it) {
+        if (it.id && it.qty) cart.add(it.id, it.qty);
+      });
+      closeNav();
+      if (window.HlebnoSheet) window.HlebnoSheet.open();
+    });
+  }
+
   window.addEventListener("hlebno:cart", function () {
     const c = window.HlebnoCart.count();
     const grew = c > prevBadge;
     prevBadge = c;
+    paintDrawerCart();
     document.querySelectorAll("[data-cart-badge]").forEach(function (el) {
       if (c > 0) {
         el.hidden = false;
@@ -133,7 +243,7 @@
     const lines = C.lines();
     if (!lines.length) {
       bodyEl.innerHTML =
-        '<div class="sheet-empty"><p>Корзина пуста</p><a class="btn" href="menu.html" data-sheet-nav>Смотреть меню</a></div>';
+        '<div class="sheet-empty"><p>Корзина пуста</p><a class="btn" href="catalog.html" data-sheet-nav>Смотреть каталог</a></div>';
       footEl.hidden = true;
       footEl.innerHTML = "";
       return;

@@ -56,7 +56,7 @@
       return (
         '<a class="bento-tile ' +
         c.span +
-        '" href="menu.html?cat=' +
+        '" href="catalog.html?cat=' +
         c.slug +
         '"><img src="' +
         c.image +
@@ -71,7 +71,7 @@
     }
 
     function renderBento() {
-      document.title = "ХЛЕБНО — Меню";
+      document.title = "ХЛЕБНО — Каталог";
       let tiles = "";
       let full = "";
       H.MENU_CATS.forEach(function (c) {
@@ -80,7 +80,7 @@
         else tiles += html;
       });
       menuRoot.innerHTML =
-        '<section class="page"><div class="wrap"><h1>Меню</h1><p class="lead">Хлеб, выпечка и гастрономия. Санкт-Петербург, открытие после Нового года.</p><div class="bento-stack" data-bento><div class="bento">' +
+        '<section class="page"><div class="wrap"><h1>Каталог</h1><div class="bento-stack" data-bento><div class="bento">' +
         tiles +
         "</div>" +
         full +
@@ -92,7 +92,7 @@
       const ids = H.catIds(cat.name);
       const cards = ids.map(cardHTML).join("");
       menuRoot.innerHTML =
-        '<section class="page"><div class="wrap"><p class="menu-back"><a href="menu.html">← Меню</a></p><h1>' +
+        '<section class="page"><div class="wrap"><p class="menu-back"><a href="catalog.html">← Каталог</a></p><h1>' +
         cat.name +
         '</h1><p class="lead">' +
         H.positions(ids.length) +
@@ -112,7 +112,7 @@
       if (!cat) {
         document.title = "Нет такой категории — ХЛЕБНО";
         menuRoot.innerHTML =
-          '<section class="err404 wrap"><h1>Нет такой категории</h1><p class="lead" style="margin:8px auto 28px">Вернитесь в меню и выберите раздел.</p><a class="btn" href="menu.html">В меню</a></section>';
+          '<section class="err404 wrap"><h1>Нет такой категории</h1><p class="lead" style="margin:8px auto 28px">Вернитесь в каталог и выберите раздел.</p><a class="btn" href="catalog.html">В каталог</a></section>';
       } else {
         renderCat(cat);
       }
@@ -126,7 +126,7 @@
     const p = id && H.P[id];
     if (!p) {
       pdp.innerHTML =
-        '<section class="err404 wrap"><h1>Нет такой позиции</h1><p class="lead" style="margin:8px auto 28px">Возможно, её ещё не испекли.</p><a class="btn" href="menu.html">В меню</a></section>';
+        '<section class="err404 wrap"><h1>Нет такой позиции</h1><p class="lead" style="margin:8px auto 28px">Возможно, её ещё не испекли.</p><a class="btn" href="catalog.html">В каталог</a></section>';
     } else {
       document.title = p.t + " — ХЛЕБНО";
       let qty = 1;
@@ -136,11 +136,11 @@
       pdp.appendChild(
         el(
           '<section class="page" style="padding-bottom:0"><div class="wrap">' +
-            '<p class="k" style="font-size:13px;color:var(--soft);margin-bottom:8px"><a href="menu.html">Меню</a> / ' +
+            '<p class="k" style="font-size:13px;color:var(--soft);margin-bottom:8px"><a href="catalog.html">Каталог</a> / ' +
             (function () {
               const c = H.findCat(p.cat);
               return c
-                ? '<a href="menu.html?cat=' + c.slug + '">' + p.cat + "</a>"
+                ? '<a href="catalog.html?cat=' + c.slug + '">' + p.cat + "</a>"
                 : p.cat;
             })() +
             "</p>" +
@@ -210,7 +210,7 @@
     const lines = C.lines();
     if (!lines.length) {
       root.innerHTML =
-        '<section class="empty wrap"><h1>Корзина пуста</h1><p>Добавьте хлеб или выпечку — и вернитесь сюда оформить заказ.</p><a class="btn" href="menu.html">Смотреть меню</a></section>';
+        '<section class="empty wrap"><h1>Корзина пуста</h1><p>Добавьте хлеб или выпечку — и вернитесь сюда оформить заказ.</p><a class="btn" href="catalog.html">Смотреть каталог</a></section>';
       return;
     }
     const q = C.quote("delivery", "ул. Примерная, 10, Приморский район");
@@ -258,7 +258,7 @@
       ? '<a class="btn" style="width:100%;margin-top:8px" href="checkout.html">Оформить заказ</a>'
       : '<a class="btn" style="width:100%;margin-top:8px" href="checkout.html">Оформить заказ</a>' +
         (q.note === "min"
-          ? '<a class="btn ghost" style="width:100%;margin-top:8px" href="menu.html">Перейти в меню</a>'
+          ? '<a class="btn ghost" style="width:100%;margin-top:8px" href="catalog.html">Перейти в каталог</a>'
           : "");
     root.innerHTML =
       '<section class="page"><div class="wrap"><h1>Корзина</h1><div class="cart"><div>' +
@@ -490,7 +490,7 @@
     const o = C.lastOrder();
     if (!o) {
       suc.innerHTML =
-        '<section class="success wrap"><h1>Заказа пока нет</h1><p class="lead" style="margin:0 auto 32px">Соберите корзину и оформите заказ.</p><a class="btn" href="menu.html">Смотреть меню</a></section>';
+        '<section class="success wrap"><h1>Заказа пока нет</h1><p class="lead" style="margin:0 auto 32px">Соберите корзину и оформите заказ.</p><a class="btn" href="catalog.html">Смотреть каталог</a></section>';
     } else {
       const contact =
         o.email
@@ -886,7 +886,7 @@
     const list = C.orders();
     if (!list.length) {
       ordersRoot.innerHTML =
-        '<div class="empty" style="padding:40px 0;text-align:left"><p>Заказов пока нет. Когда оформите — они появятся здесь.</p><a class="btn" href="menu.html" style="margin-top:20px">Смотреть меню</a></div>';
+        '<div class="empty" style="padding:40px 0;text-align:left"><p>Заказов пока нет. Когда оформите — они появятся здесь.</p><a class="btn" href="catalog.html" style="margin-top:20px">Смотреть каталог</a></div>';
     } else {
       ordersRoot.innerHTML = list
         .map(function (o) {
