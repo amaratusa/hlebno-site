@@ -11,11 +11,11 @@
     }
   });
 
-  const n = cart ? cart.count() : 0;
+  let prevBadge = cart ? cart.count() : 0;
   document.querySelectorAll("[data-cart-badge]").forEach(function (el) {
-    if (n > 0) {
+    if (prevBadge > 0) {
       el.hidden = false;
-      el.textContent = String(n);
+      el.textContent = String(prevBadge);
     } else {
       el.hidden = true;
       el.textContent = "";
@@ -53,12 +53,20 @@
 
   window.addEventListener("hlebno:cart", function () {
     const c = window.HlebnoCart.count();
+    const grew = c > prevBadge;
+    prevBadge = c;
     document.querySelectorAll("[data-cart-badge]").forEach(function (el) {
       if (c > 0) {
         el.hidden = false;
         el.textContent = String(c);
+        if (grew) {
+          el.classList.remove("is-bump");
+          void el.offsetWidth;
+          el.classList.add("is-bump");
+        }
       } else {
         el.hidden = true;
+        el.classList.remove("is-bump");
       }
     });
   });
@@ -360,4 +368,69 @@
     close: close,
     isOpen: function () { return open; },
   };
+})();
+
+
+/* Быстрое добавление с карточки: «+» превращается в степпер, шторка не открывается */
+(function () {
+  const C = window.HlebnoCart;
+  if (!C) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function paint(el) {
+    const id = el.getAttribute("data-quick");
+    const q = C.qty(id);
+    if (q < 1) {
+      el.classList.remove("is-on");
+      el.innerHTML = '<button type="button" class="quick-plus" data-qinc aria-label="Добавить в корзину">+</button>';
+    } else {
+      el.classList.add("is-on");
+      el.innerHTML =
+        '<button type="button" data-qdec aria-label="Убрать">−</button><b>' +
+        q +
+        '</b><button type="button" data-qinc aria-label="Добавить">+</button>';
+    }
+  }
+
+  function paintAll() {
+    document.querySelectorAll("[data-quick]").forEach(paint);
+  }
+
+  function pop(el) {
+    if (reduced.matches) return;
+    el.classList.remove("is-pop");
+    void el.offsetWidth;
+    el.classList.add("is-pop");
+  }
+
+  document.addEventListener(
+    "click",
+    function (e) {
+      const root = e.target.closest("[data-quick]");
+      if (!root) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = root.getAttribute("data-quick");
+      if (e.target.closest("[data-qdec]")) {
+        C.setQty(id, C.qty(id) - 1);
+        return;
+      }
+      if (e.target.closest("[data-qinc]") || !root.classList.contains("is-on")) {
+        if (C.add(id, 1)) pop(root);
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
+    "pointerdown",
+    function (e) {
+      if (e.target.closest("[data-quick]")) e.stopPropagation();
+    },
+    true
+  );
+
+  window.addEventListener("hlebno:cart", paintAll);
+  window.HlebnoQuick = { paint: paintAll };
+  paintAll();
 })();

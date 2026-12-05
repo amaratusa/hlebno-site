@@ -9,20 +9,114 @@
     return t.content;
   }
 
-  /* —— menu filter —— */
-  const grid = document.querySelector("[data-menu-grid]");
-  if (grid) {
-    document.querySelectorAll("[data-chip]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        document.querySelectorAll("[data-chip]").forEach(function (b) {
-          b.classList.toggle("on", b === btn);
-        });
-        const cat = btn.getAttribute("data-chip");
-        grid.querySelectorAll(".card").forEach(function (card) {
-          card.hidden = !!(cat && card.getAttribute("data-cat") !== cat);
-        });
+  /* —— menu: bento of categories, or a category product grid —— */
+  const menuRoot = document.querySelector("[data-menu]");
+  if (menuRoot) {
+    function cardHTML(id) {
+      const p = H.P[id];
+      if (!p) return "";
+      const out = p.st === "out";
+      const badge = p.b ? '<span class="bd' + (out ? " out" : "") + '">' + p.b + "</span>" : "";
+      const price = H.money(p.p) + (p.examplePrice ? ' <span class="example">пример</span>' : "");
+      let w = p.u;
+      if (p.st === "out") w += " · нет в наличии";
+      else if (p.st === "low") w += " · осталось мало";
+      else if (p.st === "pre") w += " · предзаказ";
+      return (
+        '<article class="card" data-cat="' +
+        p.cat +
+        '" data-id="' +
+        id +
+        '"><div class="ph-wrap"><a class="ph" href="product.html?id=' +
+        id +
+        '">' +
+        badge +
+        '<img src="' +
+        H.img(id) +
+        '" alt="' +
+        (p.alt || p.t) +
+        '"></a>' +
+        (out ? "" : '<div class="quick" data-quick="' + id + '"></div>') +
+        "</div><h3><a href=\"product.html?id=" +
+        id +
+        '">' +
+        p.t +
+        '</a></h3><p class="sub">' +
+        p.s +
+        '</p><div class="meta"><span class="w">' +
+        w +
+        "</span><span>" +
+        price +
+        "</span></div></article>"
+      );
+    }
+
+    function tileHTML(c) {
+      const n = H.catIds(c.name).length;
+      return (
+        '<a class="bento-tile ' +
+        c.span +
+        '" href="menu.html?cat=' +
+        c.slug +
+        '"><img src="' +
+        c.image +
+        '" alt="' +
+        c.alt +
+        '"><span class="bento-label"><b>' +
+        c.name +
+        "</b><small>" +
+        H.positions(n) +
+        "</small></span></a>"
+      );
+    }
+
+    function renderBento() {
+      document.title = "ХЛЕБНО — Меню";
+      let tiles = "";
+      let full = "";
+      H.MENU_CATS.forEach(function (c) {
+        const html = tileHTML(c);
+        if (c.span === "full") full += html;
+        else tiles += html;
       });
-    });
+      menuRoot.innerHTML =
+        '<section class="page"><div class="wrap"><h1>Меню</h1><p class="lead">Хлеб, выпечка и гастрономия. Санкт-Петербург, открытие после Нового года.</p><div class="bento-stack" data-bento><div class="bento">' +
+        tiles +
+        "</div>" +
+        full +
+        "</div></div></section>";
+    }
+
+    function renderCat(cat) {
+      document.title = cat.name + " — ХЛЕБНО";
+      const ids = H.catIds(cat.name);
+      const cards = ids.map(cardHTML).join("");
+      menuRoot.innerHTML =
+        '<section class="page"><div class="wrap"><p class="menu-back"><a href="menu.html">← Меню</a></p><h1>' +
+        cat.name +
+        '</h1><p class="lead">' +
+        H.positions(ids.length) +
+        "</p>" +
+        (cards
+          ? '<div class="grid" data-menu-grid>' + cards + "</div>"
+          : "<p>В этой категории пока нет позиций.</p>") +
+        "</div></section>";
+      if (window.HlebnoQuick) window.HlebnoQuick.paint();
+    }
+
+    const q = new URLSearchParams(location.search).get("cat");
+    if (!q) {
+      renderBento();
+    } else {
+      const cat = H.findCat(q);
+      if (!cat) {
+        document.title = "Нет такой категории — ХЛЕБНО";
+        menuRoot.innerHTML =
+          '<section class="err404 wrap"><h1>Нет такой категории</h1><p class="lead" style="margin:8px auto 28px">Вернитесь в меню и выберите раздел.</p><a class="btn" href="menu.html">В меню</a></section>';
+      } else {
+        renderCat(cat);
+      }
+    }
   }
 
   /* —— product page —— */
@@ -43,7 +137,12 @@
         el(
           '<section class="page" style="padding-bottom:0"><div class="wrap">' +
             '<p class="k" style="font-size:13px;color:var(--soft);margin-bottom:8px"><a href="menu.html">Меню</a> / ' +
-            p.cat +
+            (function () {
+              const c = H.findCat(p.cat);
+              return c
+                ? '<a href="menu.html?cat=' + c.slug + '">' + p.cat + "</a>"
+                : p.cat;
+            })() +
             "</p>" +
             '<div class="pdp"><div class="pdp-ph"><img src="' +
             H.img(id) +

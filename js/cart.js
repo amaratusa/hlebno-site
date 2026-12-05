@@ -35,6 +35,10 @@
     }, 0);
   }
 
+  function qty(id) {
+    return items()[id] || 0;
+  }
+
   function add(id, qty) {
     const p = w.HLEBNO.P[id];
     if (!p || p.st === "out") return false;
@@ -281,6 +285,7 @@
     items: items,
     lines: lines,
     count: count,
+    qty: qty,
     add: add,
     setQty: setQty,
     clear: clear,

@@ -149,7 +149,7 @@
       u: "2 шт",
       b: "СЕЗОН",
       st: "in",
-      cat: "Готовая еда",
+      cat: "К столу",
       story: "Две брускетты с рикоттой и черри. Демо-текст",
       compound: "Хлеб, рикотта, томаты черри, базилик, оливковое масло. Демо",
     },
@@ -171,7 +171,7 @@
       u: "320 г",
       b: null,
       st: "in",
-      cat: "Готовая еда",
+      cat: "К столу",
       story: "Тёплый боул с запечёнными овощами. Демо-текст",
       compound: "Нут, батат, руккола, заправка. Демо",
     },
@@ -182,10 +182,54 @@
       u: "300 г",
       b: null,
       st: "in",
-      cat: "Сыры и деликатесы",
+      cat: "Сыры",
       story: "Три сыра с фермерских поставок. Демо-текст",
       compound: "Выдержанный, голубой и мягкий сыры. Демо",
     },
+
+    "trout-smoked": {
+      t: "Форель горячего копчения",
+      s: "Филе, укроп, лимон",
+      p: 640,
+      u: "200 г",
+      b: "NEW",
+      st: "in",
+      cat: "Рыба и морепродукты",
+      examplePrice: true,
+      image: "img/trout-smoked.webp",
+      alt: "Филе форели горячего копчения на деревянной доске с лимоном и укропом",
+      story: "Нежное филе форели горячего копчения. К чёрному хлебу или к сырной тарелке. Демо-текст",
+      compound: "Форель, соль, ольховый дым. Демо",
+    },
+    "shrimp-grilled": {
+      t: "Креветки на гриле",
+      s: "Травяное масло, лимон",
+      p: 790,
+      u: "200 г",
+      b: null,
+      st: "in",
+      cat: "Рыба и морепродукты",
+      examplePrice: true,
+      image: "img/shrimp-grilled.webp",
+      alt: "Креветки на гриле на деревянной доске с лимонной долькой и травяным маслом",
+      story: "Креветки с лёгкой корочкой с гриля, подаём с травяным маслом и лимоном. Демо-текст",
+      compound: "Креветки, оливковое масло, зелень, лимон, соль. Демо",
+    },
+    "salmon-gravlax": {
+      t: "Лосось слабого посола",
+      s: "Укроп, каперсы",
+      p: 720,
+      u: "150 г",
+      b: null,
+      st: "in",
+      cat: "Рыба и морепродукты",
+      examplePrice: true,
+      image: "img/salmon-gravlax.webp",
+      alt: "Тонко нарезанный лосось слабого посола с укропом и каперсами",
+      story: "Тонкие ломтики лосося слабого посола с укропом и каперсами. Демо-текст",
+      compound: "Лосось, соль, сахар, укроп. Демо",
+    },
+
     gift: {
       t: "Подарочный набор «Хлебный»",
       s: "Хлеб, джем, масло, открытка",
@@ -226,21 +270,51 @@
     "breakfast",
     "salad",
     "cheese",
+    "trout-smoked",
+    "shrimp-grilled",
+    "salmon-gravlax",
     "gift",
     "drink",
   ];
 
-  const CHIP_CATS = [
-    ["Все", null],
-    ["Хлеб", "Хлеб"],
-    ["Выпечка", "Выпечка"],
-    ["Сладкое", "Сладкое"],
-    ["К столу", "Готовая еда"],
-    ["Завтраки", "Завтраки"],
-    ["Сыры", "Сыры и деликатесы"],
-    ["Подарки", "Подарки"],
-    ["Напитки", "Напитки"],
+  const MENU_CATS = [
+    { slug: "bread", name: "Хлеб", span: "sq", image: "img/cat-bread.webp", alt: "Ассорти ремесленных хлебов на льняной скатерти" },
+    { slug: "sweets", name: "Сладкое", span: "sq", image: "img/cat-sweets.webp", alt: "Пирожные и тарт с ягодами на льняной скатерти", aliases: ["Кондитерская"] },
+    { slug: "seafood", name: "Рыба и морепродукты", span: "wide", image: "img/cat-seafood.webp", alt: "Копчёная рыба и креветки на деревянной доске" },
+    { slug: "bakery", name: "Выпечка", span: "tall", image: "img/cat-bakery.webp", alt: "Круассаны, булочки и фокачча" },
+    { slug: "table", name: "К столу", span: "wide", image: "img/cat-table.webp", alt: "Брускетты, салат и антипасти на льняной скатерти", aliases: ["Готовая еда"] },
+    { slug: "breakfast", name: "Завтраки", span: "tall", image: "img/cat-breakfast.webp", alt: "Завтрак: гранола, яйца, тост и кофе" },
+    { slug: "cheese", name: "Сыры", span: "sq", image: "img/cat-cheese.webp", alt: "Сырная тарелка на деревянной доске", aliases: ["Сыры и деликатесы"] },
+    { slug: "gifts", name: "Подарки", span: "sq", image: "img/cat-gifts.webp", alt: "Подарочный набор с хлебом и джемом" },
+    { slug: "drinks", name: "Напитки", span: "full", image: "img/cat-drinks.webp", alt: "Кофе, лимонад, комбуча и сок в ряд на светлом столе" },
   ];
+
+  function findCat(query) {
+    if (!query) return null;
+    const q = String(query).trim().toLowerCase();
+    for (let i = 0; i < MENU_CATS.length; i++) {
+      const c = MENU_CATS[i];
+      if (c.slug === q || c.name.toLowerCase() === q) return c;
+      const aliases = c.aliases || [];
+      for (let j = 0; j < aliases.length; j++) {
+        if (aliases[j].toLowerCase() === q) return c;
+      }
+    }
+    return null;
+  }
+
+  function catIds(name) {
+    return ORDER.filter(function (id) {
+      return P[id] && P[id].cat === name;
+    });
+  }
+
+  function positions(n) {
+    const n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return n + " позиция";
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return n + " позиции";
+    return n + " позиций";
+  }
 
   const ST_LABEL = { low: "осталось мало", pre: "предзаказ", out: "нет в наличии", in: "" };
   const ST_PAGE = { low: "Осталось мало · демо", pre: "Предзаказ · демо", out: "Нет в наличии · демо", in: "В наличии · демо" };
@@ -275,6 +349,6 @@
     };
   });
 
-  w.HLEBNO = { P: P, ORDER: ORDER, CHIP_CATS: CHIP_CATS, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
+  w.HLEBNO = { P: P, ORDER: ORDER, MENU_CATS: MENU_CATS, findCat: findCat, catIds: catIds, positions: positions, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
   w.HLEBNO_PRODUCTS = PRODUCTS;
 })(window);
