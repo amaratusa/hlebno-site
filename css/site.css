@@ -217,6 +217,8 @@ body.nav-open .drawer{display:flex}
 .caption h2{font-size:22px;font-weight:700;letter-spacing:-.03em}
 .caption .desc{margin-top:4px;font-size:15px;color:var(--mute)}
 .caption .price{margin-top:8px;font-size:15px;font-weight:500}
+.caption .example,.price .example{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--soft)}
+.meta .example{font-size:11px;font-weight:400;color:var(--soft)}
 @media(max-width:760px){
   .viewport{height:min(40vh,340px);min-height:220px}
   .hero .cta{margin:24px 0 20px}

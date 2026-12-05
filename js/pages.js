@@ -34,6 +34,7 @@
       pdp.innerHTML =
         '<section class="err404 wrap"><h1>Нет такой позиции</h1><p class="lead" style="margin:8px auto 28px">Возможно, её ещё не испекли.</p><a class="btn" href="menu.html">В меню</a></section>';
     } else {
+      document.title = p.t + " — ХЛЕБНО";
       let qty = 1;
       const out = p.st === "out";
       const badge = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : "";
@@ -54,12 +55,14 @@
             p.t +
             "</h1>" +
             '<p class="comp">' +
+            (p.nameDe ? p.nameDe + " · " : "") +
             p.s +
             " · " +
             p.u +
             "</p>" +
             '<div class="price">' +
             H.money(p.p) +
+            (p.examplePrice ? '<span class="example">пример цены</span>' : "") +
             "</div>" +
             '<p class="stk">' +
             H.ST_PAGE[p.st] +

@@ -1,6 +1,81 @@
 /* Мок-каталог s2lib.P. Цены только отсюда. */
 (function (w) {
   const P = {
+    roggenmischbrot: {
+      t: "Роггенмишброт",
+      s: "Ржано-пшеничный хлеб на закваске",
+      p: 320,
+      u: "750 г",
+      b: null,
+      st: "in",
+      cat: "Хлеб",
+      nameDe: "Roggenmischbrot",
+      examplePrice: true,
+      image: "img/roggenmischbrot.webp",
+      alt: "Роггенмишброт — овальный ржано-пшеничный хлеб с отрезанным ломтем",
+      story: "Классический немецкий ржано-пшеничный хлеб с тёмной трещиноватой коркой и влажным мякишем. Выпекаем на закваске, без спешки. Демо-текст",
+      compound: "Мука ржаная, мука пшеничная, вода, закваска, соль. Демо",
+    },
+    bauernbrot: {
+      t: "Бауэрнброт",
+      s: "Деревенский крестьянский хлеб",
+      p: 340,
+      u: "800 г",
+      b: null,
+      st: "in",
+      cat: "Хлеб",
+      nameDe: "Bauernbrot",
+      examplePrice: true,
+      image: "img/bauernbrot.webp",
+      alt: "Бауэрнброт — круглый деревенский хлеб с мучной коркой",
+      story: "Круглый крестьянский хлеб с толстой мучной коркой и плотным ароматным мякишем. Такой пекли в деревенских печах — сытный, с характером. Демо-текст",
+      compound: "Мука ржаная, мука пшеничная, вода, закваска, соль. Демо",
+    },
+    laugenbrezel: {
+      t: "Лаугенбрецель",
+      s: "Классический баварский брецель",
+      p: 90,
+      u: "110 г",
+      b: null,
+      st: "in",
+      cat: "Хлеб",
+      nameDe: "Laugenbrezel",
+      examplePrice: true,
+      image: "img/laugenbrezel.webp",
+      alt: "Лаугенбрецель — классический баварский брецель с солью",
+      story: "Настоящий брецель на щёлочи: блестящая каштановая корка, крупные кристаллы соли и мягкая сердцевина. К кофе или к супу. Демо-текст",
+      compound: "Мука пшеничная, вода, дрожжи, соль, пищевая щёлочь. Демо",
+    },
+    pumpernickel: {
+      t: "Пумперникель",
+      s: "Плотный цельнозерновой ржаной хлеб",
+      p: 380,
+      u: "700 г",
+      b: null,
+      st: "in",
+      cat: "Хлеб",
+      nameDe: "Pumpernickel",
+      examplePrice: true,
+      image: "img/pumpernickel.webp",
+      alt: "Пумперникель — плотный тёмный цельнозерновой хлеб с ломтем",
+      story: "Вестфальский цельнозерновой хлеб почти чёрного цвета, с цельными зёрнами ржи. Долгое томление даёт глубокий сладковатый вкус. Демо-текст",
+      compound: "Мука ржаная цельнозерновая, зёрна ржи, вода, закваска, соль. Демо",
+    },
+    dinkelbrot: {
+      t: "Динкельброт",
+      s: "Хлеб из полбы с хрустящей коркой",
+      p: 360,
+      u: "750 г",
+      b: null,
+      st: "in",
+      cat: "Хлеб",
+      nameDe: "Dinkelbrot",
+      examplePrice: true,
+      image: "img/dinkelbrot.webp",
+      alt: "Динкельброт — золотистый хлеб из полбы с мучной коркой",
+      story: "Светлый хлеб из полбы с золотистой коркой и ореховым вкусом. Легче ржаного, но такой же честный и сытный. Демо-текст",
+      compound: "Мука полбяная, вода, закваска, соль. Демо",
+    },
     sourdough: {
       t: "Ремесленный хлеб на закваске",
       s: "Пшеничная закваска, 24 ч",
@@ -136,6 +211,11 @@
   };
 
   const ORDER = [
+    "roggenmischbrot",
+    "bauernbrot",
+    "laugenbrezel",
+    "pumpernickel",
+    "dinkelbrot",
     "sourdough",
     "focaccia",
     "croissant-pistachio",
@@ -170,11 +250,19 @@
   }
 
   function img(id) {
+    const p = P[id];
+    if (p && p.image) return p.image;
     return "img/" + id + ".jpg";
   }
 
-  /* Карусель на главной: позиции каталога со светлым кадром. Не стоковые немецкие фото из carousel-proto. */
-  const CAROUSEL_IDS = ["sourdough", "focaccia", "croissant", "cinnamon-roll"];
+  /* Карусель на главной: пять немецких хлебов. Фото сгенерированы нами для проекта, не сторонний сток. */
+  const CAROUSEL_IDS = [
+    "roggenmischbrot",
+    "bauernbrot",
+    "laugenbrezel",
+    "pumpernickel",
+    "dinkelbrot",
+  ];
   const PRODUCTS = CAROUSEL_IDS.map(function (id) {
     const p = P[id];
     return {
@@ -183,7 +271,7 @@
       descriptor: p.s,
       priceLabel: money(p.p),
       image: img(id),
-      alt: p.t,
+      alt: p.alt || p.t,
     };
   });
 

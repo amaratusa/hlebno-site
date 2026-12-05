@@ -50,7 +50,7 @@
       product.descriptor +
       '</p><p class="price">' +
       product.priceLabel +
-      "</p>";
+      ' <span class="example">пример цены</span></p>';
     caption.appendChild(el);
     return el;
   });
