@@ -65,8 +65,9 @@
   function documentLink(title, url, versionedPrefix) {
     try {
       const u = new URL(url);
-      if (u.origin !== location.origin || u.protocol !== "https:" || u.username || u.password) return null;
+      if (u.protocol !== "https:" || u.username || u.password) return null;
       if (location.hostname === "xlebno.ru") {
+        if (u.origin !== location.origin) return null;
         const version = config?.privacyVersion;
         if (typeof version !== "string" || !/^v[1-9][0-9]{0,7}$/.test(version)
             || u.pathname !== "/" + versionedPrefix + "-" + version + ".html" || u.search || u.hash) return null;
