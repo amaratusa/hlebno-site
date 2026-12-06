@@ -100,7 +100,7 @@
       f.addEventListener("submit",event=>{event.preventDefault();run(async()=>{
         notice("Отправляем письмо…");
         signInEmail=input.value.trim();
-        const r=await call("start",{channel:"email",contact:signInEmail,mode:"login",consent:consent.checked});
+        const r=await call("start",{channel:"email",contact:signInEmail,mode:"login",consent:consent.checked,policyVersion:config.privacyVersion});
         if(typeof r.id !== "string") throw Error("Код отправить не удалось.");
         activeChallenge=r.id;notice("Письмо отправлено. Проверьте входящие и спам.");welcome();
         f.querySelector("input")?.blur();
