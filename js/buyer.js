@@ -151,6 +151,10 @@
       return p;
     }
     p.append(el("p",catalog.outlet ? "Точка выдачи: "+catalog.outlet : "Самовывоз"));
+    if (typeof catalog.pickupAddress==="string" && catalog.pickupAddress)
+      p.append(el("p","Адрес: "+catalog.pickupAddress));
+    if (typeof catalog.pickupHours==="string" && catalog.pickupHours)
+      p.append(el("p","Часы выдачи: "+catalog.pickupHours));
     if (!catalog.products.length) { p.append(el("p","Точка пока не опубликовала товары для заказа.")); return p; }
     const published=catalog.products;
     const products=el("ul",null,{className:"buyer-items"});
