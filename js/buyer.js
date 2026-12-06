@@ -91,7 +91,7 @@
     const label=document.querySelector("[data-live-drawer-account]");
     if(label)label.textContent=loggedIn?"Кабинет":"Войти";
     root.dataset.mode = loggedIn ? "account" : "login";
-    if (heading) heading.hidden = !loggedIn;
+    if (heading) heading.hidden = true;
   }
   function welcome() {
     if (!config?.methods?.email || !privacyLink() || (location.hostname === "xlebno.ru" && !consentLink())) return unavailable();
@@ -150,19 +150,29 @@
     app.replaceChildren(p);
   }
   function profileView() {
-    const p = box("Профиль"), account = config.account;
-    if (account.name) p.append(el("p",account.name));
-    if (account.email) p.append(el("p",account.email));
-    if (account.phone) p.append(el("p",account.phone));
-    if (account.card?.number) {
-      p.append(el("p","Карта «Мякиш» · "+account.card.number,{className:"buyer-card-ref"}));
-      p.append(el("small","Начисление и списание бонусов пока не подключены."));
+    const p = el("section",null,{className:"cab buyer-cabinet"}), account=config.account;
+    p.append(el("h1",account.name ? "Привет, "+account.name : "Личный кабинет",{className:"cab-hello"}));
+    const person=el("div",null,{className:"cab-card cab-person"});
+    const identity=el("span",null,{className:"cab-person-txt"});
+    identity.append(el("b",account.name || "Профиль"),el("span",account.email || ""));
+    person.append(el("span",(account.name || "Х").slice(0,1).toLocaleUpperCase("ru-RU"),{className:"cab-ava","aria-hidden":"true"}),identity);
+    p.append(person);
+    if(account.card?.number){
+      const club=el("section",null,{className:"cab-sec"});
+      club.append(el("h2","Хлебно клуб"));
+      const card=el("div",null,{className:"cab-club-card"});
+      const face=el("div",null,{className:"buyer-club-card"});
+      face.append(el("strong","ХЛЕБНО"),el("span","Карта «Мякиш»"),el("small",account.card.number));
+      card.append(face,el("p","Начисление и списание бонусов пока не подключены.",{className:"cab-empty"}));
+      club.append(card);p.append(club);
     }
-    const policy=privacyLink(); if(policy) p.append(policy);
-    p.append(actionRow(button("Выйти",()=>run(async()=>{
+    const policy=privacyLink(); if(policy)p.append(policy);
+    const exit=button("Выйти",()=>run(async()=>{
       notice("Завершаем сеанс…"); await call("logout",{});
-      config.account=null; signInEmail=""; activeChallenge=null; clearPrivateState(); notice("Вы вышли."); welcome();
-    }),true)));
+      config.account=null;signInEmail="";activeChallenge=null;clearPrivateState();notice("Вы вышли.");welcome();
+    }),true);
+    exit.className="cab-btn-ghost";
+    const actions=el("div",null,{className:"buyer-profile-actions"});actions.append(exit);p.append(actions);
     return p;
   }
   function syncDrawerCart() {
@@ -188,17 +198,20 @@
     catch(e){ history=null;historyError=e.message; }
   }
   function checkoutView() {
-    const p = box("Оформить заказ");
+    const p = el("section",null,{className:"buyer-checkout-page"});
+    p.append(el("h1","Оформление заказа"));
     if (!catalog) {
       p.append(el("p",catalogError || "Загружаем опубликованные товары…"));
       if(catalogError) p.append(actionRow(button("Обновить каталог",()=>select("checkout",true),true)));
       return p;
     }
-    p.append(el("p",catalog.outlet ? "Точка выдачи: "+catalog.outlet : "Самовывоз"));
+    const methodBox=el("div",null,{className:"buyer-pickup cab-card"});
+    methodBox.append(el("strong",catalog.outlet ? "Точка выдачи: "+catalog.outlet : "Самовывоз"));
     if (typeof catalog.pickupAddress==="string" && catalog.pickupAddress)
-      p.append(el("p","Адрес: "+catalog.pickupAddress));
+      methodBox.append(el("p","Адрес: "+catalog.pickupAddress));
     if (typeof catalog.pickupHours==="string" && catalog.pickupHours)
-      p.append(el("p","Часы выдачи: "+catalog.pickupHours));
+      methodBox.append(el("p","Часы выдачи: "+catalog.pickupHours));
+    p.append(methodBox);
     if (!catalog.products.length) { p.append(el("p","Точка пока не опубликовала товары для заказа.")); return p; }
     const published=catalog.products;
     const products=el("ul",null,{className:"buyer-items"});
@@ -225,7 +238,15 @@
       ordering.append(el("small","Самовывоз. Онлайн-оплаты нет."),a("Условия самовывоза","/delivery.html#pickup"));
     }
     const submit=button("Отправить заказ",()=>{},false,{type:"submit"});
-    ordering.append(total,submit);
+    const summary=el("aside",null,{className:"sum buyer-checkout-summary"});
+    summary.append(el("h2","Итого"),total,submit);
+    const body=el("div",null,{className:"checkout buyer-checkout-grid"});
+    const detail=el("div",null,{className:"buyer-checkout-detail"});
+    const picks=el("section",null,{className:"cab-card buyer-choice"});
+    picks.append(el("h2","Корзина"),products);
+    ordering.append(summary);
+    detail.append(picks,ordering);
+    body.append(detail);
     function totalUp() {
       syncDrawerCart();
       let money = 0, lines = 0;
@@ -239,7 +260,13 @@
     }
     for (const item of published) {
       const li=el("li",null), desc=el("div",null), controls=el("div",null,{className:"buyer-item-controls"});
-      desc.append(el("strong",item.name),el("small",price(item.priceKop)));
+      const match=Array.isArray(window.HLEBNO_PRODUCTS) && window.HLEBNO_PRODUCTS.find(x=>x.name.trim().toLocaleLowerCase("ru-RU")===item.name.trim().toLocaleLowerCase("ru-RU"));
+      if(match && /^img\/bread-collection\/[a-z0-9-]+\.webp$/.test(match.image)) {
+        desc.classList.add("buyer-product-with-photo");
+        desc.append(el("img",null,{src:match.image,alt:"",loading:"lazy"}));
+      }
+      const copy=el("div",null);
+      copy.append(el("strong",item.name),el("small",price(item.priceKop)));desc.append(copy);
       const value=el("output",String(quantity.get(item.id)||0),{"aria-label":"Количество: "+item.name});
       const min=button("−",()=>update(-1),true,{"aria-label":"Убрать: "+item.name});min.className="";
       const plus=button("+",()=>update(1),true,{"aria-label":"Добавить: "+item.name});plus.className="";
@@ -276,11 +303,11 @@
         } finally { totalUp(); }
       });
     });
-    p.append(products,ordering);
+    p.append(body);
     return p;
   }
   function ordersView() {
-    const p=box("Мои заказы");
+    const p=el("section",null,{className:"cab buyer-orders-page"});p.append(el("h1","Мои заказы",{className:"cab-hello"}));
     if (receipt) {
       const msg=receipt.isDelivery?"Запрос доставки №":"Заказ №";
       p.append(el("p",msg+receipt.number+" · "+price(receipt.totalKop),{className:"buyer-card-ref"}));
@@ -290,9 +317,9 @@
       if(historyError)p.append(actionRow(button("Обновить историю",()=>select("orders",true),true)));
     }else if(!history.length)p.append(el("p","У вас пока нет заказов через сайт."));
     else{
-      const list = el("ul",null,{className:"buyer-history"});
+      const list = el("ul",null,{className:"buyer-history cab-orders"});
       for(const o of history){
-        const li=el("li",null),desc=el("div",null),time=new Date(o.createdAt);
+        const li=el("li",null,{className:"cab-order"}),desc=el("div",null),time=new Date(o.createdAt);
         const status=Object.hasOwn(statuses,o.status)?statuses[o.status]:"Статус уточняется";
         desc.append(el("strong","№"+o.number+" · "+(o.isDelivery?"Доставка":"Самовывоз")),el("small",status+(Number.isFinite(+time)?" · "+date.format(time):"")));
         li.append(desc,el("strong",price(o.totalKop))); list.append(li);
