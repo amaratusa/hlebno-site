@@ -8,7 +8,7 @@
   <script src="js/winter.js"></script>
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="css/launch.css">
-  <link rel="stylesheet" href="css/buyer.css">
+  <link rel="stylesheet" href="css/buyer.css?v=prototype-login-1">
 </head>
 <body>
 <header class="hdr"><div class="hdr-in">
@@ -17,7 +17,10 @@
     <nav class="nav" aria-label="Основное меню"><a class="on" href="catalog.html">Каталог</a></nav>
   </div>
   <a class="logo" href="index.html">ХЛЕБНО</a>
-  <div class="tools"><a class="buyer-entry" href="buyer.html">Личный кабинет</a></div>
+  <div class="tools">
+    <a class="ico" href="buyer.html" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
+    <a class="ico" href="buyer.html#checkout" aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></a>
+  </div>
 </div></header>
 <div class="drawer" id="drawer" hidden>
   <div class="drawer-top">
@@ -26,9 +29,9 @@
   </div>
     <nav aria-label="Мобильное меню"><a href="catalog.html">Каталог</a><a href="about.html">О нас</a><a href="delivery.html">Доставка</a><a href="contacts.html">Контакты</a><a class="buyer-entry" href="buyer.html">Личный кабинет</a></nav>
 </div>
-<main class="buyer-shell" data-buyer>
+<main class="buyer-shell" data-buyer data-mode="login">
   <div class="wrap buyer-wrap">
-    <header class="buyer-heading">
+    <header class="buyer-heading" hidden>
       <p class="buyer-eyebrow">ХЛЕБНО · ДЛЯ ПОКУПАТЕЛЕЙ</p>
       <h1>Личный кабинет</h1>
       <p>Вход по почте, заказы и самовывоз.</p>
@@ -43,10 +46,10 @@
     <p>Хлеб и фермерская гастрономия.</p></div>
   <nav>
     <a href="catalog.html">Каталог</a><a href="delivery.html">Доставка</a>
-    <a href="about.html">О нас</a><a href="contacts.html">Контакты</a>
+    <a href="about.html">О нас</a><a href="contacts.html">Контакты</a><a href="/privacy-v1.html">Политика обработки данных</a>
   </nav>
 </div></footer>
   <script src="js/nav.js"></script>
-  <script src="js/buyer.js"></script>
+  <script src="js/buyer.js?v=prototype-login-1"></script>
 </body>
 </html>
