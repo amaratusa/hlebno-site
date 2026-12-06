@@ -99,6 +99,9 @@
       const gen = { myakish: "Мякиша", korochka: "Корочки", zakvaska: "Закваски" };
       hint = "До «" + (gen[next.id] || next.name) + "» осталось " + money(remain);
     }
+    const hintCompact = next
+      ? "До «" + ({ myakish: "Мякиша", korochka: "Корочки", zakvaska: "Закваски" }[next.id] || next.name) + "» · " + money(remain)
+      : hint;
     return {
       demo: true,
       spend: spend,
@@ -109,6 +112,7 @@
       remain: remain,
       progress: progress,
       hint: hint,
+      hintCompact: hintCompact,
       payload: "hlebno:loyalty:demo:" + (user && user.id ? user.id : "guest"),
       holder: (user && user.name) || "",
     };
@@ -221,7 +225,7 @@
       nextBlock +
       '<span class="loy-bar" aria-hidden="true"><i style="width:' + view.progress + '%"></i></span>' +
       "</div>" +
-      '<span class="loy-hint">' + escapeHtml(view.hint) + "</span>" +
+      '<span class="loy-hint">' + escapeHtml(compact && view.hintCompact ? view.hintCompact : view.hint) + "</span>" +
       "</div>"
     );
   }

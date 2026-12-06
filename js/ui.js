@@ -104,12 +104,14 @@
     const view = L.state(user);
     return (
       '<span class="drawer-loy">' +
+      '<span class="drawer-loy-row">' +
       L.cardHTML(view, { mini: true }) +
       '<span class="drawer-loy-text">' +
       '<span class="drawer-loy-meta" data-loy-open>' + view.level.name + " · " + view.level.pct + "%</span>" +
       '<span class="drawer-loy-num">•••• ' + view.last4 + " · " + money(view.bonus) + "</span>" +
+      "</span></span>" +
       L.progressTrackHTML(view, { compact: true }) +
-      "</span></span>"
+      "</span>"
     );
   }
   function stepperHTML(stage) {
