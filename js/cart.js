@@ -2,11 +2,14 @@
   const MIN_DEL = 700;
   const FREE_AT = 2000;
   const FEE = 349;
-  const CART_KEY = "hlebno-cart-v1";
+  const CART_KEY = "hlebno-cart-v1"; /* старый единый ключ, мигрирует */
+  const CARTS_KEY = "hlebno-carts-v1"; /* демо: корзины по id аккаунта + guest */
   const AUTH_KEY = "hlebno-auth-v1";
   const ACCOUNTS_KEY = "hlebno-accounts-v1";
-  const ORDERS_KEY = "hlebno-orders-v1";
+  const ORDERS_KEY = "hlebno-orders-v1"; /* старый общий список, мигрирует */
+  const ORDERS_BAGS_KEY = "hlebno-orders-by-user-v1"; /* демо: заказы по id аккаунта + guest */
   const LAST_KEY = "hlebno-last-order";
+  const GUEST = "guest";
 
   function load(key, fallback) {
     try {
@@ -20,13 +23,76 @@
     localStorage.setItem(key, JSON.stringify(val));
   }
 
+  function sessionId() {
+    const s = load(AUTH_KEY, null);
+    return s && s.id ? s.id : GUEST;
+  }
+  function migrateCarts() {
+    const old = load(CART_KEY, null);
+    if (!old) return;
+    const bags = load(CARTS_KEY, null) || {};
+    const items = old.items && typeof old.items === "object" ? old.items : {};
+    const id = sessionId();
+    const current = bags[id] && bags[id].items && typeof bags[id].items === "object" ? bags[id].items : {};
+    if (Object.keys(items).length && !Object.keys(current).length) {
+      bags[id] = { items: items };
+      save(CARTS_KEY, bags);
+    }
+    localStorage.removeItem(CART_KEY);
+  }
+  function migrateOrders() {
+    const old = load(ORDERS_KEY, null);
+    if (!Array.isArray(old)) return;
+    const bags = load(ORDERS_BAGS_KEY, null) || {};
+    const id = sessionId();
+    const current = Array.isArray(bags[id]) ? bags[id] : [];
+    if (old.length && !current.length) {
+      bags[id] = old;
+      save(ORDERS_BAGS_KEY, bags);
+    }
+    localStorage.removeItem(ORDERS_KEY);
+  }
+  function cartBags() {
+    migrateCarts();
+    const raw = load(CARTS_KEY, null);
+    return raw && typeof raw === "object" ? raw : {};
+  }
   function items() {
-    const raw = load(CART_KEY, {});
-    return raw.items && typeof raw.items === "object" ? raw.items : {};
+    const bag = cartBags()[sessionId()];
+    return bag && bag.items && typeof bag.items === "object" ? bag.items : {};
   }
   function setItems(map) {
-    save(CART_KEY, { items: map });
+    const bags = cartBags();
+    bags[sessionId()] = { items: map };
+    save(CARTS_KEY, bags);
     w.dispatchEvent(new CustomEvent("hlebno:cart"));
+  }
+  function mergeMaps(a, b) {
+    const out = {};
+    Object.keys(a || {}).forEach(function (k) { out[k] = a[k]; });
+    Object.keys(b || {}).forEach(function (k) { out[k] = (out[k] || 0) + (b[k] || 0); });
+    return out;
+  }
+  /* Демо: гостевая корзина и заказы вливаются в корзину аккаунта при входе, гостевые ключи очищаются */
+  function mergeGuestInto(userId) {
+    migrateCarts();
+    migrateOrders();
+    const bags = load(CARTS_KEY, null) || {};
+    const guestItems = bags[GUEST] && bags[GUEST].items ? bags[GUEST].items : {};
+    const userItems = bags[userId] && bags[userId].items ? bags[userId].items : {};
+    bags[userId] = { items: mergeMaps(userItems, guestItems) };
+    bags[GUEST] = { items: {} };
+    save(CARTS_KEY, bags);
+    const orders = load(ORDERS_BAGS_KEY, null) || {};
+    const guestOrders = Array.isArray(orders[GUEST]) ? orders[GUEST] : [];
+    const userOrders = Array.isArray(orders[userId]) ? orders[userId] : [];
+    if (guestOrders.length) {
+      orders[userId] = guestOrders.concat(userOrders).sort(function (a, b) {
+        return (b.at || 0) - (a.at || 0);
+      });
+      orders[GUEST] = [];
+      save(ORDERS_BAGS_KEY, orders);
+    }
   }
 
   function count() {
@@ -206,7 +272,10 @@
     return publicUser(findAccount(function (a) { return a.id === s.id; }));
   }
   function setSession(id) {
+    mergeGuestInto(id);
     save(AUTH_KEY, { id: id });
+    w.dispatchEvent(new CustomEvent("hlebno:cart"));
+    w.dispatchEvent(new CustomEvent("hlebno:auth"));
   }
   function createAccount(data) {
     const acc = {
@@ -254,18 +323,34 @@
     return cur;
   }
   function logout() {
+    /* Корзина и заказы аккаунта уже лежат под его id; текущая сессия становится пустым гостем */
     localStorage.removeItem(AUTH_KEY);
+    try { sessionStorage.removeItem(LAST_KEY); } catch (e) {}
+    const bags = cartBags();
+    bags[GUEST] = { items: {} };
+    save(CARTS_KEY, bags);
+    w.dispatchEvent(new CustomEvent("hlebno:cart"));
+    w.dispatchEvent(new CustomEvent("hlebno:auth"));
   }
 
+  function orderBags() {
+    migrateOrders();
+    const raw = load(ORDERS_BAGS_KEY, null);
+    return raw && typeof raw === "object" ? raw : {};
+  }
   function orders() {
-    return load(ORDERS_KEY, []);
+    const list = orderBags()[sessionId()];
+    return Array.isArray(list) ? list : [];
   }
   function placeOrder(data) {
-    const list = orders();
+    const bags = orderBags();
+    const id = sessionId();
+    const list = Array.isArray(bags[id]) ? bags[id] : [];
     const num = 1040 + list.length + 2;
-    const order = Object.assign({ id: num, at: Date.now() }, data);
+    const order = Object.assign({ id: num, at: Date.now(), userId: id }, data);
     list.unshift(order);
-    save(ORDERS_KEY, list);
+    bags[id] = list;
+    save(ORDERS_BAGS_KEY, bags);
     sessionStorage.setItem(LAST_KEY, JSON.stringify(order));
     clear();
     return order;
@@ -277,6 +362,15 @@
       return null;
     }
   }
+
+  w.addEventListener("storage", function (e) {
+    if (!e.key) return;
+    if (e.key === CARTS_KEY || e.key === CART_KEY || e.key === AUTH_KEY ||
+        e.key === ORDERS_BAGS_KEY || e.key === ORDERS_KEY) {
+      w.dispatchEvent(new CustomEvent("hlebno:cart"));
+      w.dispatchEvent(new CustomEvent("hlebno:auth"));
+    }
+  });
 
   w.HlebnoCart = {
     MIN_DEL: MIN_DEL,

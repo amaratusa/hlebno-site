@@ -820,6 +820,20 @@
     location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "profile.html"));
     return;
   }
+  function paintLoyaltyPanel() {
+    const loyPanel = document.querySelector("[data-loyalty-panel]");
+    if (!loyPanel) return;
+    if (C.auth() && window.HlebnoLoyalty) window.HlebnoLoyalty.paintPanel(loyPanel, C.auth());
+    else loyPanel.innerHTML = "";
+  }
+  paintLoyaltyPanel();
+  window.addEventListener("hlebno:auth", function () {
+    if (document.body.dataset.needAuth === "1" && !C.auth()) {
+      location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "profile.html"));
+      return;
+    }
+    paintLoyaltyPanel();
+  });
   if (document.querySelector("[data-profile]") && C.auth()) {
     const u = C.auth();
     const name = document.querySelector("[data-profile-name]");

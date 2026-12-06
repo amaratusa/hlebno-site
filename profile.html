@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ХЛЕБНО — Профиль</title>
+  <title>ХЛЕБНО — Кабинет</title>
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body data-need-auth="1">
@@ -41,13 +41,15 @@
 <main>
 
 <section class="page"><div class="wrap">
-  <h1>Профиль</h1>
+  <h1>Кабинет</h1>
   <div class="acc">
     <nav class="side">
       <a href="profile.html" class="on">Профиль</a>
       <a href="orders.html">Заказы</a>
       <a href="index.html" data-logout>Выйти</a>
     </nav>
+    <div class="acc-main">
+    <div data-loyalty-panel></div>
     <div data-profile>
       <form>
         <label>Имя<input type="text" data-profile-name autocomplete="name"></label>
@@ -61,6 +63,7 @@
         <button class="btn sm" type="button" data-profile-save>Сохранить</button>
         <p class="toast" data-toast hidden></p>
       </form>
+    </div>
     </div>
   </div>
 </div></section>
@@ -78,6 +81,8 @@
 </div></footer>
   <script src="js/catalog.js"></script>
   <script src="js/cart.js"></script>
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/loyalty.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/pages.js"></script>
 </body>

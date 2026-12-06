@@ -1,15 +1,18 @@
 (function () {
   const cart = window.HlebnoCart;
-  const auth = cart && cart.auth();
 
-  document.querySelectorAll("[data-account]").forEach(function (a) {
-    if (auth) {
-      a.setAttribute("href", "profile.html");
-      if (a.getAttribute("aria-label")) a.setAttribute("aria-label", "Личный кабинет");
-    } else {
-      a.setAttribute("href", "login.html");
-    }
-  });
+  function paintAccountLinks() {
+    const auth = cart && cart.auth();
+    document.querySelectorAll("[data-account]").forEach(function (a) {
+      if (auth) {
+        a.setAttribute("href", "profile.html");
+        if (a.getAttribute("aria-label")) a.setAttribute("aria-label", "Личный кабинет");
+      } else {
+        a.setAttribute("href", "login.html");
+      }
+    });
+  }
+  paintAccountLinks();
 
   let prevBadge = cart ? cart.count() : 0;
   document.querySelectorAll("[data-cart-badge]").forEach(function (el) {
@@ -60,27 +63,6 @@
     if (h >= 17 && h < 23) return "Добрый вечер";
     return "Доброй ночи";
   }
-  function demoHash(user) {
-    let n = 0;
-    const s = String((user && user.id) || "demo");
-    for (let i = 0; i < s.length; i++) n = (n * 33 + s.charCodeAt(i)) >>> 0;
-    return n;
-  }
-  function demoLoyalty(user) {
-    const n = demoHash(user);
-    const levels = [3, 5, 7, 10];
-    const idx = n % 3;
-    const remain = 800 + (n % 20) * 100;
-    const progress = 28 + (n % 50);
-    return {
-      last4: String(1000 + (n % 9000)),
-      pct: levels[idx],
-      next: levels[idx + 1],
-      bonus: 80 + (n % 40) * 10,
-      remain: remain,
-      progress: Math.min(92, progress),
-    };
-  }
   function demoOrderStage(order) {
     const hrs = (Date.now() - (order.at || 0)) / 3600000;
     if (hrs < 1) return 0;
@@ -116,14 +98,19 @@
     if (items.length > 3) parts.push("ещё " + (items.length - 3));
     return parts.join(", ");
   }
-  function loyaltyHTML(loy) {
+  function loyaltyHTML(user) {
+    const L = window.HlebnoLoyalty;
+    if (!L) return "";
+    const view = L.state(user);
     return (
       '<span class="drawer-loy">' +
-      '<span class="drawer-loy-num">Карта •••• ' + loy.last4 + "</span>" +
-      '<span class="drawer-loy-meta">' + loy.pct + "% · " + money(loy.bonus) + "</span>" +
-      '<span class="drawer-loy-bar" aria-hidden="true"><i style="width:' + loy.progress + '%"></i></span>' +
-      '<span class="drawer-loy-hint">до ' + loy.next + "% осталось " + money(loy.remain) + "</span>" +
-      "</span>"
+      L.cardHTML(view, { mini: true }) +
+      '<span class="drawer-loy-text">' +
+      '<span class="drawer-loy-meta" data-loy-open>' + view.level.name + " · " + view.level.pct + "%</span>" +
+      '<span class="drawer-loy-num">•••• ' + view.last4 + " · " + money(view.bonus) + "</span>" +
+      '<span class="drawer-loy-bar" aria-hidden="true"><i style="width:' + view.progress + '%"></i></span>' +
+      '<span class="drawer-loy-hint">' + view.hint + "</span>" +
+      "</span></span>"
     );
   }
   function stepperHTML(stage) {
@@ -198,7 +185,7 @@
     card.setAttribute("href", "profile.html");
     if (nameEl) nameEl.textContent = user.name || "Профиль";
     if (helloEl) helloEl.textContent = greeting();
-    const loy = demoLoyalty(user);
+    const loy = user;
     let orderHtml = "";
     const list = cart.orders() || [];
     const active = list.filter(function (o) {
@@ -223,7 +210,7 @@
     } else {
       orderHtml = '<span class="drawer-ord">Заказов пока нет</span>';
     }
-    if (mainEl) mainEl.innerHTML = loyaltyHTML(loy) + orderHtml;
+    if (mainEl) mainEl.innerHTML = loyaltyHTML(user) + orderHtml;
     if (addrEl) {
       addrEl.textContent = user.address
         ? user.address
@@ -288,6 +275,12 @@
       window.HlebnoCart.logout();
       window.location.href = "index.html";
     });
+  });
+
+  window.addEventListener("hlebno:auth", function () {
+    paintAccountLinks();
+    paintAccountCard();
+    if (window.HlebnoLoyalty && !cart.auth()) window.HlebnoLoyalty.closeQr();
   });
 })();
 
