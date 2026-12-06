@@ -9,5 +9,5 @@ for (const path of ["css","fonts","img","js","index.html","home.html","catalog.h
 for (const file of ["css/buyer.css","js/buyer.js"]) unlinkSync(resolve(out,file));
 for (const name of ["index.html","home.html","catalog.html","product.html","about.html","contacts.html","delivery.html","404.html"]) {
   const file = resolve(out,name);
-  writeFileSync(file, readFileSync(file,"utf8").replace(/<!-- buyer-drawer:start -->[\s\S]*?<!-- buyer-drawer:end -->/g, "").replaceAll('<a class="buyer-entry" href="buyer.html">Личный кабинет</a>', '').replace('  <link rel="stylesheet" href="css/buyer.css">\n',''));
+  writeFileSync(file, readFileSync(file,"utf8").replace(/<!-- buyer-(drawer|tools):start -->[\s\S]*?<!-- buyer-\1:end -->/g, "").replaceAll('<a class="buyer-entry" href="buyer.html">Личный кабинет</a>', '').replace('  <link rel="stylesheet" href="css/buyer.css">\n',''));
 }

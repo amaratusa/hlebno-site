@@ -890,3 +890,6 @@ main,.ft,.ft-home{
 .drawer .drawer-perks [role="listitem"]{position:relative;padding-left:14px;font-size:14px;line-height:1.35;color:var(--ink)}
 .drawer .drawer-perks [role="listitem"]::before{content:"";position:absolute;left:0;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--ink)}
 .drawer{overflow-y:auto;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+
+.drawer-planned{font-size:10px;color:var(--mute);white-space:nowrap;font-weight:500}
+.site-legal{margin:0;padding:0 20px 18px;text-align:center;font-size:12px;color:var(--mute)}

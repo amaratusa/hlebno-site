@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ХЛЕБНО — Каталог</title>
-  <link rel="stylesheet" href="css/site.css?v=drawer-1">
+  <link rel="stylesheet" href="css/site.css?v=original-ui-2">
   <script src="js/winter.js"></script>
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="css/launch.css">
@@ -17,7 +17,12 @@
     <nav class="nav" aria-label="Основное меню"><a class="on" href="catalog.html">Каталог</a></nav>
   </div>
   <a class="logo" href="index.html">ХЛЕБНО</a>
-  <div class="tools"><a class="buyer-entry" href="buyer.html">Личный кабинет</a></div>
+  <div class="tools">
+    <!-- buyer-tools:start -->
+    <a class="ico" href="buyer.html" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
+    <a class="ico" href="buyer.html#checkout" aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></a>
+    <!-- buyer-tools:end -->
+  </div>
 </div></header>
 <div class="drawer" id="drawer" hidden>
   <div class="drawer-top">
@@ -31,9 +36,9 @@
       <span class="drawer-acc-head"><b data-live-drawer-account>Войти</b></span>
       <span class="drawer-acc-main">
         <span class="drawer-perks" role="list">
-          <span role="listitem">Карта «Мякиш»</span>
+          <span role="listitem">Карта лояльности с бонусами <small class="drawer-planned">Скоро</small></span>
           <span role="listitem">Статус заказа</span>
-          <span role="listitem">История заказов</span>
+          <span role="listitem">Повтор в один тап <small class="drawer-planned">Скоро</small></span>
         </span>
       </span>
     </a>
