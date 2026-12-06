@@ -9,7 +9,7 @@ out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist").expanduser().resolve()
 out.mkdir(parents=True, exist_ok=False)
 for path in ("css", "fonts", "img", "js"):
     shutil.copytree(root / path, out / path)
-for path in ("index.html", "home.html", "catalog.html", "product.html", "about.html", "contacts.html", "delivery.html", "menu.html", "404.html", "favicon.ico"):
+for path in ("index.html", "home.html", "catalog.html", "product.html", "about.html", "contacts.html", "delivery.html", "menu.html", "404.html", "favicon.ico", "privacy-v1.html", "consent-v1.html"):
     shutil.copy2(root / path, out / path)
 if os.environ.get("HLEBNO_BUYER_REG_BUILD") == "1":
     for path in (".htaccess", "buyer.html"):
