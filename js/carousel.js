@@ -20,6 +20,17 @@
   let touchGuardUntil = 0;
   let swipeConsumed = false;
 
+  // The studio originals stay in the light theme and on product pages.
+  const darkCutouts = new Set(["roggenmischbrot", "bauernbrot", "laugenbrezel", "pumpernickel", "dinkelbrot"]);
+  const darkSources = [];
+  function syncBreadTheme() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    darkSources.forEach(({source, url}) => {
+      if (dark) source.setAttribute("srcset", url);
+      else source.removeAttribute("srcset");
+    });
+  }
+
   const slides = products.map((product, i) => {
     const slide = document.createElement("div");
     slide.className = "slide" + (i === 0 ? " is-active" : "");
@@ -34,10 +45,25 @@
     img.width = 1600;
     img.height = 900;
     if (i > 0) img.loading = "lazy";
-    link.appendChild(img);
+    if (darkCutouts.has(product.id)) {
+      const picture = document.createElement("picture");
+      const source = document.createElement("source");
+      source.type = "image/webp";
+      darkSources.push({source, url: "img/carousel-dark/" + product.id + ".webp"});
+      picture.append(source, img);
+      link.appendChild(picture);
+    } else {
+      link.appendChild(img);
+    }
     slide.appendChild(link);
     viewport.appendChild(slide);
     return slide;
+  });
+
+  syncBreadTheme();
+  new MutationObserver(syncBreadTheme).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
   });
 
   const captions = products.map((product, i) => {
