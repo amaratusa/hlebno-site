@@ -96,7 +96,8 @@
       const span = next.minSpend - level.minSpend;
       remain = Math.max(0, next.minSpend - spend);
       progress = span > 0 ? Math.max(2, Math.min(100, ((spend - level.minSpend) / span) * 100)) : 0;
-      hint = "до «" + next.name + "» осталось " + money(remain);
+      const gen = { myakish: "Мякиша", korochka: "Корочки", zakvaska: "Закваски" };
+      hint = "До «" + (gen[next.id] || next.name) + "» осталось " + money(remain);
     }
     return {
       demo: true,
@@ -112,48 +113,116 @@
       holder: (user && user.name) || "",
     };
   }
-  /* Тонкий линейный колосок на карте «Мякиш». Декор, не логотип. */
-  const EAR_SVG =
-    '<svg viewBox="0 0 64 160" fill="none" aria-hidden="true">' +
-    '<g stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" transform="rotate(10 32 90)">' +
-    '<path d="M32 156 V58"/>' +
-    '<path d="M32 24L32 6M32 24L24 8M32 24L40 8"/>' +
-    '<path d="M32 28C38 20 50 18 52 26C50 32 40 36 32 34"/>' +
-    '<path d="M52 22L58 10"/>' +
-    '<path d="M32 32C26 24 14 22 12 30C14 36 24 40 32 38"/>' +
-    '<path d="M12 26L6 14"/>' +
-    '<path d="M32 46C40 36 54 34 55 44C53 52 42 54 32 52"/>' +
-    '<path d="M55 40L62 28"/>' +
-    '<path d="M32 50C24 40 10 38 9 48C11 56 22 58 32 56"/>' +
-    '<path d="M9 44L2 32"/>' +
-    '<path d="M32 64C40 54 54 52 54 62C52 70 42 72 32 70"/>' +
-    '<path d="M54 58L60 48"/>' +
-    '<path d="M32 68C24 58 10 56 10 66C12 74 22 76 32 74"/>' +
-    '<path d="M10 62L4 52"/>' +
-    '<path d="M32 82C38 74 48 74 48 82C46 88 38 90 32 88"/>' +
-    '<path d="M48 78L54 70"/>' +
-    '<path d="M32 86C26 78 16 78 16 86C18 92 26 94 32 92"/>' +
-    '<path d="M16 82L10 74"/>' +
-    '</g></svg>';
+  /* Абстрактные узоры карт: SVG/CSS, без растра и без хлебных мотивов. */
+  let patSeq = 0;
+  function spiralD(cx, cy, a, b, turns) {
+    let d = "";
+    const steps = 28;
+    const n = steps * turns;
+    for (let i = 0; i <= n; i++) {
+      const t = (i / steps) * Math.PI * 2;
+      const r = a + b * t;
+      const x = cx + r * Math.cos(t);
+      const y = cy + r * Math.sin(t);
+      d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+    }
+    return d;
+  }
+  function patternSVG(levelId) {
+    const uid = "loy-pat-" + levelId + "-" + (++patSeq);
+    let inner = "";
+    if (levelId === "myakish") {
+      inner =
+        "<defs>" +
+        '<pattern id="' + uid + '" width="48" height="10" patternUnits="userSpaceOnUse">' +
+        '<path d="M0 5C8 1 16 1 24 5S40 9 48 5" fill="none" stroke="#8A7350" stroke-width=".45" stroke-opacity=".38"/>' +
+        "</pattern>" +
+        '<pattern id="' + uid + 'b" width="72" height="16" patternUnits="userSpaceOnUse">' +
+        '<path d="M0 8C12 2 24 14 36 8S60 2 72 8" fill="none" stroke="#9A8060" stroke-width=".4" stroke-opacity=".28"/>' +
+        "</pattern></defs>" +
+        '<rect width="100%" height="100%" fill="url(#' + uid + ')"/>' +
+        '<rect width="100%" height="100%" fill="url(#' + uid + 'b)" opacity=".85"/>';
+    } else if (levelId === "korochka") {
+      inner =
+        "<defs>" +
+        '<pattern id="' + uid + '" width="14" height="12" patternUnits="userSpaceOnUse">' +
+        '<g fill="none" stroke="#F6E2B8" stroke-width=".32">' +
+        '<circle cx="7" cy="6" r="5.6"/><circle cx="0" cy="6" r="5.6"/>' +
+        '<circle cx="14" cy="6" r="5.6"/><circle cx="7" cy="0" r="5.6"/><circle cx="7" cy="12" r="5.6"/>' +
+        "</g></pattern></defs>" +
+        '<rect width="100%" height="100%" fill="url(#' + uid + ')" opacity=".48"/>' +
+        '<g fill="none" stroke="#F8E7C0" stroke-width=".45" opacity=".4">' +
+        '<path d="' + spiralD(112, 38, 1.2, 1.05, 9) + '"/>' +
+        '<path d="' + spiralD(46, 72, 1.0, 0.9, 8) + '"/>' +
+        "</g>";
+    } else {
+      inner =
+        "<defs>" +
+        '<pattern id="' + uid + '" width="16" height="28" patternUnits="userSpaceOnUse">' +
+        '<g fill="none" stroke="#D4B06A" stroke-width=".32">' +
+        '<circle cx="8" cy="0" r="7.2"/><circle cx="8" cy="28" r="7.2"/>' +
+        '<circle cx="0" cy="14" r="7.2"/><circle cx="16" cy="14" r="7.2"/>' +
+        "</g></pattern></defs>" +
+        '<rect width="100%" height="100%" fill="url(#' + uid + ')" opacity=".55"/>' +
+        '<g fill="none" stroke="#E8C978" stroke-width=".4" opacity=".4">' +
+        '<path d="' + spiralD(118, 48, 1.4, 1.15, 8) + '"/>' +
+        '<path d="' + spiralD(36, 70, 1.0, 0.85, 7) + '"/>' +
+        "</g>";
+    }
+    return (
+      '<svg viewBox="0 0 158.6 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      inner +
+      "</svg>"
+    );
+  }
   function cardHTML(view, opts) {
     opts = opts || {};
     const mini = !!opts.mini;
-    const cls = "loy-card is-" + view.level.id + (mini ? " loy-card-mini" : "");
-    const label = "Карта «" + view.level.name + "», демо. Открыть QR для кассы";
-    const deco = view.level.id === "myakish"
-      ? '<span class="loy-card-deco" aria-hidden="true">' + EAR_SVG + "</span>"
-      : "";
+    const next = !!opts.next;
+    const level = next ? view.next || view.level : view.level;
+    const cls =
+      "loy-card is-" + level.id +
+      (mini ? " loy-card-mini" : "") +
+      (next ? " loy-card-next" : "");
+    const bg =
+      '<span class="loy-card-bg" aria-hidden="true">' + patternSVG(level.id) + "</span>" +
+      '<span class="loy-card-sheen" aria-hidden="true"></span>';
+    if (next) {
+      return '<span class="' + cls + '" aria-hidden="true">' + bg + "</span>";
+    }
+    const label = "Карта «" + level.name + "», демо. Открыть QR для кассы";
     return (
       '<button type="button" class="' + cls + '" data-loy-open aria-label="' + escapeHtml(label) + '">' +
-      '<span class="loy-card-sheen" aria-hidden="true"></span>' +
-      deco +
+      bg +
       '<span class="loy-card-logo">ХЛЕБНО</span>' +
       '<span class="loy-card-demo">Демо</span>' +
-      '<span class="loy-card-pct">' + view.level.pct + "%</span>" +
-      '<span class="loy-card-level">' + escapeHtml(view.level.name) + "</span>" +
+      '<span class="loy-card-pct">' + level.pct + "%</span>" +
+      '<span class="loy-card-level">' + escapeHtml(level.name) + "</span>" +
       '<span class="loy-card-foot"><span class="loy-card-name">' + escapeHtml(view.holder || "—") + "</span>" +
       '<span class="loy-card-num">•••• ' + escapeHtml(view.last4) + "</span></span>" +
       "</button>"
+    );
+  }
+  function progressTrackHTML(view, opts) {
+    opts = opts || {};
+    const compact = !!opts.compact;
+    let nextBlock = "";
+    if (view.next) {
+      nextBlock =
+        '<span class="loy-next">' +
+        cardHTML(view, { next: true }) +
+        '<span class="loy-next-cap">' + escapeHtml(view.next.name) + " · " + view.next.pct + "%</span>" +
+        "</span>";
+    }
+    return (
+      '<div class="loy-progress' + (view.next ? "" : " is-max") + (compact ? " is-compact" : "") + '">' +
+      (compact ? "" : '<p class="loy-bonus">' + money(view.bonus) + " бонусов</p>") +
+      '<div class="loy-track">' +
+      nextBlock +
+      '<span class="loy-bar" aria-hidden="true"><i style="width:' + view.progress + '%"></i></span>' +
+      "</div>" +
+      '<span class="loy-hint">' + escapeHtml(view.hint) + "</span>" +
+      "</div>"
     );
   }
 
@@ -249,28 +318,12 @@
 
   function panelHTML(user) {
     const view = state(user);
-    let tiers = "";
-    LEVELS.forEach(function (lv) {
-      const on = lv.id === view.level.id;
-      let rule = "с регистрации";
-      if (lv.minSpend > 0) rule = "от " + money(lv.minSpend);
-      tiers +=
-        '<li class="loy-tier is-' + lv.id + (on ? " is-on" : "") + '">' +
-        '<span class="loy-tier-art" aria-hidden="true"></span>' +
-        '<span class="loy-tier-text"><b>' + escapeHtml(lv.name) + "</b>" +
-        '<span class="loy-tier-meta">' + lv.pct + "% · " + rule + "</span></span>" +
-        (on ? '<em class="loy-tier-now">Текущий</em>' : "") +
-        "</li>";
-    });
     return (
       '<section class="loy-panel" data-loyalty-block>' +
       "<h2>Карта лояльности</h2>" +
       '<p class="demo">Демо. QR на кассе не списывает бонусы.</p>' +
       cardHTML(view) +
-      '<p class="loy-bonus">' + money(view.bonus) + " бонусов</p>" +
-      '<div class="loy-progress"><span class="loy-bar" aria-hidden="true"><i style="width:' + view.progress + '%"></i></span>' +
-      '<span class="loy-hint">' + escapeHtml(view.hint) + "</span></div>" +
-      '<ul class="loy-tiers">' + tiers + "</ul>" +
+      progressTrackHTML(view) +
       "</section>"
     );
   }
@@ -287,6 +340,7 @@
     ensure: ensure,
     setDemo: setDemo,
     cardHTML: cardHTML,
+    progressTrackHTML: progressTrackHTML,
     openQr: openQr,
     closeQr: closeQr,
     paintPanel: paintPanel,

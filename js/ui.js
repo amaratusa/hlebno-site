@@ -108,8 +108,7 @@
       '<span class="drawer-loy-text">' +
       '<span class="drawer-loy-meta" data-loy-open>' + view.level.name + " · " + view.level.pct + "%</span>" +
       '<span class="drawer-loy-num">•••• ' + view.last4 + " · " + money(view.bonus) + "</span>" +
-      '<span class="drawer-loy-bar" aria-hidden="true"><i style="width:' + view.progress + '%"></i></span>' +
-      '<span class="drawer-loy-hint">' + view.hint + "</span>" +
+      L.progressTrackHTML(view, { compact: true }) +
       "</span></span>"
     );
   }
