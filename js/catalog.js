@@ -128,8 +128,39 @@
       b: null,
       st: "in",
       cat: "Сладкое",
+      winter: true,
       story: "Мягкая булочка с корицей и крем-чизом. Демо-текст",
       compound: "Мука, масло, корица, сахар, сливочный сыр. Демо",
+    },
+    stollen: {
+      t: "Штоллен",
+      s: "Рождественский кекс с цукатами и сахарной пудрой",
+      p: 480,
+      u: "500 г",
+      b: null,
+      st: "in",
+      cat: "Сладкое",
+      winter: true,
+      winterOnly: true,
+      image: "img/stollen.webp",
+      alt: "Штоллен — рождественский кекс с сахарной пудрой и отрезанным ломтем",
+      story: "Плотный сдобный штоллен с цукатами, изюмом и сахарной пудрой. Выпекаем к зиме. Демо-текст",
+      compound: "Мука, масло, цукаты, изюм, сахар, специи. Демо",
+    },
+    gingerbread: {
+      t: "Имбирное печенье",
+      s: "Корица, имбирь, тонкая глазурь",
+      p: 180,
+      u: "120 г",
+      b: null,
+      st: "in",
+      cat: "Сладкое",
+      winter: true,
+      winterOnly: true,
+      image: "img/gingerbread.webp",
+      alt: "Имбирное печенье — звёзды и круги с тонкой белой глазурью",
+      story: "Хрустящее имбирное печенье с корицей и тонкой глазурью. Демо-текст",
+      compound: "Мука, масло, мёд, имбирь, корица, сахар. Демо",
     },
     "berry-tart": {
       t: "Тарт с сезонными ягодами",
@@ -252,6 +283,21 @@
       story: "Чай с цедрой и мёдом. Сейчас нет в наличии. Демо-текст",
       compound: "Чёрный чай, апельсин, мёд. Демо",
     },
+    gluhwein: {
+      t: "Безалкогольный глинтвейн",
+      s: "Пряный морс, апельсин, корица",
+      p: 220,
+      u: "250 мл",
+      b: null,
+      st: "in",
+      cat: "Напитки",
+      winter: true,
+      winterOnly: true,
+      image: "img/gluhwein.webp",
+      alt: "Безалкогольный глинтвейн в керамической чашке с апельсином и корицей",
+      story: "Тёплый безалкогольный глинтвейн на морсе, с апельсином и корицей. Демо-текст",
+      compound: "Ягодный морс, апельсин, корица, гвоздика, мёд. Демо",
+    },
   };
 
   const ORDER = [
@@ -265,6 +311,8 @@
     "croissant-pistachio",
     "croissant",
     "cinnamon-roll",
+    "stollen",
+    "gingerbread",
     "berry-tart",
     "bruschetta",
     "breakfast",
@@ -275,6 +323,7 @@
     "salmon-gravlax",
     "gift",
     "drink",
+    "gluhwein",
   ];
 
   const MENU_CATS = [
@@ -289,9 +338,30 @@
     { slug: "drinks", name: "Напитки", span: "full", image: "img/cat-drinks.webp", alt: "Кофе, лимонад, комбуча и сок в ряд на светлом столе" },
   ];
 
+  const WINTER_CAT = {
+    slug: "winter",
+    name: "Зимнее меню",
+    image: "img/cat-winter.webp",
+    alt: "Зимнее меню: штоллен, имбирное печенье и глинтвейн на льняной скатерти",
+    aliases: ["зима", "зимнее"],
+  };
+
+  function winterThemeOn() {
+    return !!(w.HlebnoWinter && w.HlebnoWinter.atLeast && w.HlebnoWinter.atLeast("showcase"));
+  }
+  function winterIds() {
+    if (!winterThemeOn()) return [];
+    return ORDER.filter(function (id) {
+      return P[id] && P[id].winter;
+    });
+  }
+
   function findCat(query) {
     if (!query) return null;
     const q = String(query).trim().toLowerCase();
+    if (q === WINTER_CAT.slug || q === WINTER_CAT.name.toLowerCase() || (WINTER_CAT.aliases || []).indexOf(q) >= 0) {
+      return winterThemeOn() ? WINTER_CAT : null;
+    }
     for (let i = 0; i < MENU_CATS.length; i++) {
       const c = MENU_CATS[i];
       if (c.slug === q || c.name.toLowerCase() === q) return c;
@@ -304,8 +374,12 @@
   }
 
   function catIds(name) {
+    if (name === WINTER_CAT.name) return winterIds();
     return ORDER.filter(function (id) {
-      return P[id] && P[id].cat === name;
+      const p = P[id];
+      if (!p || p.cat !== name) return false;
+      if (p.winterOnly && !winterThemeOn()) return false;
+      return true;
     });
   }
 
@@ -349,6 +423,6 @@
     };
   });
 
-  w.HLEBNO = { P: P, ORDER: ORDER, MENU_CATS: MENU_CATS, findCat: findCat, catIds: catIds, positions: positions, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
+  w.HLEBNO = { P: P, ORDER: ORDER, MENU_CATS: MENU_CATS, WINTER_CAT: WINTER_CAT, findCat: findCat, catIds: catIds, winterIds: winterIds, positions: positions, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
   w.HLEBNO_PRODUCTS = PRODUCTS;
 })(window);

@@ -229,9 +229,9 @@
     rows +=
       '<div class="cab-receipt-row is-total"><span>Итого</span><span>' + moneySuper(order.total, { kop: true }) + "</span></div>";
     if (order.bonusEarn > 0) {
-      const earnLabel = order.bonusCredited || (C.orderStage(order) >= 3)
+      const earnLabel = (order.bonusCredited || (C.orderStage(order) >= 3)
         ? "Начислено бонусов"
-        : "Начислим после доставки";
+        : "Начислим после доставки") + (order.bonusDoubled ? " · ×2" : "");
       rows +=
         '<div class="cab-receipt-row is-bonus"><span>' + earnLabel + "</span><span>+" +
         String(order.bonusEarn) +
@@ -331,7 +331,8 @@
       }
       if (order.bonusEarn > 0) {
         bits.push((order.bonusCredited || delivered ? "Начислено +" : "Начислим +") + order.bonusEarn +
-          (order.bonusCredited || delivered ? "" : " после доставки"));
+          (order.bonusCredited || delivered ? "" : " после доставки") +
+          (order.bonusDoubled ? " · ×2" : ""));
       }
       loyLine = '<div class="cab-loy">' + mini + "<p>" + bits.join(" · ") + " · демо</p></div>";
     }

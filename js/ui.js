@@ -414,7 +414,7 @@
     const qL = apply ? apply.q : null;
     const paid = qL ? qL.paid : sub;
     const rowsSum = L && L.sumRowsHTML
-      ? L.sumRowsHTML({ sub: sub, redeem: qL ? qL.redeem : 0, paid: paid, earn: qL ? qL.earn : 0 })
+      ? L.sumRowsHTML({ sub: sub, redeem: qL ? qL.redeem : 0, paid: paid, earn: qL ? qL.earn : 0, doubled: qL && qL.doubled })
       : '<div class="row"><span>Сумма</span><span>' + H.money(sub) + "</span></div>";
     footEl.innerHTML =
       (apply ? apply.html : "") +

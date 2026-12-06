@@ -16,7 +16,9 @@
       const p = H.P[id];
       if (!p) return "";
       const out = p.st === "out";
-      const badge = p.b ? '<span class="bd' + (out ? " out" : "") + '">' + p.b + "</span>" : "";
+      const winterBadge = p.winter && window.HlebnoWinter && window.HlebnoWinter.atLeast && window.HlebnoWinter.atLeast("showcase");
+      const badgeText = winterBadge ? "Зима" : (p.b || "");
+      const badge = badgeText ? '<span class="bd' + (out ? " out" : "") + '">' + badgeText + "</span>" : "";
       const price = H.money(p.p) + (p.examplePrice ? ' <span class="example">пример</span>' : "");
       let w = p.u;
       if (p.st === "out") w += " · нет в наличии";
@@ -79,8 +81,11 @@
         if (c.span === "full") full += html;
         else tiles += html;
       });
+      const winterLink = (window.HlebnoWinter && window.HlebnoWinter.atLeast && window.HlebnoWinter.atLeast("showcase"))
+        ? '<p class="winter-cat-link"><a href="catalog.html?cat=winter">Зимнее меню</a></p>'
+        : "";
       menuRoot.innerHTML =
-        '<section class="page"><div class="wrap"><h1>Каталог</h1><div class="bento-stack" data-bento><div class="bento">' +
+        '<section class="page"><div class="wrap"><h1>Каталог</h1>' + winterLink + '<div class="bento-stack" data-bento><div class="bento">' +
         tiles +
         "</div>" +
         full +
@@ -104,10 +109,12 @@
       if (window.HlebnoQuick) window.HlebnoQuick.paint();
     }
 
-    const q = new URLSearchParams(location.search).get("cat");
-    if (!q) {
-      renderBento();
-    } else {
+    function paintMenu() {
+      const q = new URLSearchParams(location.search).get("cat");
+      if (!q) {
+        renderBento();
+        return;
+      }
       const cat = H.findCat(q);
       if (!cat) {
         document.title = "Нет такой категории — ХЛЕБНО";
@@ -117,6 +124,8 @@
         renderCat(cat);
       }
     }
+    paintMenu();
+    window.addEventListener("hlebno:winter", paintMenu);
   }
 
   /* —— product page —— */
@@ -131,7 +140,8 @@
       document.title = p.t + " — ХЛЕБНО";
       let qty = 1;
       const out = p.st === "out";
-      const badge = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : "";
+      let badge = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : (p.b || "");
+      if (p.winter && window.HlebnoWinter && window.HlebnoWinter.atLeast && window.HlebnoWinter.atLeast("showcase")) badge = "Зима";
       pdp.innerHTML = "";
       pdp.appendChild(
         el(
@@ -273,6 +283,7 @@
           redeem: qL && q.total != null ? qL.redeem : 0,
           totalLabel: paidLabel,
           earn: qL && q.total != null ? qL.earn : 0,
+          doubled: qL && q.total != null ? qL.doubled : false,
         })
       : '<div class="row"><span>Товары</span><span>' + H.money(q.sub) + "</span></div>" +
         '<div class="row"><span>Доставка</span><span>' + feeLabel + "</span></div>" +
@@ -350,6 +361,7 @@
             redeem: qL && q.total != null ? qL.redeem : 0,
             totalLabel: totalLabel,
             earn: qL && q.total != null ? qL.earn : 0,
+            doubled: qL && q.total != null ? qL.doubled : false,
           })
         : '<div class="row"><span>Товары</span><span>' + H.money(q.sub) + "</span></div>" +
           '<div class="row"><span>Доставка</span><span>' + feeLabel + "</span></div>" +
@@ -539,7 +551,7 @@
         (o.bonusRedeemed || o.bonusEarn
           ? '<p class="lead" style="margin:0 auto 12px">' +
             (o.bonusRedeemed ? "Списано " + H.money(o.bonusRedeemed) + " бонусами. " : "") +
-            (o.bonusEarn ? "Начислим +" + o.bonusEarn + " бонусов после доставки. " : "") +
+            (o.bonusEarn ? "Начислим +" + o.bonusEarn + " бонусов после доставки" + (o.bonusDoubled ? " · ×2" : "") + ". " : "") +
             "Демо</p>"
           : "") +
         '<p class="lead" style="margin:0 auto 32px">Мы начнём собирать заказы в день открытия, после Нового года.' +

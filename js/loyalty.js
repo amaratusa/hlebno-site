@@ -179,6 +179,38 @@
       "</svg>"
     );
   }
+  function flakePath(cx, cy, r) {
+    let d = "";
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i;
+      const x2 = cx + r * Math.cos(a);
+      const y2 = cy + r * Math.sin(a);
+      d += "M" + cx.toFixed(1) + " " + cy.toFixed(1) + "L" + x2.toFixed(1) + " " + y2.toFixed(1);
+      const bx = cx + r * 0.58 * Math.cos(a);
+      const by = cy + r * 0.58 * Math.sin(a);
+      const br = r * 0.28;
+      d += "M" + bx.toFixed(1) + " " + by.toFixed(1) + "L" + (bx + br * Math.cos(a + 0.7)).toFixed(1) + " " + (by + br * Math.sin(a + 0.7)).toFixed(1);
+      d += "M" + bx.toFixed(1) + " " + by.toFixed(1) + "L" + (bx + br * Math.cos(a - 0.7)).toFixed(1) + " " + (by + br * Math.sin(a - 0.7)).toFixed(1);
+    }
+    return d;
+  }
+  function frostSVG() {
+    return (
+      '<svg class="loy-frost" viewBox="0 0 158.6 100" width="100%" height="100%" overflow="hidden" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<g fill="none" stroke="currentColor" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="' + flakePath(22, 16, 7) + '"/>' +
+      '<path d="' + flakePath(78, 10, 5) + '"/>' +
+      '<path d="' + flakePath(136, 20, 6.5) + '"/>' +
+      '<path d="' + flakePath(148, 62, 5.5) + '"/>' +
+      '<path d="' + flakePath(18, 78, 6) + '"/>' +
+      '<path d="' + flakePath(96, 86, 4.5) + '"/>' +
+      "</g>" +
+      '<g fill="none" stroke="currentColor" stroke-width=".45" stroke-linecap="round" opacity=".7">' +
+      '<path d="M2 8C8 6 10 2 14 0 M2 14C10 10 16 6 22 2 M8 22C12 16 20 10 28 6"/>' +
+      '<path d="M156 92C150 94 148 98 144 100 M156 86C148 90 142 94 136 98 M150 78C146 84 138 90 130 94"/>' +
+      "</g></svg>"
+    );
+  }
   function cardHTML(view, opts) {
     opts = opts || {};
     const mini = !!opts.mini;
@@ -188,8 +220,9 @@
       "loy-card is-" + level.id +
       (mini ? " loy-card-mini" : "") +
       (next ? " loy-card-next" : "");
+    const frost = (w.HlebnoWinter && w.HlebnoWinter.atLeast && w.HlebnoWinter.atLeast("holiday")) ? frostSVG() : "";
     const bg =
-      '<span class="loy-card-bg" aria-hidden="true">' + patternSVG(level.id) + "</span>" +
+      '<span class="loy-card-bg" aria-hidden="true">' + patternSVG(level.id) + frost + "</span>" +
       '<span class="loy-card-sheen" aria-hidden="true"></span>';
     if (next) {
       return '<span class="' + cls + '" aria-hidden="true">' + bg + "</span>";
@@ -265,6 +298,7 @@
       '<div class="loy-qr-code" data-loy-qr-code></div>' +
       '<p class="loy-qr-level" id="loy-qr-title"></p>' +
       '<p class="loy-qr-meta" data-loy-qr-meta></p>' +
+      '<div class="loy-qr-card" data-loy-qr-card></div>' +
       '<p class="loy-qr-ask">Покажите на кассе</p>' +
       '<p class="loy-qr-demo">Демо. С кассой iiko не связан.</p>';
     document.body.appendChild(qrRoot);
@@ -296,6 +330,8 @@
     box.innerHTML = svg || '<p class="loy-qr-err">Не удалось собрать QR. Демо</p>';
     root.querySelector("#loy-qr-title").textContent = view.level.name + " · " + view.level.pct + "%";
     root.querySelector("[data-loy-qr-meta]").textContent = "•••• " + view.last4;
+    const cardWrap = root.querySelector("[data-loy-qr-card]");
+    if (cardWrap) cardWrap.innerHTML = cardHTML(view);
     root.hidden = false;
     root.setAttribute("aria-hidden", "false");
     document.body.classList.add("loy-qr-open");
@@ -350,6 +386,11 @@
     w.dispatchEvent(new CustomEvent("hlebno:loyalty"));
   }
 
+  function scaleEarn(base) {
+    const doubled = !!(w.HlebnoWinter && w.HlebnoWinter.doubleEarn && w.HlebnoWinter.doubleEarn());
+    return { earn: doubled ? base * 2 : base, doubled: doubled };
+  }
+
   function quoteApply(user, payable) {
     const pay = Math.max(0, Number(payable) || 0);
     if (!user) {
@@ -364,7 +405,8 @@
         canRedeem: false,
         wanted: false,
         paid: pay,
-        earn: Math.round(pay * pct / 100),
+        earn: scaleEarn(Math.round(pay * pct / 100)).earn,
+        doubled: scaleEarn(0).doubled,
         reason: "",
         view: null,
       };
@@ -376,7 +418,8 @@
     const wanted = canRedeem && redeemWanted();
     const redeem = wanted ? maxRedeem : 0;
     const paid = Math.max(0, Math.round((pay - redeem) * 100) / 100);
-    const earn = Math.round(paid * (view.level.pct || 0) / 100);
+    const scaled = scaleEarn(Math.round(paid * (view.level.pct || 0) / 100));
+    const earn = scaled.earn;
     let reason = "";
     if ((view.bonus || 0) < 1) reason = "Бонусов пока нет — они появятся после доставки заказов.";
     else if (pay > 0 && maxRedeem < 1) reason = "С этой суммы списать бонусы пока нельзя.";
@@ -391,6 +434,7 @@
       wanted: wanted,
       paid: paid,
       earn: earn,
+      doubled: scaled.doubled,
       reason: reason,
       view: view,
     };
@@ -408,7 +452,8 @@
           '<p class="loy-apply-lead">Войдите, чтобы получить +' + q.earn + " бонусов</p>" +
           '<a class="loy-apply-link" href="login.html?next=' + encodeURIComponent(next) + '">Войти</a>' +
           '<p class="demo">Начислим после доставки, 1 бонус = 1\u00a0₽. Демо</p>' +
-          "</div>",
+          "</div>" +
+          (w.HlebnoWinter && w.HlebnoWinter.promoHTML ? w.HlebnoWinter.promoHTML() : ""),
       };
     }
     const swCls = "loy-sw" + (q.wanted ? " is-on" : "") + (q.canRedeem ? "" : " is-off");
@@ -439,7 +484,8 @@
         sw +
         "</div></div>" +
         '<p class="loy-apply-hint demo">' + escapeHtml(hint) + "</p>" +
-        "</div>",
+        "</div>" +
+        (w.HlebnoWinter && w.HlebnoWinter.promoHTML ? w.HlebnoWinter.promoHTML() : ""),
     };
   }
 
@@ -459,7 +505,8 @@
     const totalText = opts.totalLabel != null ? opts.totalLabel : (opts.paid != null ? Hm(opts.paid) : "—");
     html += '<div class="row total"><span>К оплате</span><span>' + totalText + "</span></div>";
     if (opts.earn > 0) {
-      html += '<p class="loy-earn">Начислим +' + opts.earn + " бонусов после доставки · демо</p>";
+      const x2 = opts.doubled ? " · ×2 до 31 декабря" : "";
+      html += '<p class="loy-earn">Начислим +' + opts.earn + " бонусов после доставки" + x2 + " · демо</p>";
     }
     return html;
   }
@@ -474,6 +521,7 @@
     order.total = paid;
     order.bonusRedeemed = redeem;
     order.bonusEarn = earn;
+    order.bonusDoubled = !!q.doubled;
     order.bonusCredited = false;
     order.loyaltyPct = q.pct;
     order.loyaltyLevel = q.level && q.level.id;
