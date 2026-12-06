@@ -1,4 +1,4 @@
-/* Синие снежинки на главной и в открытом бургере.
+/* Ледяной логотип и синие снежинки на главной и в открытом бургере.
    Выключить: ?winter=off (только URL, без UI).
    Старый ключ уровня в localStorage не читается.
    После праздников достаточно удалить этот файл, подключение в HTML и блок .winter-snow в css/site.css. */
@@ -199,7 +199,21 @@
     else stopSnow();
   }
 
+  function showIceWordmark() {
+    if (snowOff()) return;
+    const logos = document.querySelectorAll(".hdr-in > .logo, .drawer-top > .logo");
+    if (!logos.length) return;
+    const image = new Image(672, 183);
+    image.alt = "ХЛЕБНО";
+    image.className = "winter-wordmark";
+    image.onload = function () {
+      logos.forEach(function (logo) { logo.replaceChildren(image.cloneNode()); });
+    };
+    image.src = "img/hlebno-ice.webp";
+  }
+
   function onReady() {
+    showIceWordmark();
     syncSnow();
     if (w.MutationObserver) {
       new MutationObserver(function () { syncSnow(); }).observe(document.body, {

@@ -853,3 +853,9 @@ main,.ft,.ft-home{
   transform-origin:center center;
 }
 .winter-flake svg{display:block;width:100%;height:100%;overflow:visible}
+
+/* Сезонный вордмарк: оригинальный иней и отражение на графитовом фоне. */
+.winter-wordmark{display:block;width:172px;max-width:100%;height:auto;border-radius:7px}
+@media (max-width:760px){
+  .winter-wordmark{width:clamp(72px,calc(100vw - 232px),132px);border-radius:6px}
+}
