@@ -196,7 +196,7 @@
       method.addEventListener("change",()=>{address.parentElement.hidden=method.value!=="delivery";address.required=method.value==="delivery";});
       ordering.append(el("small","Для доставки пекарня отдельно подтверждает зону и стоимость. Онлайн-оплаты нет."));
     } else {
-      ordering.append(el("small","Самовывоз. Онлайн-оплаты нет."));
+      ordering.append(el("small","Самовывоз. Онлайн-оплаты нет."),a("Условия самовывоза","/delivery.html#pickup"));
     }
     const submit=button("Отправить заказ",()=>{},false,{type:"submit"});
     ordering.append(total,submit);
