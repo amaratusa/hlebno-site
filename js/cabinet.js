@@ -220,8 +220,23 @@
         (order.fee ? escapeHtml(H.money(order.fee)) : "бесплатно") +
         "</span></div>";
     }
+    if (order.bonusRedeemed > 0) {
+      rows +=
+        '<div class="cab-receipt-row is-bonus"><span>Списано бонусами</span><span>−' +
+        escapeHtml(H && H.money ? H.money(order.bonusRedeemed) : String(order.bonusRedeemed) + " ₽") +
+        "</span></div>";
+    }
     rows +=
       '<div class="cab-receipt-row is-total"><span>Итого</span><span>' + moneySuper(order.total, { kop: true }) + "</span></div>";
+    if (order.bonusEarn > 0) {
+      const earnLabel = order.bonusCredited || (C.orderStage(order) >= 3)
+        ? "Начислено бонусов"
+        : "Начислим после доставки";
+      rows +=
+        '<div class="cab-receipt-row is-bonus"><span>' + earnLabel + "</span><span>+" +
+        String(order.bonusEarn) +
+        "</span></div>";
+    }
     return (
       '<div class="cab-sheet-root" data-receipt hidden>' +
       '<div class="cab-sheet-back" data-receipt-close></div>' +
@@ -241,6 +256,7 @@
     const user = C.auth();
     if (!user) return;
     C.ensureDemoOrders();
+    if (C.settleLoyalty) C.settleLoyalty();
     const view = L && L.state ? L.state(user) : null;
     const pct = view && view.level ? view.level.pct : 0;
     const bonus = view ? view.bonus : 0;
@@ -286,6 +302,7 @@
     const user = C.auth();
     if (!user) return;
     C.ensureDemoOrders();
+    if (C.settleLoyalty) C.settleLoyalty();
     const params = new URLSearchParams(location.search);
     const order = C.orderById(params.get("id"));
     if (!order) {
@@ -304,6 +321,20 @@
     const addr = order.address || (order.method === "pickup" ? C.PICKUP_ADDR : "Адрес не указан");
     const city = "Санкт-Петербург";
     const eta = delivered ? "" : '<p class="cab-eta">Ожидаем к ' + escapeHtml(C.orderEta(order)) + "</p>";
+    const view = L && L.state ? L.state(user) : null;
+    const mini = view && L.cardHTML ? L.cardHTML(view, { mini: true }) : "";
+    let loyLine = "";
+    if (order.bonusRedeemed > 0 || order.bonusEarn > 0) {
+      const bits = [];
+      if (order.bonusRedeemed > 0) {
+        bits.push("Списано " + (H && H.money ? H.money(order.bonusRedeemed) : order.bonusRedeemed + " ₽"));
+      }
+      if (order.bonusEarn > 0) {
+        bits.push((order.bonusCredited || delivered ? "Начислено +" : "Начислим +") + order.bonusEarn +
+          (order.bonusCredited || delivered ? "" : " после доставки"));
+      }
+      loyLine = '<div class="cab-loy">' + mini + "<p>" + bits.join(" · ") + " · демо</p></div>";
+    }
     const rateCard = delivered
       ? '<section class="cab-card cab-rate"><h2>Как вам заказ?</h2>' +
         starsHTML(order.id, rate, { label: "Как вам заказ?" }) +
@@ -330,7 +361,9 @@
       '<div class="cab-place">' +
       "<div><b>" + typ + "</b><p>" + escapeHtml(addr) + "</p><p class=\"cab-city\">" + city + " · демо</p></div>" +
       '<a class="cab-route" href="' + escapeHtml(mapsUrl(addr)) + '" target="_blank" rel="noopener noreferrer">Маршрут</a>' +
-      "</div></section>" +
+      "</div>" +
+      loyLine +
+      "</section>" +
       '<div class="cab-actions">' +
       '<button type="button" class="cab-btn-ghost" data-open-receipt>Чек</button>' +
       '<a class="cab-btn-ghost" href="contacts.html">Связаться с нами</a>' +

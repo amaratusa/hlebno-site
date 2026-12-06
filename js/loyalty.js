@@ -1,5 +1,5 @@
 /* Демо-система карт лояльности ХЛЕБНО. Нет связи с кассой iiko: QR и баланс
-   только для прототипа, списание бонусов на кассе — отдельный шаг. */
+   только для прототипа. Списание в оформлении заказа тоже демо (1 бонус = 1 ₽). */
 (function (w) {
   const KEY = "hlebno-loyalty-v1";
   const LEVELS = [
@@ -336,9 +336,191 @@
     root.innerHTML = panelHTML(user);
   }
 
+  /* Списание в заказе: до 30% суммы и не больше баланса. 1 бонус = 1 ₽. Демо */
+  const REDEEM_SHARE = 0.3;
+  const REDEEM_PREF = "hlebno-redeem-on-v1";
+
+  function redeemWanted() {
+    const v = sessionStorage.getItem(REDEEM_PREF);
+    if (v === "0") return false;
+    return true;
+  }
+  function setRedeemWanted(on) {
+    sessionStorage.setItem(REDEEM_PREF, on ? "1" : "0");
+    w.dispatchEvent(new CustomEvent("hlebno:loyalty"));
+  }
+
+  function quoteApply(user, payable) {
+    const pay = Math.max(0, Number(payable) || 0);
+    if (!user) {
+      const pct = LEVELS[0].pct;
+      return {
+        guest: true,
+        bonus: 0,
+        pct: pct,
+        level: LEVELS[0],
+        redeem: 0,
+        maxRedeem: 0,
+        canRedeem: false,
+        wanted: false,
+        paid: pay,
+        earn: Math.round(pay * pct / 100),
+        reason: "",
+        view: null,
+      };
+    }
+    const view = state(user);
+    const maxByShare = Math.floor(pay * REDEEM_SHARE);
+    const maxRedeem = Math.max(0, Math.min(view.bonus || 0, maxByShare, Math.floor(pay)));
+    const canRedeem = maxRedeem >= 1;
+    const wanted = canRedeem && redeemWanted();
+    const redeem = wanted ? maxRedeem : 0;
+    const paid = Math.max(0, Math.round((pay - redeem) * 100) / 100);
+    const earn = Math.round(paid * (view.level.pct || 0) / 100);
+    let reason = "";
+    if ((view.bonus || 0) < 1) reason = "Бонусов пока нет — они появятся после доставки заказов.";
+    else if (pay > 0 && maxRedeem < 1) reason = "С этой суммы списать бонусы пока нельзя.";
+    return {
+      guest: false,
+      bonus: view.bonus || 0,
+      pct: view.level.pct,
+      level: view.level,
+      redeem: redeem,
+      maxRedeem: maxRedeem,
+      canRedeem: canRedeem,
+      wanted: wanted,
+      paid: paid,
+      earn: earn,
+      reason: reason,
+      view: view,
+    };
+  }
+
+  function applyHTML(user, payable, opts) {
+    opts = opts || {};
+    const q = quoteApply(user, payable);
+    const next = opts.next || "checkout.html";
+    if (q.guest) {
+      return {
+        q: q,
+        html:
+          '<div class="loy-apply is-guest">' +
+          '<p class="loy-apply-lead">Войдите, чтобы получить +' + q.earn + " бонусов</p>" +
+          '<a class="loy-apply-link" href="login.html?next=' + encodeURIComponent(next) + '">Войти</a>' +
+          '<p class="demo">Начислим после доставки, 1 бонус = 1\u00a0₽. Демо</p>' +
+          "</div>",
+      };
+    }
+    const swCls = "loy-sw" + (q.wanted ? " is-on" : "") + (q.canRedeem ? "" : " is-off");
+    const sw =
+      '<button type="button" class="' + swCls + '" data-loy-redeem' +
+      (q.canRedeem ? ' aria-pressed="' + (q.wanted ? "true" : "false") + '"' : " disabled aria-disabled=\"true\"") +
+      ' aria-label="Списать бонусы">' +
+      "<i></i></button>";
+    const cap = q.canRedeem
+      ? "Списать бонусы"
+      : "Списать бонусы";
+    const hint = q.canRedeem
+      ? "До " + money(q.maxRedeem) + ". 1 бонус = 1\u00a0₽, не больше 30% суммы. Демо"
+      : (q.reason || "Списать бонусы сейчас нельзя.") + " Демо";
+    const card = q.view ? cardHTML(q.view, { mini: true }) : "";
+    return {
+      q: q,
+      html:
+        '<div class="loy-apply">' +
+        '<div class="loy-apply-row">' +
+        card +
+        '<div class="loy-apply-meta">' +
+        "<b>" + escapeHtml(q.level.name) + " · " + q.pct + "%</b>" +
+        "<span>" + money(q.bonus) + " бонусов</span>" +
+        "</div>" +
+        '<div class="loy-apply-sw">' +
+        '<span class="loy-apply-cap">' + cap + "</span>" +
+        sw +
+        "</div></div>" +
+        '<p class="loy-apply-hint demo">' + escapeHtml(hint) + "</p>" +
+        "</div>",
+    };
+  }
+
+  function sumRowsHTML(opts) {
+    opts = opts || {};
+    const Hm = w.HLEBNO && w.HLEBNO.money ? w.HLEBNO.money : money;
+    let html = "";
+    if (opts.sub != null) {
+      html += '<div class="row"><span>Товары</span><span>' + Hm(opts.sub) + "</span></div>";
+    }
+    if (opts.feeLabel != null) {
+      html += '<div class="row"><span>Доставка</span><span>' + opts.feeLabel + "</span></div>";
+    }
+    if (opts.redeem > 0) {
+      html += '<div class="row loy-redeem"><span>Списано бонусами</span><span>−' + Hm(opts.redeem) + "</span></div>";
+    }
+    const totalText = opts.totalLabel != null ? opts.totalLabel : (opts.paid != null ? Hm(opts.paid) : "—");
+    html += '<div class="row total"><span>К оплате</span><span>' + totalText + "</span></div>";
+    if (opts.earn > 0) {
+      html += '<p class="loy-earn">Начислим +' + opts.earn + " бонусов после доставки · демо</p>";
+    }
+    return html;
+  }
+
+  function applyPlace(user, order) {
+    if (!user || !order) return order;
+    const payable = order.total != null ? Number(order.total) : (Number(order.sub) || 0) + (Number(order.fee) || 0);
+    const q = quoteApply(user, payable);
+    const redeem = q.redeem;
+    const paid = q.paid;
+    const earn = q.earn;
+    order.total = paid;
+    order.bonusRedeemed = redeem;
+    order.bonusEarn = earn;
+    order.bonusCredited = false;
+    order.loyaltyPct = q.pct;
+    order.loyaltyLevel = q.level && q.level.id;
+    const all = load();
+    const rec = ensure(user);
+    rec.bonus = Math.max(0, (rec.bonus || 0) - redeem);
+    rec.spend = (rec.spend || 0) + (Number(order.sub) || 0);
+    rec.pendingEarn = rec.pendingEarn || [];
+    if (earn > 0) rec.pendingEarn.push({ orderId: order.id, amount: earn, demo: true });
+    all[user.id] = rec;
+    save(all);
+    w.dispatchEvent(new CustomEvent("hlebno:auth"));
+    return order;
+  }
+
+  function creditEarn(user, amount) {
+    if (!user || !(amount > 0)) return;
+    const all = load();
+    const rec = ensure(user);
+    rec.bonus = (rec.bonus || 0) + Number(amount);
+    all[user.id] = rec;
+    save(all);
+  }
+
+  function dropPending(user, orderId) {
+    if (!user) return;
+    const all = load();
+    const rec = ensure(user);
+    rec.pendingEarn = (rec.pendingEarn || []).filter(function (p) {
+      return String(p.orderId) !== String(orderId);
+    });
+    all[user.id] = rec;
+    save(all);
+  }
+
+  document.addEventListener("click", function (e) {
+    const sw = e.target.closest("[data-loy-redeem]");
+    if (!sw || sw.disabled || sw.getAttribute("aria-disabled") === "true") return;
+    e.preventDefault();
+    e.stopPropagation();
+    setRedeemWanted(!redeemWanted());
+  });
+
   w.HlebnoLoyalty = {
     KEY: KEY,
     LEVELS: LEVELS,
+    REDEEM_SHARE: REDEEM_SHARE,
     money: money,
     state: state,
     ensure: ensure,
@@ -348,5 +530,13 @@
     openQr: openQr,
     closeQr: closeQr,
     paintPanel: paintPanel,
+    redeemWanted: redeemWanted,
+    setRedeemWanted: setRedeemWanted,
+    quoteApply: quoteApply,
+    applyHTML: applyHTML,
+    sumRowsHTML: sumRowsHTML,
+    applyPlace: applyPlace,
+    creditEarn: creditEarn,
+    dropPending: dropPending,
   };
 })(window);

@@ -161,6 +161,7 @@
   function paintAccountCard() {
     const card = document.querySelector("[data-account-card]");
     if (!card) return;
+    if (cart && cart.settleLoyalty) cart.settleLoyalty();
     const user = cart && cart.auth();
     const nameEl = card.querySelector("[data-acc-name]");
     const helloEl = card.querySelector("[data-acc-hello]");
@@ -403,10 +404,21 @@
     });
     bodyEl.innerHTML = rows;
     const sub = C.subtotal();
+    const L = window.HlebnoLoyalty;
+    const user = C.auth();
+    if (C.settleLoyalty) C.settleLoyalty();
+    const addr = sessionStorage.getItem("hlebno-addr") || "ул. Примерная, 10, Приморский район";
+    const qDel = C.quote("delivery", addr);
+    const payable = qDel && qDel.total != null ? qDel.total : sub;
+    const apply = L && L.applyHTML ? L.applyHTML(user, payable, { next: "checkout.html" }) : null;
+    const qL = apply ? apply.q : null;
+    const paid = qL ? qL.paid : sub;
+    const rowsSum = L && L.sumRowsHTML
+      ? L.sumRowsHTML({ sub: sub, redeem: qL ? qL.redeem : 0, paid: paid, earn: qL ? qL.earn : 0 })
+      : '<div class="row"><span>Сумма</span><span>' + H.money(sub) + "</span></div>";
     footEl.innerHTML =
-      '<div class="row"><span>Сумма</span><span>' +
-      H.money(sub) +
-      "</span></div>" +
+      (apply ? apply.html : "") +
+      rowsSum +
       '<p class="sheet-hint">' +
       hintText() +
       "</p>" +
@@ -563,6 +575,12 @@
   });
 
   window.addEventListener("hlebno:cart", function () {
+    if (open) render();
+  });
+  window.addEventListener("hlebno:loyalty", function () {
+    if (open) render();
+  });
+  window.addEventListener("hlebno:auth", function () {
     if (open) render();
   });
 

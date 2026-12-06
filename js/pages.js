@@ -250,7 +250,13 @@
     });
     const feeLabel =
       q.fee === null ? "Недоступна" : q.fee === 0 ? "Бесплатно" : H.money(q.fee);
-    const totalLabel = q.total == null ? "—" : H.money(q.total);
+    const L = window.HlebnoLoyalty;
+    const user = C.auth();
+    if (C.settleLoyalty) C.settleLoyalty();
+    const payable = q.total != null ? q.total : q.sub;
+    const apply = L && L.applyHTML ? L.applyHTML(user, payable, { next: "checkout.html" }) : null;
+    const qL = apply ? apply.q : null;
+    const paidLabel = q.total == null ? "—" : H.money(qL ? qL.paid : q.total);
     const noteCls = q.note === "min" || q.note === "zone" ? "warn" : q.note === "ok" || q.note === "free" ? "ok" : "info";
     // К оформлению всегда, если в корзине есть товары: на доставке ниже минимума
     // можно переключиться на самовывоз. Дополнительно — ссылка в меню.
@@ -260,19 +266,23 @@
         (q.note === "min"
           ? '<a class="btn ghost" style="width:100%;margin-top:8px" href="catalog.html">Перейти в каталог</a>'
           : "");
+    const sumRows = L && L.sumRowsHTML
+      ? L.sumRowsHTML({
+          sub: q.sub,
+          feeLabel: feeLabel,
+          redeem: qL && q.total != null ? qL.redeem : 0,
+          totalLabel: paidLabel,
+          earn: qL && q.total != null ? qL.earn : 0,
+        })
+      : '<div class="row"><span>Товары</span><span>' + H.money(q.sub) + "</span></div>" +
+        '<div class="row"><span>Доставка</span><span>' + feeLabel + "</span></div>" +
+        '<div class="row total"><span>К оплате</span><span>' + paidLabel + "</span></div>";
     root.innerHTML =
       '<section class="page"><div class="wrap"><h1>Корзина</h1><div class="cart"><div>' +
       rows +
       '</div><aside class="sum"><h2>Итого</h2>' +
-      '<div class="row"><span>Товары</span><span>' +
-      H.money(q.sub) +
-      "</span></div>" +
-      '<div class="row"><span>Доставка</span><span>' +
-      feeLabel +
-      "</span></div>" +
-      '<div class="row total"><span>К оплате</span><span>' +
-      totalLabel +
-      "</span></div>" +
+      (apply ? apply.html : "") +
+      sumRows +
       '<div class="note ' +
       noteCls +
       '">' +
@@ -325,8 +335,25 @@
       const zoneErr = method === "delivery" && !C.isPrimorsky(address);
       const feeLabel =
         q.fee === null ? "Недоступна" : q.fee === 0 ? method === "pickup" ? "Самовывоз" : "Бесплатно" : H.money(q.fee);
-      const totalLabel = q.total == null ? "—" : H.money(q.total);
+      const L = window.HlebnoLoyalty;
+      const userL = C.auth();
+      if (C.settleLoyalty) C.settleLoyalty();
+      const payable = q.total != null ? q.total : q.sub;
+      const apply = L && L.applyHTML ? L.applyHTML(userL, payable, { next: "checkout.html" + (location.search || "") }) : null;
+      const qL = apply ? apply.q : null;
+      const totalLabel = q.total == null ? "—" : H.money(qL ? qL.paid : q.total);
       const noteCls = q.note === "min" || q.note === "zone" ? "warn" : q.note === "ok" || q.note === "free" ? "ok" : "info";
+      const sumRows = L && L.sumRowsHTML
+        ? L.sumRowsHTML({
+            sub: q.sub,
+            feeLabel: feeLabel,
+            redeem: qL && q.total != null ? qL.redeem : 0,
+            totalLabel: totalLabel,
+            earn: qL && q.total != null ? qL.earn : 0,
+          })
+        : '<div class="row"><span>Товары</span><span>' + H.money(q.sub) + "</span></div>" +
+          '<div class="row"><span>Доставка</span><span>' + feeLabel + "</span></div>" +
+          '<div class="row total"><span>К оплате</span><span>' + totalLabel + "</span></div>";
       const times = ["10:00–12:00", "12:00–14:00", "14:00–16:00", "16:00–18:00"];
       const timeBtns = times
         .map(function (t, i) {
@@ -381,15 +408,8 @@
         '<label style="margin-top:8px">Комментарий<textarea name="comment" rows="3" placeholder="Например, домофон или подъезд. Демо"></textarea></label>' +
         "</form>" +
         '<aside class="sum"><h2>Итого</h2>' +
-        '<div class="row"><span>Товары</span><span>' +
-        H.money(q.sub) +
-        "</span></div>" +
-        '<div class="row"><span>Доставка</span><span>' +
-        feeLabel +
-        "</span></div>" +
-        '<div class="row total"><span>К оплате</span><span>' +
-        totalLabel +
-        "</span></div>" +
+        (apply ? apply.html : "") +
+        sumRows +
         '<div class="note ' +
         noteCls +
         '">' +
@@ -482,6 +502,18 @@
       }
     }
     paint();
+    if (root.dataset.loyBound !== "1") {
+      root.dataset.loyBound = "1";
+      window.addEventListener("hlebno:loyalty", function () {
+        const inp = root.querySelector("[name=address]");
+        if (inp) address = inp.value;
+        const nm = root.querySelector("[name=name]");
+        if (nm) contactName = nm.value;
+        const ph = root.querySelector("[name=phone]");
+        if (ph) contactPhone = ph.value;
+        paint();
+      });
+    }
   }
 
   /* —— success —— */
@@ -502,12 +534,21 @@
         '<section class="success wrap"><div class="ok-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg></div>' +
         "<h1>Заказ принят</h1>" +
         '<p class="lead" style="margin:0 auto 12px">Номер заказа ' +
-        o.id +
+        (o.code || o.id) +
         ". Демо</p>" +
+        (o.bonusRedeemed || o.bonusEarn
+          ? '<p class="lead" style="margin:0 auto 12px">' +
+            (o.bonusRedeemed ? "Списано " + H.money(o.bonusRedeemed) + " бонусами. " : "") +
+            (o.bonusEarn ? "Начислим +" + o.bonusEarn + " бонусов после доставки. " : "") +
+            "Демо</p>"
+          : "") +
         '<p class="lead" style="margin:0 auto 32px">Мы начнём собирать заказы в день открытия, после Нового года.' +
         contact +
         " Демо</p>" +
-        '<a class="btn" href="orders.html">К заказам</a></section>';
+        (C.auth()
+          ? '<a class="btn" href="order.html?id=' + encodeURIComponent(o.id) + '">Открыть заказ</a>'
+          : '<a class="btn" href="orders.html">К заказам</a>') +
+        "</section>";
     }
   }
 

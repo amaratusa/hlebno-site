@@ -347,13 +347,66 @@
     const id = sessionId();
     const list = Array.isArray(bags[id]) ? bags[id] : [];
     const num = 1040 + list.length + 2;
-    const order = Object.assign({ id: num, at: Date.now(), userId: id }, data);
+    const order = Object.assign({ id: num, at: Date.now(), userId: id, code: "A" + num }, data);
+    const user = auth();
+    if (user && w.HlebnoLoyalty && w.HlebnoLoyalty.applyPlace) {
+      w.HlebnoLoyalty.applyPlace(user, order);
+    }
     list.unshift(order);
     bags[id] = list;
     save(ORDERS_BAGS_KEY, bags);
     sessionStorage.setItem(LAST_KEY, JSON.stringify(order));
     clear();
     return order;
+  }
+
+  function settleLoyalty() {
+    const user = auth();
+    const L = w.HlebnoLoyalty;
+    if (!user || !L || !L.creditEarn) return;
+    const bags = orderBags();
+    const id = sessionId();
+    const list = Array.isArray(bags[id]) ? bags[id] : [];
+    let changed = false;
+    list.forEach(function (order) {
+      if (!order || order.bonusCredited || !(order.bonusEarn > 0)) return;
+      if (orderStage(order) < 3) return;
+      L.creditEarn(user, order.bonusEarn);
+      if (L.dropPending) L.dropPending(user, order.id);
+      order.bonusCredited = true;
+      changed = true;
+    });
+    if (changed) {
+      bags[id] = list;
+      save(ORDERS_BAGS_KEY, bags);
+      w.dispatchEvent(new CustomEvent("hlebno:auth"));
+    }
+  }
+
+  function fillPlausibleLoyalty(order) {
+    if (!order || (order.bonusRedeemed != null && order.bonusEarn != null)) return false;
+    const total = Number(order.total) || sumItems(order.items || []);
+    const code = String(order.code || order.id);
+    let redeemed = 0;
+    let earn = 0;
+    if (code === "A667" || order.id === 1041) {
+      redeemed = 80;
+      earn = 47;
+    } else if (code === "A668" || order.id === 1042) {
+      redeemed = 90;
+      earn = 43;
+    } else if (code === "A512" || order.id === 1040) {
+      redeemed = 0;
+      earn = 20;
+    } else {
+      redeemed = Math.min(50, Math.floor(total * 0.08));
+      earn = Math.round(Math.max(0, total - redeemed) * 0.05);
+    }
+    order.bonusRedeemed = redeemed;
+    order.bonusEarn = earn;
+    order.bonusCredited = orderStage(order) >= 3;
+    order.loyaltyPct = order.loyaltyPct || 5;
+    return true;
   }
   function lastOrder() {
     try {
@@ -433,7 +486,16 @@
     var bags = orderBags();
     var id = sessionId();
     var list = Array.isArray(bags[id]) ? bags[id] : [];
-    if (list.length) return list;
+    if (list.length) {
+      var patched = false;
+      list.forEach(function (o) { if (fillPlausibleLoyalty(o)) patched = true; });
+      if (patched) {
+        bags[id] = list;
+        save(ORDERS_BAGS_KEY, bags);
+      }
+      settleLoyalty();
+      return list;
+    }
     var addr = (user.address && String(user.address).trim()) || "ул. Примерная, 10, Приморский район";
     var yest = new Date();
     yest.setDate(yest.getDate() - 1);
@@ -471,6 +533,11 @@
         email: user.email || "",
         demo: true,
         demoSeed: true,
+        bonusRedeemed: 90,
+        bonusEarn: 43,
+        bonusCredited: false,
+        loyaltyPct: 5,
+        loyaltyLevel: "korochka",
       },
       {
         id: 1041,
@@ -489,6 +556,11 @@
         email: user.email || "",
         demo: true,
         demoSeed: true,
+        bonusRedeemed: 80,
+        bonusEarn: 47,
+        bonusCredited: true,
+        loyaltyPct: 5,
+        loyaltyLevel: "korochka",
       },
       {
         id: 1040,
@@ -507,17 +579,24 @@
         email: user.email || "",
         demo: true,
         demoSeed: true,
+        bonusRedeemed: 0,
+        bonusEarn: 20,
+        bonusCredited: true,
+        loyaltyPct: 5,
+        loyaltyLevel: "korochka",
       },
     ];
     bags[id] = seeded;
     save(ORDERS_BAGS_KEY, bags);
+    settleLoyalty();
     return seeded;
   }
 
   w.addEventListener("storage", function (e) {
     if (!e.key) return;
     if (e.key === CARTS_KEY || e.key === CART_KEY || e.key === AUTH_KEY ||
-        e.key === ORDERS_BAGS_KEY || e.key === ORDERS_KEY || e.key === RATINGS_KEY) {
+        e.key === ORDERS_BAGS_KEY || e.key === ORDERS_KEY || e.key === RATINGS_KEY ||
+        e.key === "hlebno-loyalty-v1") {
       w.dispatchEvent(new CustomEvent("hlebno:cart"));
       w.dispatchEvent(new CustomEvent("hlebno:auth"));
     }
@@ -560,6 +639,7 @@
     rating: rating,
     setRating: setRating,
     ensureDemoOrders: ensureDemoOrders,
+    settleLoyalty: settleLoyalty,
     PICKUP_ADDR: PICKUP_ADDR,
   };
 })(window);
