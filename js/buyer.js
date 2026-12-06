@@ -5,10 +5,10 @@
   const app = root.querySelector("#buyer-app"), feedback = root.querySelector("#buyer-status");
   const heading = root.querySelector(".buyer-heading");
   const requestedSection = () => location.hash==="#checkout" ? "checkout" : "profile";
+  const PATTERN='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 63" preserveAspectRatio="none"><defs><pattern id="buyer-loy-wave1" width="48" height="10" patternUnits="userSpaceOnUse"><path d="M0 5C8 1 16 1 24 5S40 9 48 5" fill="none" stroke="#8A7350" stroke-width=".45" stroke-opacity=".38"/></pattern><pattern id="buyer-loy-wave2" width="72" height="16" patternUnits="userSpaceOnUse"><path d="M0 8C12 2 24 14 36 8S60 2 72 8" fill="none" stroke="#9A8060" stroke-width=".4" stroke-opacity=".28"/></pattern></defs><rect width="100%" height="100%" fill="url(#buyer-loy-wave1)"/><rect width="100%" height="100%" fill="url(#buyer-loy-wave2)" opacity=".85"/></svg>';
   const endpoint = "/api/storefront-account/";
   const statuses = {NEW:"Получен",CONFIRMED:"Подтверждён",IN_PRODUCTION:"Готовится",READY:"Готов к выдаче",DELIVERING:"В пути",DONE:"Выполнен",CANCELLED:"Отменён"};
   const cash = new Intl.NumberFormat("ru-RU", {style:"currency",currency:"RUB"});
-  const date = new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
   let config, section = "profile", activeChallenge = null, signInEmail = "", catalog, quantity = new Map(), pendingOrder = null;
   let busy = false, receipt = null, history = null, historyError = "", catalogError = "";
   const price = (kopecks) => cash.format(kopecks / 100);
@@ -115,8 +115,9 @@
         if (!result.account) throw Error("Вход не подтверждён.");
         config.account = result.account; activeChallenge = null; signInEmail = "";
         clearPrivateState(); section=requestedSection(); notice("Вы вошли в кабинет.");
-        if(section==="checkout") await refreshCatalog();
         render();
+        if(section==="checkout") await refreshCatalog(); else await refreshHistory();
+        render();scrollToAnchor();
       });});
     } else {
 
@@ -149,30 +150,50 @@
     if(!activeChallenge) p.append(el("p","Первый вход? Кабинет создастся автоматически.",{className:"hint buyer-signup-hint"}));
     app.replaceChildren(p);
   }
+  function icon(path, className) {
+    const ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg");
+    for (const [key,value] of Object.entries({viewBox:"0 0 24 24",width:"24",height:"24",fill:"none",stroke:"currentColor","stroke-width":"1.75","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true",class:className||""})) svg.setAttribute(key,value);
+    const line=document.createElementNS(ns,"path");line.setAttribute("d",path);svg.append(line);return svg;
+  }
+  function displayAmount(kopecks) {
+    if (!Number.isSafeInteger(kopecks)||kopecks<0) return el("b","Сумма уточняется");
+    const amount=el("b",new Intl.NumberFormat("ru-RU").format(Math.floor(kopecks/100)));
+    amount.append(el("sup",String(kopecks%100).padStart(2,"0")),document.createTextNode(" ₽"));return amount;
+  }
   function profileView() {
-    const p = el("section",null,{className:"cab buyer-cabinet"}), account=config.account;
-    p.append(el("h1",account.name ? "Привет, "+account.name : "Личный кабинет",{className:"cab-hello"}));
-    const person=el("div",null,{className:"cab-card cab-person"});
+    const p=el("section",null,{className:"cab buyer-cabinet"}), account=config.account;
+    const hour=new Date().getHours(), greeting=hour<6?"Доброй ночи":hour<12?"Доброе утро":hour<18?"Добрый день":"Добрый вечер";
+    p.append(el("h1",account.name ? greeting+", "+account.name : greeting,{className:"cab-hello"}));
+    const person=el("details",null,{className:"cab-card buyer-person-details"});
+    const row=el("summary",null,{className:"cab-person"});
     const identity=el("span",null,{className:"cab-person-txt"});
-    identity.append(el("b",account.name || "Профиль"),el("span",account.email || ""));
-    person.append(el("span",(account.name || "Х").slice(0,1).toLocaleUpperCase("ru-RU"),{className:"cab-ava","aria-hidden":"true"}),identity);
-    p.append(person);
-    if(account.card?.number){
-      const club=el("section",null,{className:"cab-sec"});
-      club.append(el("h2","Хлебно клуб"));
-      const card=el("div",null,{className:"cab-club-card"});
-      const face=el("div",null,{className:"buyer-club-card"});
-      face.append(el("strong","ХЛЕБНО"),el("span","Карта «Мякиш»"),el("small",account.card.number));
-      card.append(face,el("p","Начисление и списание бонусов пока не подключены.",{className:"cab-empty"}));
-      club.append(card);p.append(club);
-    }
-    const policy=privacyLink(); if(policy)p.append(policy);
+    identity.append(el("b",account.name||"Профиль"),el("span",account.phone||account.email||""));
+    row.append(el("span",(account.name||"Х").slice(0,1).toLocaleUpperCase("ru-RU"),{className:"cab-ava","aria-hidden":"true"}),identity,icon("M9 6l6 6-6 6","cab-chev"));
+    const settings=el("div",null,{className:"buyer-profile-actions"});
+    if(account.phone&&account.email)settings.append(el("p",account.email));
+    const policy=privacyLink();if(policy) settings.append(policy);
     const exit=button("Выйти",()=>run(async()=>{
-      notice("Завершаем сеанс…"); await call("logout",{});
+      notice("Завершаем сеанс…");await call("logout",{});
       config.account=null;signInEmail="";activeChallenge=null;clearPrivateState();notice("Вы вышли.");welcome();
-    }),true);
-    exit.className="cab-btn-ghost";
-    const actions=el("div",null,{className:"buyer-profile-actions"});actions.append(exit);p.append(actions);
+    }),true,{className:"cab-btn-ghost"});
+    settings.append(exit);person.append(row,settings);p.append(person);
+    const club=el("section",null,{className:"cab-sec",id:"hlebno-club"});
+    club.append(el("h2","Хлебно клуб"));
+    const tiles=el("div",null,{className:"cab-tiles"});
+    for(const [title,desc] of [["Бонусы","Начисление пока недоступно"],["Экономия за год","Статистика пока недоступна"]]){
+      const tile=el("div",null,{className:"cab-tile"});tile.append(el("b",title),el("span",desc));tiles.append(tile);
+    }
+    club.append(tiles);
+    if(account.card?.number){
+      const card=el("div",null,{className:"cab-club-card"}),face=el("div",null,{className:"loy-card is-myakish"});
+      const art=el("span",null,{className:"loy-card-bg","aria-hidden":"true"});
+      art.innerHTML=PATTERN;
+      const foot=el("span",null,{className:"loy-card-foot"});
+      foot.append(el("span",account.name||"Ваша карта",{className:"loy-card-name"}),el("span","•••• "+String(account.card.number).slice(-4),{className:"loy-card-num"}));
+      face.append(art,el("span",null,{className:"loy-card-sheen","aria-hidden":"true"}),el("span","ХЛЕБНО",{className:"loy-card-logo"}),el("span","Мякиш",{className:"loy-card-level"}),foot);
+      card.append(face,el("p","Начисление и списание бонусов пока не подключены.",{className:"cab-empty"}));club.append(card);
+    }
+    p.append(club,ordersView());
     return p;
   }
   function syncDrawerCart() {
@@ -295,7 +316,7 @@
           const result=await call("order",{key:pendingOrder.key,...payload});
           if(!Number.isInteger(result.number) && typeof result.number!=="string") throw Error("Ответ не подтвердил заказ. Проверьте историю перед повтором.");
           receipt=result;pendingOrder=null;quantity.clear();syncDrawerCart();history=null;notice(result.isDelivery?"Запрос доставки передан. Дождитесь подтверждения пекарни.":"Заказ передан пекарне.");
-          section="orders";render();await refreshHistory();render();
+          history=null;section="profile";render();await refreshHistory();render(); location.hash="#orders"; scrollToAnchor();
         } catch(e) {
           if(e.status===409){notice(e.message,true);await refreshCatalog();render();return;}
           if(e.status===401){await boot();return;}
@@ -307,44 +328,45 @@
     return p;
   }
   function ordersView() {
-    const p=el("section",null,{className:"cab buyer-orders-page"});p.append(el("h1","Мои заказы",{className:"cab-hello"}));
-    if (receipt) {
-      const msg=receipt.isDelivery?"Запрос доставки №":"Заказ №";
-      p.append(el("p",msg+receipt.number+" · "+price(receipt.totalKop),{className:"buyer-card-ref"}));
-    }
-    if(!history){
-      p.append(el("p",historyError||"Загружаем историю…"));
-      if(historyError)p.append(actionRow(button("Обновить историю",()=>select("orders",true),true)));
-    }else if(!history.length)p.append(el("p","У вас пока нет заказов через сайт."));
-    else{
-      const list = el("ul",null,{className:"buyer-history cab-orders"});
-      for(const o of history){
-        const li=el("li",null,{className:"cab-order"}),desc=el("div",null),time=new Date(o.createdAt);
-        const status=Object.hasOwn(statuses,o.status)?statuses[o.status]:"Статус уточняется";
-        desc.append(el("strong","№"+o.number+" · "+(o.isDelivery?"Доставка":"Самовывоз")),el("small",status+(Number.isFinite(+time)?" · "+date.format(time):"")));
-        li.append(desc,el("strong",price(o.totalKop))); list.append(li);
+    const p=el("section",null,{className:"cab-sec",id:"orders"});p.append(el("h2","Заказы"));
+    if(receipt) p.append(el("p",(receipt.isDelivery?"Запрос доставки №":"Заказ №")+receipt.number+" · "+price(receipt.totalKop),{className:"buyer-card-ref"}));
+    if(!history) {
+      p.append(el("p",historyError||"Загружаем историю…",{className:"cab-empty"}));
+      if(historyError)p.append(button("Обновить историю",()=>run(async()=>{await refreshHistory();render();}),true));
+    } else if(!history.length) {
+      p.append(el("p","Заказов пока нет. Когда оформите, они появятся здесь.",{className:"cab-empty"}),a("В каталог","catalog.html"));
+    } else {
+      const list=el("div",null,{className:"cab-orders"});
+      for(const order of history){
+        const article=el("article",null,{className:"cab-order"}), main=el("div",null,{className:"cab-order-main"}), desc=el("div",null,{className:"cab-order-info"});
+        const status=Object.hasOwn(statuses,order.status)?statuses[order.status]:"Статус уточняется";
+        const glyph=order.status==="DONE"?"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M8 12l3 3 5-5":"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2";
+        const time=new Date(order.createdAt), title=el("div",null,{className:"cab-order-top"}), amt=displayAmount(order.totalKop);
+        if(Number.isFinite(+time)) amt.prepend(document.createTextNode(new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long"}).format(time)+", "));
+        title.append(amt);desc.append(title,el("span",status,{className:"cab-order-meta"}),el("span",(order.isDelivery?"Доставка":"Самовывоз")+" · №"+order.number,{className:"cab-order-addr"}));
+        main.append(icon(glyph,"cab-order-ico"),desc);
+        const foot=el("div",null,{className:"cab-order-foot"}), stars=el("div",null,{className:"cab-stars buyer-order-stars","aria-label":"Оценка пока недоступна"});
+        for(let i=0;i<5;i++){const star=el("span",null,{className:"cab-star","aria-hidden":"true"});star.append(icon("m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3L7 14.2 2 9.3l6.9-1z"));stars.append(star);}
+        const repeat=el("button","Повторить",{className:"cab-btn-ghost",type:"button",disabled:true});
+        foot.append(stars,repeat,el("small","Оценка и повтор заказа пока недоступны.",{className:"cab-empty buyer-order-unavailable"}));article.append(main,foot);list.append(article);
       }
-      p.append(list,actionRow(button("Обновить историю",()=>select("orders",true),true)));
+      p.append(list);
     }
     return p;
   }
-  function select(next,force=false) {
+  function scrollToAnchor(){if(location.hash==="#orders")document.getElementById("orders")?.scrollIntoView();}
+  async function select(next) {
     if(busy)return;
     section=next;notice();render();
-    if(next==="checkout"&&(!catalog||force))run(async()=>{await refreshCatalog();render();});
-    if(next==="orders"&&(!history||force))run(async()=>{await refreshHistory();render();});
+    await run(async()=>{if(next==="checkout"){if(!catalog)await refreshCatalog();}else if(!history)await refreshHistory();render();scrollToAnchor();});
   }
   function render() {
     if(!config?.account){welcome();return;}
-    viewMode(true);
-    const tabs=el("nav",null,{className:"buyer-tabs","aria-label":"Разделы кабинета"});
-    for (const [code,label] of [["profile","Профиль"],["checkout","Новый заказ"],["orders","Мои заказы"]])
-      tabs.append(button(label,()=>select(code),true,{"aria-pressed":String(section===code)}));
-    app.replaceChildren(tabs,section==="profile"?profileView():section==="checkout"?checkoutView():ordersView());
+    viewMode(true);app.replaceChildren(section==="checkout"?checkoutView():profileView());
   }
   async function boot() {
     notice("Проверяем доступность…");
-    try { config=await call("session"); if(!config?.account)clearPrivateState(); else { section=requestedSection(); if(section==="checkout")await refreshCatalog(); } notice();render(); }
+    try { config=await call("session"); if(!config?.account)clearPrivateState(); else {section=requestedSection();notice();render();if(section==="checkout")await refreshCatalog();else await refreshHistory();} notice();render();scrollToAnchor(); }
     catch(e) { config=null; clearPrivateState();unavailable();notice(e.message,true); }
   }
   window.addEventListener("hashchange",()=>{ if(config?.account) select(requestedSection()); });

@@ -17,21 +17,19 @@
 .buyer-form input:not([type="checkbox"]),.buyer-form select{padding:12px;min-height:44px;width:100%;border:1px solid var(--line);background:var(--field);border-radius:10px}
 .buyer-check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
 .buyer-check input{margin-top:.2em;min-width:16px;min-height:16px;accent-color:var(--ink)}
-.buyer-actions,.buyer-tabs{display:flex;gap:8px;flex-wrap:wrap}
-.buyer-actions .btn,.buyer-tabs .btn{white-space:normal}
-.buyer-tabs{margin-bottom:12px}
-.buyer-tabs .btn[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink)}
+.buyer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.buyer-actions .btn{white-space:normal}
 .buyer-card-ref{display:block;padding:12px;background:var(--raised);border-radius:10px;color:var(--ink)}
-.buyer-items,.buyer-history{list-style:none;display:grid;gap:10px}
-.buyer-items li,.buyer-history li{border-bottom:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
-.buyer-items li div,.buyer-history li div{display:grid;gap:4px}
+.buyer-items{list-style:none;display:grid;gap:10px}
+.buyer-items li{border-bottom:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.buyer-items li div{display:grid;gap:4px}
 .buyer-item-controls{display:flex!important;align-items:center}
 .buyer-item-controls button{min-width:44px;min-height:44px;border-radius:8px;background:var(--raised)}
 .buyer-item-controls button:disabled{opacity:.42;cursor:default}
 .buyer-item-controls output{display:inline-block;text-align:center;min-width:20px}
 .buyer-items [data-qty]{font-variant-numeric:tabular-nums}
 .buyer-spaced{margin-top:8px}
-@media(max-width:460px){.hdr .tools .buyer-entry{font-size:11px;max-width:74px;text-align:right}.buyer-panel{gap:12px}.buyer-tabs .btn{padding-inline:12px}}
+@media(max-width:460px){.hdr .tools .buyer-entry{font-size:11px;max-width:74px;text-align:right}.buyer-panel{gap:12px}}
 
 /* Original GitHub prototype login layout, wired to production email OTP. */
 .buyer-heading[hidden]{display:none}
@@ -58,13 +56,9 @@
 
 .buyer-shell[data-mode="account"]{padding:20px 0 48px}
 .buyer-shell[data-mode="account"] .buyer-wrap{width:min(920px,calc(100% - 32px))}
-.buyer-shell[data-mode="account"] .buyer-tabs{width:min(600px,100%);margin:0 auto 16px}
 .buyer-shell[data-mode="account"] .cab{width:min(600px,100%);padding:0}
 .buyer-cabinet>a{display:inline-block;margin-top:18px;color:var(--mute);text-decoration:underline;text-underline-offset:.2em;font-size:13px}
 .buyer-profile-actions{margin-top:15px}
-.buyer-club-card{min-height:145px;border-radius:17px;padding:17px;color:#f7e9d7;background:#342821;display:grid;align-content:space-between;gap:12px}
-.buyer-club-card strong{font-size:27px;font-weight:750;letter-spacing:-.055em}
-.buyer-club-card small{overflow-wrap:anywhere;font-size:12px}
 .buyer-checkout-page>h1{font-size:clamp(25px,7vw,36px);margin:0 0 14px;line-height:1.15}
 .buyer-checkout-page .buyer-pickup{display:grid;gap:4px;margin-bottom:14px}
 .buyer-checkout-page .buyer-pickup p{margin:0;color:var(--mute);font-size:14px}
@@ -77,4 +71,12 @@
 .buyer-product-with-photo img{width:48px;height:48px;object-fit:contain;border-radius:9px;background:var(--raised)}
 .buyer-checkout-summary.sum{position:static;display:grid;gap:9px;margin:0;padding:12px;border-radius:14px;background:var(--raised)}
 .buyer-checkout-summary h2{font-size:18px}.buyer-checkout-summary strong{font-size:15px}.buyer-checkout-summary .btn{width:100%;min-height:44px}
-.buyer-orders-page .buyer-history li{border:0;padding:14px 16px}
+
+/* Original cabinet: customer, club and history are one screen. */
+.buyer-person-details>summary{cursor:pointer;list-style:none}
+.buyer-person-details>summary::-webkit-details-marker{display:none}
+.buyer-person-details .buyer-profile-actions{display:grid;gap:12px;margin:14px 0 0}
+.buyer-person-details[open] .cab-chev{transform:rotate(90deg)}
+.buyer-order-stars,.buyer-cabinet .cab-btn-ghost:disabled{opacity:.55}
+.buyer-order-unavailable{display:block;padding-bottom:0}
+.buyer-cabinet #orders{scroll-margin-top:110px}
