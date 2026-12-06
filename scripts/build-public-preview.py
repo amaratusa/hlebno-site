@@ -1,5 +1,6 @@
 """Copy only public storefront files to a new deployment directory."""
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -20,7 +21,7 @@ else:
         (out / path).unlink(missing_ok=True)
     for path in ("index.html", "home.html", "catalog.html", "product.html", "about.html", "contacts.html", "delivery.html", "404.html"):
         target = out / path
-        target.write_text(target.read_text(encoding="utf-8")
+        target.write_text(re.sub(r"<!-- buyer-drawer:start -->.*?<!-- buyer-drawer:end -->", "", target.read_text(encoding="utf-8"), flags=re.S)
             .replace('<a class="buyer-entry" href="buyer.html">Личный кабинет</a>', '')
             .replace('  <link rel="stylesheet" href="css/buyer.css">\n', ''), encoding="utf-8")
 print("Public storefront ready:", out)
