@@ -88,6 +88,8 @@
     app.replaceChildren(p);
   }
   function viewMode(loggedIn) {
+    const label=document.querySelector("[data-live-drawer-account]");
+    if(label)label.textContent=loggedIn?"Кабинет":"Войти";
     root.dataset.mode = loggedIn ? "account" : "login";
     if (heading) heading.hidden = !loggedIn;
   }
@@ -163,8 +165,13 @@
     }),true)));
     return p;
   }
+  function syncDrawerCart() {
+    const badge=document.querySelector("[data-live-drawer-cart]");
+    const count=Array.from(quantity.values()).reduce((a,b)=>a+b,0);
+    if(badge) badge.textContent=count ? count+" шт." : "Пусто";
+  }
   function clearPrivateState() {
-    catalog=null; history=null; catalogError=""; historyError=""; pendingOrder=null; receipt=null; quantity.clear();
+    catalog=null; history=null; catalogError=""; historyError=""; pendingOrder=null; receipt=null; quantity.clear();syncDrawerCart();
   }
   async function refreshCatalog() {
     catalogError="";
@@ -220,6 +227,7 @@
     const submit=button("Отправить заказ",()=>{},false,{type:"submit"});
     ordering.append(total,submit);
     function totalUp() {
+      syncDrawerCart();
       let money = 0, lines = 0;
       for (const item of published) {
         const n = quantity.get(item.id) || 0;
@@ -259,7 +267,7 @@
         try{
           const result=await call("order",{key:pendingOrder.key,...payload});
           if(!Number.isInteger(result.number) && typeof result.number!=="string") throw Error("Ответ не подтвердил заказ. Проверьте историю перед повтором.");
-          receipt=result;pendingOrder=null;quantity.clear();history=null;notice(result.isDelivery?"Запрос доставки передан. Дождитесь подтверждения пекарни.":"Заказ передан пекарне.");
+          receipt=result;pendingOrder=null;quantity.clear();syncDrawerCart();history=null;notice(result.isDelivery?"Запрос доставки передан. Дождитесь подтверждения пекарни.":"Заказ передан пекарне.");
           section="orders";render();await refreshHistory();render();
         } catch(e) {
           if(e.status===409){notice(e.message,true);await refreshCatalog();render();return;}
