@@ -855,21 +855,33 @@ html[data-winter]:not([data-winter="off"]) .auth-tabs{background:#E8E8E4}
 }
 .ft .logo .logo-sprig{width:44px;height:12px}
 .logo.is-ice{display:inline-flex;align-items:center;justify-content:center;font-weight:800}
-.logo.is-ice .logo-sprig{bottom:calc(100% - 0.22em)}
+.logo.is-ice .logo-sprig{bottom:calc(100% - 0.2em)}
 .logo.is-ice .logo-word{
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip:rect(0,0,0,0);border:0;white-space:nowrap
 }
-.logo-ice{display:block;overflow:visible;flex:0 0 auto;filter:drop-shadow(0 1px 0 rgba(47,109,176,.35)) drop-shadow(0 0 5px rgba(127,183,224,.45))}
+.logo-ice{display:block;overflow:visible;flex:0 0 auto;filter:drop-shadow(0 1px 1.5px rgba(47,109,176,.22)) drop-shadow(0 0 4px rgba(180,214,240,.5))}
 /* Если SVG-фильтры в движке не рисуются, остаётся градиент с обводкой у текстового слоя в SVG. */
 
+/* Снег ниже текста, кнопок и карточек, но выше фона страницы и фона меню.
+   translateZ держит текст на отдельном композитном слое — иначе WebKit рисует
+   трансформированные снежинки поверх контента, игнорируя z-index. */
 .winter-snow{
-  position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden;
+  position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;
+  isolation:isolate;
 }
-body.nav-open .winter-snow{z-index:55}
+main,.ft,.ft-home{
+  position:relative;z-index:2;isolation:isolate;transform:translateZ(0);
+}
+html[data-winter]:not([data-winter="off"]) .hdr{background:var(--bg)}
+html[data-winter]:not([data-winter="off"]) body.is-cab .hdr{background:var(--bg)}
+.drawer .winter-snow{position:absolute;inset:0;z-index:0;width:auto;height:auto}
+.drawer > *:not(.winter-snow){
+  position:relative;z-index:1;isolation:isolate;transform:translateZ(0);
+}
 .winter-flake{
   position:absolute;left:0;top:0;display:block;pointer-events:none;
-  transform-origin:center center;will-change:transform;
+  transform-origin:center center;
 }
 .winter-flake svg{display:block;width:100%;height:100%;overflow:visible}
 

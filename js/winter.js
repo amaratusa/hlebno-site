@@ -98,13 +98,27 @@
     w.dispatchEvent(new CustomEvent("hlebno:loyalty"));
   }
 
-  const SPRIG =
-    '<svg class="logo-sprig" viewBox="0 0 84 16" width="62" height="12" aria-hidden="true" focusable="false">' +
+  const SPRIG_STEM =
     '<g fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M5 12.2 C22 12.2, 30 7.6, 42 8 C54 8.4, 62 12.6, 79 9.6"/>' +
     '<path d="M14 11.8 L11 6.2 M20 10.8 L17.2 5.2 M26 9.6 L23.4 4.2 M32 8.8 L29.6 3.6 M38 8.2 L35.8 3.2 M44 8.2 L41.8 3.2 M50 8.6 L48 3.8 M56 9.6 L54.2 5 M62 10.8 L60.4 6.2 M68 11.2 L66.8 6.8"/>' +
     '<path d="M16 11.8 L14.5 15 M22 10.6 L20.7 13.8 M28 9.4 L26.8 12.6 M34 8.6 L33 11.6 M40 8.2 L39 11.2 M46 8.4 L45.1 11.4 M52 9 L51.2 12 M58 10 L57.3 13"/>' +
-    "</g></svg>";
+    "</g>";
+  const SPRIG_FROST =
+    '<g fill="#F7FBFF" stroke="none">' +
+    '<circle cx="11" cy="6.1" r="0.7"/><circle cx="17.3" cy="5.05" r="0.85"/><circle cx="23.5" cy="4.05" r="0.65"/>' +
+    '<circle cx="29.5" cy="3.45" r="0.8"/><circle cx="35.9" cy="3.05" r="0.7"/><circle cx="41.7" cy="3.1" r="0.85"/>' +
+    '<circle cx="48.1" cy="3.7" r="0.6"/><circle cx="54.3" cy="4.9" r="0.75"/><circle cx="60.5" cy="6.1" r="0.6"/>' +
+    '<circle cx="66.7" cy="6.7" r="0.55"/><circle cx="42.2" cy="7.7" r="0.55"/><circle cx="78.6" cy="9.4" r="0.6"/>' +
+    '<circle cx="14.5" cy="14.8" r="0.45"/><circle cx="33" cy="11.4" r="0.4"/><circle cx="51.2" cy="11.8" r="0.4"/>' +
+    "</g>";
+  function sprigHTML(frosted) {
+    return (
+      '<svg class="logo-sprig" viewBox="0 0 84 16" width="62" height="12" aria-hidden="true" focusable="false">' +
+      SPRIG_STEM + (frosted ? SPRIG_FROST : "") +
+      "</svg>"
+    );
+  }
 
   let iceSeq = 0;
   let fontsHooked = false;
@@ -124,86 +138,234 @@
     el.appendChild(word);
   }
 
+  function fmt(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+
+  function measureIceInk(fs, tracking) {
+    const glyphs = ["Х", "Л", "Е", "Б", "Н", "О"];
+    const scale = 2;
+    const pad = 36;
+    const guessW = fs * 6;
+    const guessH = fs * 2;
+    const cw = Math.ceil((guessW + pad * 2) * scale);
+    const ch = Math.ceil((guessH + pad * 2) * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = "#000";
+    ctx.font = "800 " + fs + "px Onest, sans-serif";
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    let x = pad;
+    const y = pad + fs;
+    for (let i = 0; i < glyphs.length; i++) {
+      ctx.fillText(glyphs[i], x, y);
+      x += ctx.measureText(glyphs[i]).width + (i < glyphs.length - 1 ? tracking : 0);
+    }
+    const img = ctx.getImageData(0, 0, cw, ch);
+    const data = img.data;
+    function ink(px, py) {
+      if (px < 0 || py < 0 || px >= cw || py >= ch) return false;
+      return data[(py * cw + px) * 4 + 3] > 110;
+    }
+    let minX = cw, minY = ch, maxX = 0, maxY = 0;
+    for (let py = 0; py < ch; py++) {
+      for (let px = 0; px < cw; px++) {
+        if (!ink(px, py)) continue;
+        if (px < minX) minX = px;
+        if (py < minY) minY = py;
+        if (px > maxX) maxX = px;
+        if (py > maxY) maxY = py;
+      }
+    }
+    if (maxX <= minX || maxY <= minY) return null;
+    function toSvg(px, py) {
+      return [px / scale - pad, py / scale - (pad + fs)];
+    }
+    const tl = toSvg(minX, minY);
+    const br = toSvg(maxX, maxY);
+    const tight = { x: tl[0], y: tl[1], width: br[0] - tl[0], height: br[1] - tl[1] };
+    const outside = new Uint8Array(cw * ch);
+    const q = [];
+    function markOut(ox, oy) {
+      if (ox < 0 || oy < 0 || ox >= cw || oy >= ch) return;
+      const i = oy * cw + ox;
+      if (outside[i] || ink(ox, oy)) return;
+      outside[i] = 1;
+      q.push(ox, oy);
+    }
+    for (let ox = 0; ox < cw; ox++) { markOut(ox, 0); markOut(ox, ch - 1); }
+    for (let oy = 0; oy < ch; oy++) { markOut(0, oy); markOut(cw - 1, oy); }
+    for (let qi = 0; qi < q.length; qi += 2) {
+      const ox = q[qi], oy = q[qi + 1];
+      markOut(ox - 1, oy); markOut(ox + 1, oy);
+      markOut(ox, oy - 1); markOut(ox, oy + 1);
+    }
+    function isOuter(px, py) {
+      return (px > 0 && outside[py * cw + (px - 1)]) ||
+        (px < cw - 1 && outside[py * cw + (px + 1)]) ||
+        (py > 0 && outside[(py - 1) * cw + px]) ||
+        (py < ch - 1 && outside[(py + 1) * cw + px]);
+    }
+
+        const edges = [];
+    for (let py = 1; py < ch - 1; py++) {
+      for (let px = 1; px < cw - 1; px++) {
+        if (!ink(px, py)) continue;
+        let nx = 0, ny = 0, empty = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            if (!ink(px + dx, py + dy)) {
+              empty++;
+              nx += dx;
+              ny += dy;
+            }
+          }
+        }
+        if (empty < 1) continue;
+        const len = Math.hypot(nx, ny) || 1;
+        nx /= len; ny /= len;
+        if (!isOuter(px, py)) continue;
+        edges.push({ x: px, y: py, nx: nx, ny: ny, top: ny < -0.2 });
+      }
+    }
+    return { tight: tight, edges: edges, toSvg: toSvg };
+  }
+
+  function buildFrostFringe(measured) {
+    if (!measured || !measured.edges.length) return "";
+    const picked = [];
+    function take(list, minD, limit) {
+      const copy = list.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+      }
+      let n = 0;
+      for (let i = 0; i < copy.length && n < limit; i++) {
+        const e = copy[i];
+        let ok = true;
+        for (let j = 0; j < picked.length; j++) {
+          const p = picked[j];
+          if ((p.x - e.x) * (p.x - e.x) + (p.y - e.y) * (p.y - e.y) < minD * minD) { ok = false; break; }
+        }
+        if (ok) { picked.push(e); n++; }
+      }
+    }
+    take(measured.edges.filter(function (e) { return e.top; }), 2, 200);
+    take(measured.edges.filter(function (e) { return !e.top; }), 6, 55);
+    const fuzz = [];
+    const crystals = [];
+    const jewels = [];
+    picked.forEach(function (e) {
+      const p = measured.toSvg(e.x, e.y);
+      /* чуть наружу, чтобы штрих не заходил на тело буквы */
+      const x0 = p[0] + e.nx * 1.1;
+      const y0 = p[1] + e.ny * 1.1;
+      const isTop = e.top;
+      const short = isTop ? (3.2 + Math.random() * 2.6) : (2.4 + Math.random() * 1.8);
+      const x2 = x0 + e.nx * short;
+      const y2 = y0 + e.ny * short;
+      fuzz.push("M" + fmt(x0) + " " + fmt(y0) + "L" + fmt(x2) + " " + fmt(y2));
+      if (isTop && Math.random() < 0.12) {
+        const len = 6 + Math.random() * 3;
+        const cx = x0 + e.nx * len;
+        const cy = y0 + e.ny * len;
+        crystals.push("M" + fmt(x0) + " " + fmt(y0) + "L" + fmt(cx) + " " + fmt(cy));
+        if (Math.random() < 0.55) {
+          jewels.push('<circle cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" r="0.45"/>');
+        }
+      }
+    });
+    if (!fuzz.length && !crystals.length) return "";
+    return (
+      '<g class="logo-ice-needles" fill="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">' +
+      (fuzz.length ? '<path fill="none" stroke="#C5DEF2" stroke-width="1.8" d="' + fuzz.join("") + '"/>' +
+        '<path fill="none" stroke="#FFFFFF" stroke-width="1" d="' + fuzz.join("") + '"/>' : "") +
+      (crystals.length ? '<path fill="none" stroke="#B7D4EE" stroke-width="2" d="' + crystals.join("") + '"/>' +
+        '<path fill="none" stroke="#FFFFFF" stroke-width="1.1" d="' + crystals.join("") + '"/>' : "") +
+      (jewels.length ? '<g fill="#FFFFFF" stroke="#C5DEF2" stroke-width="0.4">' + jewels.join("") + "</g>" : "") +
+      "</g>"
+    );
+  }
+
   function buildIceLogo() {
     const NS = "http://www.w3.org/2000/svg";
     const uid = "ice" + (++iceSeq);
     const fs = 80;
+    const tracking = -3.2;
+    const measured = measureIceInk(fs, tracking);
+    const fringe = buildFrostFringe(measured);
+    const tight = (measured && measured.tight && measured.tight.width)
+      ? measured.tight
+      : { x: 0, y: -58, width: 320, height: 58 };
+
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("class", "logo-ice");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     svg.setAttribute("overflow", "visible");
 
-    const measure = document.createElementNS(NS, "text");
-    measure.setAttribute("x", "0");
-    measure.setAttribute("y", "0");
-    measure.setAttribute("font-family", "Onest, sans-serif");
-    measure.setAttribute("font-weight", "800");
-    measure.setAttribute("font-size", String(fs));
-    measure.setAttribute("letter-spacing", "-3.2");
-    measure.textContent = "ХЛЕБНО";
-    svg.appendChild(measure);
-    document.body.appendChild(svg);
-    let b;
-    try { b = measure.getBBox(); } catch (e) { b = { x: 0, y: -64, width: 340, height: 80 }; }
-    if (!b.width || !b.height) b = { x: 0, y: -64, width: 340, height: 80 };
-    svg.removeChild(measure);
-    document.body.removeChild(svg);
-
-    const padX = Math.max(12, b.width * 0.06);
-    const padY = Math.max(14, b.height * 0.24);
-    const vx = b.x - padX;
-    const vy = b.y - padY;
-    const vw = b.width + padX * 2;
-    const vh = b.height + padY * 2;
+    const padX = 14;
+    const padY = 14;
+    const vx = tight.x - padX;
+    const vy = tight.y - padY;
+    const vw = tight.width + padX * 2;
+    const vh = tight.height + padY * 2;
+    const fx = (tight.x - 18).toFixed(1);
+    const fy = (tight.y - 18).toFixed(1);
+    const fw = (tight.width + 36).toFixed(1);
+    const fh = (tight.height + 36).toFixed(1);
     svg.setAttribute("viewBox", vx.toFixed(1) + " " + vy.toFixed(1) + " " + vw.toFixed(1) + " " + vh.toFixed(1));
-    svg.style.height = (vh / b.height).toFixed(3) + "em";
-    svg.style.width = "auto";
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.style.height = (vh / fs).toFixed(3) + "em";
+    svg.style.width = (vw / fs).toFixed(3) + "em";
 
     const tx =
       'x="0" y="0" font-family="Onest, sans-serif" font-weight="800" font-size="' + fs +
-      '" letter-spacing="-3.2"';
+      '" letter-spacing="' + tracking + '"';
+    const region = 'filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '" color-interpolation-filters="sRGB"';
+    const y0 = tight.y.toFixed(1);
+    const y1 = (tight.y + tight.height).toFixed(1);
     svg.innerHTML =
       "<defs>" +
-      '<linearGradient id="' + uid + 'g" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#EAF6FF"/>' +
-      '<stop offset="40%" stop-color="#A9D4F2"/>' +
-      '<stop offset="100%" stop-color="#5E9FD0"/>' +
+      '<linearGradient id="' + uid + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="' + y0 + '" x2="0" y2="' + y1 + '">' +
+      '<stop offset="0%" stop-color="#FFFFFF"/>' +
+      '<stop offset="16%" stop-color="#E8F4FC"/>' +
+      '<stop offset="45%" stop-color="#8EBFDE"/>' +
+      '<stop offset="100%" stop-color="#3E86C0"/>' +
+      "</linearGradient>" +
+      '<linearGradient id="' + uid + 'h" gradientUnits="userSpaceOnUse" x1="0" y1="' + y0 + '" x2="0" y2="' + y1 + '">' +
+      '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>' +
+      '<stop offset="12%" stop-color="#FFFFFF" stop-opacity="0.7"/>' +
+      '<stop offset="32%" stop-color="#FFFFFF" stop-opacity="0.12"/>' +
+      '<stop offset="72%" stop-color="#3E7EB8" stop-opacity="0"/>' +
+      '<stop offset="100%" stop-color="#2F6DB0" stop-opacity="0.18"/>' +
       "</linearGradient>" +
       '<clipPath id="' + uid + 'c"><text ' + tx + ">ХЛЕБНО</text></clipPath>" +
-      '<filter id="' + uid + 'tex" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" color-interpolation-filters="sRGB">' +
-      '<feTurbulence type="fractalNoise" baseFrequency="0.55 0.7" numOctaves="2" seed="5" result="coarse"/>' +
-      '<feTurbulence type="fractalNoise" baseFrequency="1.6 1.9" numOctaves="3" seed="8" result="fine"/>' +
-      '<feBlend in="coarse" in2="fine" mode="multiply" result="n"/>' +
-      '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.88  0 0 0 0 0.95  0 0 0 0 1  0.4 0.4 0.4 0 0.12" result="frost"/>' +
+      '<filter id="' + uid + 'tex" ' + region + ">" +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.07 0.1" numOctaves="3" seed="5" result="coarse"/>' +
+      '<feTurbulence type="turbulence" baseFrequency="0.85 1.05" numOctaves="2" seed="9" result="fine"/>' +
+      '<feBlend in="coarse" in2="fine" mode="screen" result="n"/>' +
+      '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.96  0 0 0 0 0.98  0 0 0 0 1  1.15 1.15 1.2 0 -1.45" result="frost"/>' +
       "</filter>" +
-      '<filter id="' + uid + 'rim" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" color-interpolation-filters="sRGB">' +
-      '<feMorphology in="SourceAlpha" operator="dilate" radius="2.8" result="wide"/>' +
-      '<feComposite in="wide" in2="SourceAlpha" operator="out" result="ring"/>' +
-      '<feTurbulence type="fractalNoise" baseFrequency="2.4 2.8" numOctaves="2" seed="11" result="n"/>' +
-      '<feComponentTransfer in="n" result="bits"><feFuncA type="discrete" tableValues="0 0 0 0 0 1 1 1"/><feFuncR type="discrete" tableValues="0 0 0 0 0 1 1 1"/><feFuncG type="discrete" tableValues="0 0 0 0 0 1 1 1"/><feFuncB type="discrete" tableValues="0 0 0 0 0 1 1 1"/></feComponentTransfer>' +
-      '<feComposite in="bits" in2="ring" operator="in" result="needles"/>' +
-      '<feFlood flood-color="#FFFFFF" flood-opacity="0.95" result="white"/>' +
-      '<feComposite in="white" in2="needles" operator="in" result="frost"/>' +
-      '<feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="edge"/>' +
-      '<feTurbulence type="fractalNoise" baseFrequency="1.6 1.9" numOctaves="2" seed="3" result="n2"/>' +
-      '<feDisplacementMap in="edge" in2="n2" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="jagged"/>' +
-      '<feFlood flood-color="#F7FBFF" flood-opacity="0.9" result="w2"/>' +
-      '<feComposite in="w2" in2="jagged" operator="in" result="rim"/>' +
-      '<feComposite in="rim" in2="SourceAlpha" operator="out" result="rimOnly"/>' +
-      '<feMerge><feMergeNode in="rimOnly"/><feMergeNode in="frost"/></feMerge>' +
-      "</filter>" +
-      '<filter id="' + uid + 'glow" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" color-interpolation-filters="sRGB">' +
-      '<feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="b"/>' +
-      '<feFlood flood-color="#7FB7E0" flood-opacity="0.45" result="c"/>' +
+      '<filter id="' + uid + 'glow" ' + region + ">" +
+      '<feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b"/>' +
+      '<feFlood flood-color="#9CC9E8" flood-opacity="0.4" result="c"/>' +
       '<feComposite in="c" in2="b" operator="in"/>' +
       "</filter>" +
       "</defs>" +
-      '<text ' + tx + ' fill="#8EC4E8" filter="url(#' + uid + 'glow)">ХЛЕБНО</text>' +
-      '<text ' + tx + ' fill="#2F6DB0" filter="url(#' + uid + 'rim)">ХЛЕБНО</text>' +
-      '<text ' + tx + ' fill="none" stroke="#2F6DB0" stroke-width="2.6" stroke-linejoin="round">ХЛЕБНО</text>' +
+      '<text ' + tx + ' fill="#9CC9E8" filter="url(#' + uid + 'glow)">ХЛЕБНО</text>' +
+      '<text ' + tx + ' fill="none" stroke="#2F6DB0" stroke-width="1.8" stroke-opacity="0.38" stroke-linejoin="round">ХЛЕБНО</text>' +
       '<text ' + tx + ' fill="url(#' + uid + 'g)">ХЛЕБНО</text>' +
-      '<rect x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" clip-path="url(#' + uid + 'c)" filter="url(#' + uid + 'tex)" opacity="0.85"/>';
+      '<rect x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '" clip-path="url(#' + uid + 'c)" filter="url(#' + uid + 'tex)" opacity="0.95"/>' +
+      '<rect x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '" clip-path="url(#' + uid + 'c)" fill="url(#' + uid + 'h)"/>' +
+      '<text ' + tx + ' fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-opacity="0.7" stroke-linejoin="round" clip-path="url(#' + uid + 'c)">ХЛЕБНО</text>' +
+      fringe;
     return svg;
   }
 
@@ -211,13 +373,14 @@
     document.querySelectorAll(".logo").forEach(function (el) {
       ensureLogoWord(el);
       const inNav = !!(el.closest(".hdr") || el.closest(".drawer"));
+      const iceOn = inNav && atLeast("showcase");
       const hadSprig = el.querySelector(".logo-sprig");
       if (atLeast("quiet")) {
-        if (!hadSprig) el.insertAdjacentHTML("afterbegin", SPRIG);
+        if (hadSprig) hadSprig.remove();
+        el.insertAdjacentHTML("afterbegin", sprigHTML(iceOn));
       } else if (hadSprig) {
         hadSprig.remove();
       }
-      const iceOn = inNav && atLeast("showcase");
       const hadIce = el.querySelector(".logo-ice");
       if (iceOn) {
         if (hadIce) hadIce.remove();
@@ -365,13 +528,26 @@
     if (mobile) return quiet ? 10 : 13;
     return quiet ? 18 : 22;
   }
+  function placeSnowLayer(layer) {
+    const drawer = document.getElementById("drawer");
+    const open = document.body && document.body.classList.contains("nav-open");
+    if (open && drawer) {
+      if (layer.parentNode !== drawer) drawer.insertBefore(layer, drawer.firstChild);
+    } else if (layer.parentNode !== document.body) {
+      document.body.appendChild(layer);
+    }
+  }
   function ensureLayer() {
-    if (snow.layer) return snow.layer;
+    if (snow.layer) {
+      placeSnowLayer(snow.layer);
+      return snow.layer;
+    }
     const el = document.createElement("div");
     el.className = "winter-snow";
     el.setAttribute("aria-hidden", "true");
     document.body.appendChild(el);
     snow.layer = el;
+    placeSnowLayer(el);
     return el;
   }
   function makeFlake(i) {
