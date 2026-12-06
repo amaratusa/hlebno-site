@@ -1,8 +1,55 @@
-/* Ледяной логотип и синие снежинки на главной и в открытом бургере.
-   Выключить: ?winter=off (только URL, без UI).
-   Старый ключ уровня в localStorage не читается.
-   После праздников достаточно удалить этот файл, подключение в HTML и блок .winter-snow в css/site.css. */
+/* Тема витрины и зимнее оформление. ?winter=off отключает только сезонный логотип и снег. */
 (function (w) {
+  const root = document.documentElement;
+  const themeKey = "hlebno-site-theme";
+  let theme = "dark";
+  try {
+    if (w.localStorage.getItem(themeKey) === "light") theme = "light";
+  } catch (e) { /* The current page can still switch without storage. */ }
+  root.dataset.theme = theme;
+
+  function mountThemeToggle() {
+    const slot = document.querySelector(".hdr-left");
+    if (!slot) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "theme-toggle";
+    const glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    glyph.setAttribute("viewBox", "0 0 24 24");
+    glyph.setAttribute("width", "20");
+    glyph.setAttribute("height", "20");
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.setAttribute("fill", "none");
+    glyph.setAttribute("stroke", "currentColor");
+    glyph.setAttribute("stroke-width", "1.6");
+    glyph.setAttribute("stroke-linecap", "round");
+    const outline = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    glyph.appendChild(outline);
+    button.appendChild(glyph);
+    function paint() {
+      const dark = theme === "dark";
+      const label = dark ? "Включить светлую тему" : "Включить тёмную тему";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      outline.setAttribute("d", dark
+        ? "M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"
+        : "M20.9 13.2A9 9 0 0 1 10.8 3.1a9 9 0 1 0 10.1 10.1Z");
+      root.dataset.theme = theme;
+    }
+    button.addEventListener("click", function () {
+      theme = theme === "dark" ? "light" : "dark";
+      try { w.localStorage.setItem(themeKey, theme); } catch (e) { /* optional */ }
+      paint();
+    });
+    w.addEventListener("storage", function (ev) {
+      if (ev.key !== themeKey) return;
+      theme = ev.newValue === "light" ? "light" : "dark";
+      paint();
+    });
+    paint();
+    slot.appendChild(button);
+  }
+
   function snowOff() {
     try {
       return new URLSearchParams(w.location.search).get("winter") === "off";
@@ -203,7 +250,7 @@
     if (snowOff()) return;
     const logos = document.querySelectorAll(".hdr-in > .logo, .drawer-top > .logo");
     if (!logos.length) return;
-    const image = new Image(672, 183);
+    const image = new Image(720, 146);
     image.alt = "ХЛЕБНО";
     image.className = "winter-wordmark";
     image.onload = function () {
@@ -213,6 +260,7 @@
   }
 
   function onReady() {
+    mountThemeToggle();
     showIceWordmark();
     syncSnow();
     if (w.MutationObserver) {
