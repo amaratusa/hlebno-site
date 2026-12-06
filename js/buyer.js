@@ -62,10 +62,20 @@
     try { await work(); } catch (error) { notice(error.message,true); }
     finally { busy = false; app.removeAttribute("aria-busy"); }
   }
-  function privacyLink() {
-    try { const u = new URL(config.privacy); return u.protocol === "https:" && !u.username && !u.password ? a("политикой обработки данных",u.href) : null; }
-    catch { return null; }
+  function documentLink(title, url, versionedPrefix) {
+    try {
+      const u = new URL(url);
+      if (u.origin !== location.origin || u.protocol !== "https:" || u.username || u.password) return null;
+      if (location.hostname === "xlebno.ru") {
+        const version = config?.privacyVersion;
+        if (typeof version !== "string" || !/^v[1-9][0-9]{0,7}$/.test(version)
+            || u.pathname !== "/" + versionedPrefix + "-" + version + ".html" || u.search || u.hash) return null;
+      }
+      return a(title,u.href);
+    } catch { return null; }
   }
+  function privacyLink() { return documentLink("Политика обработки персональных данных",config?.privacy,"privacy"); }
+  function consentLink() { return documentLink("согласия на обработку персональных данных",config?.consentUrl,"consent"); }
   function unavailable() {
     const p = box("Вход пока недоступен");
     p.append(el("p","Когда подключим кабинет, здесь можно будет войти по почте и оформить заказ."));
@@ -74,7 +84,7 @@
     app.replaceChildren(p);
   }
   function welcome() {
-    if (!config?.methods?.email || !privacyLink()) return unavailable();
+    if (!config?.methods?.email || !privacyLink() || (location.hostname === "xlebno.ru" && !consentLink())) return unavailable();
     const f = form(), p = box(activeChallenge ? "Подтвердите почту" : "Войти по почте");
     if (activeChallenge) {
       p.append(el("p","Мы отправили шестизначный код на "+signInEmail+". Он действует 10 минут и подходит только для входа."));
@@ -93,9 +103,16 @@
       input.value = signInEmail;
       const consent=el("input",null,{type:"checkbox",required:true});
       const label = el("label",null,{className:"buyer-check"});
-      const terms = el("span","Согласен с ");
-      terms.append(privacyLink(), document.createTextNode("."));
+      const consentDocument=consentLink();
+      const terms = el("span",consentDocument ? "Даю согласие на условиях " : "Согласен с обработкой тестовых данных. ");
+      if (consentDocument) terms.append(consentDocument, document.createTextNode("."));
+      else terms.append(privacyLink());
       label.append(consent,terms);f.append(label);
+      if (consentDocument) {
+        const privacy = el("p");
+        privacy.append(privacyLink());
+        f.append(privacy);
+      }
       f.append(actionRow(button("Получить код",()=>{},false,{type:"submit"})));
       f.addEventListener("submit",event=>{event.preventDefault();run(async()=>{
         notice("Отправляем письмо…");
