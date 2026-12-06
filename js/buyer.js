@@ -1,0 +1,274 @@
+(function () {
+  "use strict";
+  const root = document.querySelector("[data-buyer]");
+  if (!root) return;
+  const app = root.querySelector("#buyer-app"), feedback = root.querySelector("#buyer-status");
+  const endpoint = "/api/storefront-account/";
+  const statuses = {NEW:"Получен",CONFIRMED:"Подтверждён",IN_PRODUCTION:"Готовится",READY:"Готов к выдаче",DELIVERING:"В пути",DONE:"Выполнен",CANCELLED:"Отменён"};
+  const cash = new Intl.NumberFormat("ru-RU", {style:"currency",currency:"RUB"});
+  const date = new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+  let config, section = "profile", activeChallenge = null, signInEmail = "", catalog, quantity = new Map(), pendingOrder = null;
+  let busy = false, receipt = null, history = null, historyError = "", catalogError = "";
+  const price = (kopecks) => cash.format(kopecks / 100);
+  function el(tag, text, props = {}) {
+    const node = document.createElement(tag);
+    if (text !== null) node.textContent = text;
+    for (const [key,value] of Object.entries(props)) {
+      if (key === "className") node.className = value;
+      else if (typeof value === "boolean") node[key] = value;
+      else node.setAttribute(key,String(value));
+    }
+    return node;
+  }
+  function a(text,href) { return el("a",text,{href}); }
+  function notice(text = "", error=false) {
+    feedback.textContent = text;
+    feedback.dataset.error = String(error);
+  }
+  function button(text,handler,ghost=false,props={}) {
+    const b = el("button",text,{className:"btn sm"+(ghost ? " ghost":""),type:"button",...props});
+    b.addEventListener("click",handler); return b;
+  }
+  function box(title) {
+    const p = el("section",null,{className:"buyer-panel"});
+    p.append(el("h2",title));
+    return p;
+  }
+  function form() { return el("form",null,{className:"buyer-form"}); }
+  function field(form, text, input) {
+    const label = el("label",text);
+    label.append(input); form.append(label); return input;
+  }
+  function actionRow(...children) {
+    const row = el("div",null,{className:"buyer-actions"}); row.append(...children); return row;
+  }
+  async function call(path, data) {
+    const init = {method:data === undefined ? "GET" : "POST",cache:"no-store",credentials:"same-origin",
+      redirect:"error",signal:AbortSignal.timeout(22000)};
+    if (data !== undefined) { init.headers = {"Content-Type":"application/json"}; init.body = JSON.stringify(data); }
+    const res = await fetch(endpoint+path,init).catch(() => { throw Error("Не удалось связаться с кабинетом. Повторите позже."); });
+    let json;
+    try { json = await res.json(); } catch { throw Error("Кабинет пока не подключён."); }
+    if (!res.ok || !json || typeof json !== "object") {
+      const error = new Error(typeof json?.error === "string" ? json.error : "Не удалось выполнить действие.");
+      error.status = res.status;
+      throw error;
+    }
+    return json;
+  }
+  async function run(work) {
+    if (busy) return;
+    busy = true; app.setAttribute("aria-busy","true");
+    try { await work(); } catch (error) { notice(error.message,true); }
+    finally { busy = false; app.removeAttribute("aria-busy"); }
+  }
+  function privacyLink() {
+    try { const u = new URL(config.privacy); return u.protocol === "https:" && !u.username && !u.password ? a("политикой обработки данных",u.href) : null; }
+    catch { return null; }
+  }
+  function unavailable() {
+    const p = box("Вход пока недоступен");
+    p.append(el("p","Когда подключим кабинет, здесь можно будет войти по почте и оформить заказ."));
+    const retry = () => run(boot);
+    p.append(actionRow(button("Проверить снова",retry,true),a("К витрине","catalog.html")));
+    app.replaceChildren(p);
+  }
+  function welcome() {
+    if (!config?.methods?.email || !privacyLink()) return unavailable();
+    const f = form(), p = box(activeChallenge ? "Подтвердите почту" : "Войти по почте");
+    if (activeChallenge) {
+      p.append(el("p","Мы отправили шестизначный код на "+signInEmail+". Он действует 10 минут и подходит только для входа."));
+      const input = field(f,"Код из письма",el("input",null,{name:"code",inputmode:"numeric",autocomplete:"one-time-code",pattern:"[0-9]{6}",maxlength:"6",required:true}));
+      f.append(actionRow(button("Войти",()=>{},false,{type:"submit"}),button("Другая почта",()=>{activeChallenge=null;notice();welcome();},true)));
+      f.addEventListener("submit",event=>{event.preventDefault();run(async()=>{
+        notice("Проверяем код…");
+        const result=await call("verify",{id:activeChallenge,code:input.value.trim()});
+        if (!result.account) throw Error("Вход не подтверждён.");
+        config.account = result.account; activeChallenge = null; signInEmail = "";
+        clearPrivateState(); section="profile"; notice("Вы вошли в кабинет."); render();
+      });});
+    } else {
+      p.append(el("p","Пароль не нужен. При первом входе создадим личный кабинет."));
+      const input = field(f,"Электронная почта",el("input",null,{type:"email",name:"email",autocomplete:"email",maxlength:"254",required:true}));
+      input.value = signInEmail;
+      const consent=el("input",null,{type:"checkbox",required:true});
+      const label = el("label",null,{className:"buyer-check"});
+      const terms = el("span","Согласен с ");
+      terms.append(privacyLink(), document.createTextNode("."));
+      label.append(consent,terms);f.append(label);
+      f.append(actionRow(button("Получить код",()=>{},false,{type:"submit"})));
+      f.addEventListener("submit",event=>{event.preventDefault();run(async()=>{
+        notice("Отправляем письмо…");
+        signInEmail=input.value.trim();
+        const r=await call("start",{channel:"email",contact:signInEmail,mode:"login",consent:consent.checked});
+        if(typeof r.id !== "string") throw Error("Код отправить не удалось.");
+        activeChallenge=r.id;notice("Письмо отправлено. Проверьте входящие и спам.");welcome();
+        f.querySelector("input")?.blur();
+        app.querySelector('input[name="code"]')?.focus();
+      });});
+    }
+    p.append(f);
+    app.replaceChildren(p);
+  }
+  function profileView() {
+    const p = box("Профиль"), account = config.account;
+    if (account.name) p.append(el("p",account.name));
+    if (account.email) p.append(el("p",account.email));
+    if (account.phone) p.append(el("p",account.phone));
+    if (account.card?.number) {
+      p.append(el("p","Карта «Мякиш» · "+account.card.number,{className:"buyer-card-ref"}));
+      p.append(el("small","Начисление и списание бонусов пока не подключены."));
+    }
+    const policy=privacyLink(); if(policy) p.append(policy);
+    p.append(actionRow(button("Выйти",()=>run(async()=>{
+      notice("Завершаем сеанс…"); await call("logout",{});
+      config.account=null; signInEmail=""; activeChallenge=null; clearPrivateState(); notice("Вы вышли."); welcome();
+    }),true)));
+    return p;
+  }
+  function clearPrivateState() {
+    catalog=null; history=null; catalogError=""; historyError=""; pendingOrder=null; receipt=null; quantity.clear();
+  }
+  async function refreshCatalog() {
+    catalogError="";
+    try {
+      const result = await call("catalog");
+      catalog = {...result,products:Array.isArray(result.products) ? result.products.filter((p) => typeof p.id==="string" && typeof p.name==="string" && Number.isInteger(p.priceKop) && p.priceKop>0) : []};
+      const ids = new Set(catalog.products.map(p=>p.id));
+      for (const id of quantity.keys()) if (!ids.has(id)) quantity.delete(id);
+    } catch (e) { catalog=null; catalogError=e.message; }
+  }
+  async function refreshHistory() {
+    historyError="";
+    try { const r=await call("orders"); history=Array.isArray(r.orders) ? r.orders : []; }
+    catch(e){ history=null;historyError=e.message; }
+  }
+  function checkoutView() {
+    const p = box("Оформить заказ");
+    if (!catalog) {
+      p.append(el("p",catalogError || "Загружаем опубликованные товары…"));
+      if(catalogError) p.append(actionRow(button("Обновить каталог",()=>select("checkout",true),true)));
+      return p;
+    }
+    p.append(el("p",catalog.outlet ? "Точка выдачи: "+catalog.outlet : "Самовывоз"));
+    if (!catalog.products.length) { p.append(el("p","Точка пока не опубликовала товары для заказа.")); return p; }
+    const published=catalog.products;
+    const products=el("ul",null,{className:"buyer-items"});
+    const total=el("strong",null), ordering=form();
+    const contactName=field(ordering,"Имя получателя",el("input",null,{name:"name",autocomplete:"name",maxlength:"120",required:true}));
+    contactName.value = config.account.name || "";
+    const phone=field(ordering,"Телефон получателя",el("input",null,{name:"phone",type:"tel",autocomplete:"tel",maxlength:"30",placeholder:"+7",required:true}));
+    phone.value=config.account.phone || "";
+    const saveName = el("input",null,{type:"checkbox"});
+    if (!config.account.name) {
+      const l = el("label",null,{className:"buyer-check"});
+      l.append(saveName,document.createTextNode("Это моё имя. Сохранить в профиле"));
+      ordering.append(l);
+    }
+    const method = el("select",null,{name:"method"}), address = el("input",null,{name:"address",autocomplete:"street-address",maxlength:"500"});
+    method.append(el("option","Самовывоз",{value:"pickup"}));
+    if (catalog.delivery) {
+      method.append(el("option","Запросить доставку",{value:"delivery"}));
+      field(ordering,"Получение",method);
+      field(ordering,"Адрес доставки",address);address.parentElement.hidden=true;
+      method.addEventListener("change",()=>{address.parentElement.hidden=method.value!=="delivery";address.required=method.value==="delivery";});
+      ordering.append(el("small","Для доставки пекарня отдельно подтверждает зону и стоимость. Онлайн-оплаты нет."));
+    } else {
+      ordering.append(el("small","Самовывоз. Онлайн-оплаты нет."));
+    }
+    const submit=button("Отправить заказ",()=>{},false,{type:"submit"});
+    ordering.append(total,submit);
+    function totalUp() {
+      let money = 0, lines = 0;
+      for (const item of published) {
+        const n = quantity.get(item.id) || 0;
+        if(n) lines++;
+        money += item.priceKop*n;
+      }
+      total.textContent="Итого: "+price(money);
+      submit.disabled=!lines;
+    }
+    for (const item of published) {
+      const li=el("li",null), desc=el("div",null), controls=el("div",null,{className:"buyer-item-controls"});
+      desc.append(el("strong",item.name),el("small",price(item.priceKop)));
+      const value=el("output",String(quantity.get(item.id)||0),{"aria-label":"Количество: "+item.name});
+      const min=button("−",()=>update(-1),true,{"aria-label":"Убрать: "+item.name});min.className="";
+      const plus=button("+",()=>update(1),true,{"aria-label":"Добавить: "+item.name});plus.className="";
+      function update(diff) {
+        const previous=quantity.get(item.id)||0,next=Math.max(0,Math.min(10,previous+diff));
+        if (next===previous || (previous===0 && quantity.size>=20)) { if(!previous && diff>0) notice("Не более 20 разных товаров в заказе.",true);return; }
+        if (next===0) quantity.delete(item.id); else quantity.set(item.id,next);
+        value.textContent=String(next); min.disabled=next===0; plus.disabled=next===10; totalUp();
+      }
+      min.disabled=Number(value.textContent)===0;plus.disabled=Number(value.textContent)===10;
+      controls.append(min,value,plus);li.append(desc,controls);products.append(li);
+    }
+    totalUp();
+    ordering.addEventListener("submit",evt=>{
+      evt.preventDefault();
+      run(async()=>{
+        const items = published.filter(p=>quantity.has(p.id)).map(p=>({id:p.id,qty:quantity.get(p.id),priceKop:p.priceKop}));
+        if(!items.length)return;
+        const payload={method:method.value,name:contactName.value.trim(),phone:phone.value.trim(),items,saveName:saveName.checked};
+        if(method.value==="delivery")payload.address=address.value.trim();
+        const draft=JSON.stringify(payload);
+        // After a timeout, preserve the key for this unchanged shopping attempt.
+        if (!pendingOrder || pendingOrder.draft !== draft) pendingOrder={draft,key:crypto.randomUUID()};
+        submit.disabled=true;notice("Отправляем заказ…");
+        try{
+          const result=await call("order",{key:pendingOrder.key,...payload});
+          if(!Number.isInteger(result.number) && typeof result.number!=="string") throw Error("Ответ не подтвердил заказ. Проверьте историю перед повтором.");
+          receipt=result;pendingOrder=null;quantity.clear();history=null;notice(result.isDelivery?"Запрос доставки передан. Дождитесь подтверждения пекарни.":"Заказ передан пекарне.");
+          section="orders";render();await refreshHistory();render();
+        } catch(e) {
+          if(e.status===409){notice(e.message,true);await refreshCatalog();render();return;}
+          if(e.status===401){await boot();return;}
+          throw e;
+        } finally { totalUp(); }
+      });
+    });
+    p.append(products,ordering);
+    return p;
+  }
+  function ordersView() {
+    const p=box("Мои заказы");
+    if (receipt) {
+      const msg=receipt.isDelivery?"Запрос доставки №":"Заказ №";
+      p.append(el("p",msg+receipt.number+" · "+price(receipt.totalKop),{className:"buyer-card-ref"}));
+    }
+    if(!history){
+      p.append(el("p",historyError||"Загружаем историю…"));
+      if(historyError)p.append(actionRow(button("Обновить историю",()=>select("orders",true),true)));
+    }else if(!history.length)p.append(el("p","У вас пока нет заказов через сайт."));
+    else{
+      const list = el("ul",null,{className:"buyer-history"});
+      for(const o of history){
+        const li=el("li",null),desc=el("div",null),time=new Date(o.createdAt);
+        const status=Object.hasOwn(statuses,o.status)?statuses[o.status]:"Статус уточняется";
+        desc.append(el("strong","№"+o.number+" · "+(o.isDelivery?"Доставка":"Самовывоз")),el("small",status+(Number.isFinite(+time)?" · "+date.format(time):"")));
+        li.append(desc,el("strong",price(o.totalKop))); list.append(li);
+      }
+      p.append(list,actionRow(button("Обновить историю",()=>select("orders",true),true)));
+    }
+    return p;
+  }
+  function select(next,force=false) {
+    if(busy)return;
+    section=next;notice();render();
+    if(next==="checkout"&&(!catalog||force))run(async()=>{await refreshCatalog();render();});
+    if(next==="orders"&&(!history||force))run(async()=>{await refreshHistory();render();});
+  }
+  function render() {
+    if(!config?.account){welcome();return;}
+    const tabs=el("nav",null,{className:"buyer-tabs","aria-label":"Разделы кабинета"});
+    for (const [code,label] of [["profile","Профиль"],["checkout","Новый заказ"],["orders","Мои заказы"]])
+      tabs.append(button(label,()=>select(code),true,{"aria-pressed":String(section===code)}));
+    app.replaceChildren(tabs,section==="profile"?profileView():section==="checkout"?checkoutView():ordersView());
+  }
+  async function boot() {
+    notice("Проверяем доступность…");
+    try { config=await call("session"); if(!config?.account)clearPrivateState(); notice();render(); }
+    catch(e) { config=null; clearPrivateState();unavailable();notice(e.message,true); }
+  }
+  run(boot);
+})();

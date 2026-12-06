@@ -14,3 +14,5 @@ python3 -m http.server 4173 --directory dist
 ```
 
 Указывайте новый выходной каталог. Для Vercel используется эквивалентная команда `node scripts/build-public-preview.mjs`.
+
+Рабочий кабинет покупателя добавляется только в управляемую сборку Рег.ру. Настройка: [docs/buyer-reg-deploy.md](docs/buyer-reg-deploy.md). Для Vercel по умолчанию собирается прежняя статическая витрина.
