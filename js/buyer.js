@@ -3,6 +3,8 @@
   const root = document.querySelector("[data-buyer]");
   if (!root) return;
   const app = root.querySelector("#buyer-app"), feedback = root.querySelector("#buyer-status");
+  const heading = root.querySelector(".buyer-heading");
+  const requestedSection = () => location.hash==="#checkout" ? "checkout" : "profile";
   const endpoint = "/api/storefront-account/";
   const statuses = {NEW:"Получен",CONFIRMED:"Подтверждён",IN_PRODUCTION:"Готовится",READY:"Готов к выдаче",DELIVERING:"В пути",DONE:"Выполнен",CANCELLED:"Отменён"};
   const cash = new Intl.NumberFormat("ru-RU", {style:"currency",currency:"RUB"});
@@ -76,17 +78,31 @@
     } catch { return null; }
   }
   function privacyLink() { return documentLink("Политика обработки персональных данных",config?.privacy,"privacy"); }
-  function consentLink() { return documentLink("согласия на обработку персональных данных",config?.consentUrl,"consent"); }
+  function consentLink() { return documentLink("согласие на обработку персональных данных",config?.consentUrl,"consent"); }
   function unavailable() {
+    viewMode(false);
     const p = box("Вход пока недоступен");
     p.append(el("p","Когда подключим кабинет, здесь можно будет войти по почте и оформить заказ."));
     const retry = () => run(boot);
     p.append(actionRow(button("Проверить снова",retry,true),a("К витрине","catalog.html")));
     app.replaceChildren(p);
   }
+  function viewMode(loggedIn) {
+    root.dataset.mode = loggedIn ? "account" : "login";
+    if (heading) heading.hidden = !loggedIn;
+  }
   function welcome() {
     if (!config?.methods?.email || !privacyLink() || (location.hostname === "xlebno.ru" && !consentLink())) return unavailable();
-    const f = form(), p = box(activeChallenge ? "Подтвердите почту" : "Войти по почте");
+    viewMode(false);
+    const f = form(), p = el("section",null,{className:"login buyer-login"});
+    p.append(el("h1",activeChallenge ? "Подтвердите почту" : "Вход"),
+      el("p",activeChallenge ? "Код для входа в личный кабинет" : "В личный кабинет",{className:"lead"}));
+    if (!activeChallenge) {
+      const methods=el("div",null,{className:"auth-tabs","aria-label":"Способ входа"});
+      methods.append(el("button","По телефону",{type:"button",disabled:true,title:"SMS пока не подключены"}),
+        el("button","По почте",{type:"button",className:"on","aria-current":"true"}));
+      p.append(methods);
+    }
     if (activeChallenge) {
       p.append(el("p","Мы отправили шестизначный код на "+signInEmail+". Он действует 10 минут и подходит только для входа."));
       const input = field(f,"Код из письма",el("input",null,{name:"code",inputmode:"numeric",autocomplete:"one-time-code",pattern:"[0-9]{6}",maxlength:"6",required:true}));
@@ -96,16 +112,18 @@
         const result=await call("verify",{id:activeChallenge,code:input.value.trim()});
         if (!result.account) throw Error("Вход не подтверждён.");
         config.account = result.account; activeChallenge = null; signInEmail = "";
-        clearPrivateState(); section="profile"; notice("Вы вошли в кабинет."); render();
+        clearPrivateState(); section=requestedSection(); notice("Вы вошли в кабинет.");
+        if(section==="checkout") await refreshCatalog();
+        render();
       });});
     } else {
-      p.append(el("p","Пароль не нужен. При первом входе создадим личный кабинет."));
+
       const input = field(f,"Электронная почта",el("input",null,{type:"email",name:"email",autocomplete:"email",maxlength:"254",required:true}));
       input.value = signInEmail;
       const consent=el("input",null,{type:"checkbox",required:true});
       const label = el("label",null,{className:"buyer-check"});
       const consentDocument=consentLink();
-      const terms = el("span",consentDocument ? "Даю согласие на условиях " : "Согласен с обработкой тестовых данных. ");
+      const terms = el("span",consentDocument ? "Принимаю " : "Согласен с обработкой тестовых данных. ");
       if (consentDocument) terms.append(consentDocument, document.createTextNode("."));
       else terms.append(privacyLink());
       label.append(consent,terms);f.append(label);
@@ -126,6 +144,7 @@
       });});
     }
     p.append(f);
+    if(!activeChallenge) p.append(el("p","Первый вход? Кабинет создастся автоматически.",{className:"hint buyer-signup-hint"}));
     app.replaceChildren(p);
   }
   function profileView() {
@@ -282,6 +301,7 @@
   }
   function render() {
     if(!config?.account){welcome();return;}
+    viewMode(true);
     const tabs=el("nav",null,{className:"buyer-tabs","aria-label":"Разделы кабинета"});
     for (const [code,label] of [["profile","Профиль"],["checkout","Новый заказ"],["orders","Мои заказы"]])
       tabs.append(button(label,()=>select(code),true,{"aria-pressed":String(section===code)}));
@@ -289,8 +309,9 @@
   }
   async function boot() {
     notice("Проверяем доступность…");
-    try { config=await call("session"); if(!config?.account)clearPrivateState(); notice();render(); }
+    try { config=await call("session"); if(!config?.account)clearPrivateState(); else { section=requestedSection(); if(section==="checkout")await refreshCatalog(); } notice();render(); }
     catch(e) { config=null; clearPrivateState();unavailable();notice(e.message,true); }
   }
+  window.addEventListener("hashchange",()=>{ if(config?.account) select(requestedSection()); });
   run(boot);
 })();
