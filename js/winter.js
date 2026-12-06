@@ -106,15 +106,131 @@
     '<path d="M16 11.8 L14.5 15 M22 10.6 L20.7 13.8 M28 9.4 L26.8 12.6 M34 8.6 L33 11.6 M40 8.2 L39 11.2 M46 8.4 L45.1 11.4 M52 9 L51.2 12 M58 10 L57.3 13"/>' +
     "</g></svg>";
 
-  function paintLogos() {
-    document.querySelectorAll(".logo").forEach(function (el) {
-      const had = el.querySelector(".logo-sprig");
-      if (atLeast("quiet")) {
-        if (!had) el.insertAdjacentHTML("afterbegin", SPRIG);
-      } else if (had) {
-        had.remove();
+  let iceSeq = 0;
+  let fontsHooked = false;
+
+  function ensureLogoWord(el) {
+    if (el.querySelector(".logo-word")) return;
+    let text = "";
+    [...el.childNodes].forEach(function (n) {
+      if (n.nodeType === 3) {
+        text += n.textContent;
+        el.removeChild(n);
       }
     });
+    const word = document.createElement("span");
+    word.className = "logo-word";
+    word.textContent = text.replace(/\s+/g, "") || "ХЛЕБНО";
+    el.appendChild(word);
+  }
+
+  function buildIceLogo() {
+    const NS = "http://www.w3.org/2000/svg";
+    const uid = "ice" + (++iceSeq);
+    const fs = 80;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "logo-ice");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("overflow", "visible");
+
+    const measure = document.createElementNS(NS, "text");
+    measure.setAttribute("x", "0");
+    measure.setAttribute("y", "0");
+    measure.setAttribute("font-family", "Onest, sans-serif");
+    measure.setAttribute("font-weight", "800");
+    measure.setAttribute("font-size", String(fs));
+    measure.setAttribute("letter-spacing", "-3.2");
+    measure.textContent = "ХЛЕБНО";
+    svg.appendChild(measure);
+    document.body.appendChild(svg);
+    let b;
+    try { b = measure.getBBox(); } catch (e) { b = { x: 0, y: -64, width: 340, height: 80 }; }
+    if (!b.width || !b.height) b = { x: 0, y: -64, width: 340, height: 80 };
+    svg.removeChild(measure);
+    document.body.removeChild(svg);
+
+    const padX = Math.max(12, b.width * 0.06);
+    const padY = Math.max(14, b.height * 0.24);
+    const vx = b.x - padX;
+    const vy = b.y - padY;
+    const vw = b.width + padX * 2;
+    const vh = b.height + padY * 2;
+    svg.setAttribute("viewBox", vx.toFixed(1) + " " + vy.toFixed(1) + " " + vw.toFixed(1) + " " + vh.toFixed(1));
+    svg.style.height = (vh / b.height).toFixed(3) + "em";
+    svg.style.width = "auto";
+
+    const tx =
+      'x="0" y="0" font-family="Onest, sans-serif" font-weight="800" font-size="' + fs +
+      '" letter-spacing="-3.2"';
+    svg.innerHTML =
+      "<defs>" +
+      '<linearGradient id="' + uid + 'g" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#EAF6FF"/>' +
+      '<stop offset="40%" stop-color="#A9D4F2"/>' +
+      '<stop offset="100%" stop-color="#5E9FD0"/>' +
+      "</linearGradient>" +
+      '<clipPath id="' + uid + 'c"><text ' + tx + ">ХЛЕБНО</text></clipPath>" +
+      '<filter id="' + uid + 'tex" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" color-interpolation-filters="sRGB">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.55 0.7" numOctaves="2" seed="5" result="coarse"/>' +
+      '<feTurbulence type="fractalNoise" baseFrequency="1.6 1.9" numOctaves="3" seed="8" result="fine"/>' +
+      '<feBlend in="coarse" in2="fine" mode="multiply" result="n"/>' +
+      '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.88  0 0 0 0 0.95  0 0 0 0 1  0.4 0.4 0.4 0 0.12" result="frost"/>' +
+      "</filter>" +
+      '<filter id="' + uid + 'rim" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" color-interpolation-filters="sRGB">' +
+      '<feMorphology in="SourceAlpha" operator="dilate" radius="2.8" result="wide"/>' +
+      '<feComposite in="wide" in2="SourceAlpha" operator="out" result="ring"/>' +
+      '<feTurbulence type="fractalNoise" baseFrequency="2.4 2.8" numOctaves="2" seed="11" result="n"/>' +
+      '<feComponentTransfer in="n" result="bits"><feFuncA type="discrete" tableValues="0 0 0 0 0 1 1 1"/><feFuncR type="discrete" tableValues="0 0 0 0 0 1 1 1"/><feFuncG type="discrete" tableValues="0 0 0 0 0 1 1 1"/><feFuncB type="discrete" tableValues="0 0 0 0 0 1 1 1"/></feComponentTransfer>' +
+      '<feComposite in="bits" in2="ring" operator="in" result="needles"/>' +
+      '<feFlood flood-color="#FFFFFF" flood-opacity="0.95" result="white"/>' +
+      '<feComposite in="white" in2="needles" operator="in" result="frost"/>' +
+      '<feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="edge"/>' +
+      '<feTurbulence type="fractalNoise" baseFrequency="1.6 1.9" numOctaves="2" seed="3" result="n2"/>' +
+      '<feDisplacementMap in="edge" in2="n2" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="jagged"/>' +
+      '<feFlood flood-color="#F7FBFF" flood-opacity="0.9" result="w2"/>' +
+      '<feComposite in="w2" in2="jagged" operator="in" result="rim"/>' +
+      '<feComposite in="rim" in2="SourceAlpha" operator="out" result="rimOnly"/>' +
+      '<feMerge><feMergeNode in="rimOnly"/><feMergeNode in="frost"/></feMerge>' +
+      "</filter>" +
+      '<filter id="' + uid + 'glow" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" color-interpolation-filters="sRGB">' +
+      '<feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="b"/>' +
+      '<feFlood flood-color="#7FB7E0" flood-opacity="0.45" result="c"/>' +
+      '<feComposite in="c" in2="b" operator="in"/>' +
+      "</filter>" +
+      "</defs>" +
+      '<text ' + tx + ' fill="#8EC4E8" filter="url(#' + uid + 'glow)">ХЛЕБНО</text>' +
+      '<text ' + tx + ' fill="#2F6DB0" filter="url(#' + uid + 'rim)">ХЛЕБНО</text>' +
+      '<text ' + tx + ' fill="none" stroke="#2F6DB0" stroke-width="2.6" stroke-linejoin="round">ХЛЕБНО</text>' +
+      '<text ' + tx + ' fill="url(#' + uid + 'g)">ХЛЕБНО</text>' +
+      '<rect x="' + vx.toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + vw.toFixed(1) + '" height="' + vh.toFixed(1) + '" clip-path="url(#' + uid + 'c)" filter="url(#' + uid + 'tex)" opacity="0.85"/>';
+    return svg;
+  }
+
+  function paintLogos() {
+    document.querySelectorAll(".logo").forEach(function (el) {
+      ensureLogoWord(el);
+      const inNav = !!(el.closest(".hdr") || el.closest(".drawer"));
+      const hadSprig = el.querySelector(".logo-sprig");
+      if (atLeast("quiet")) {
+        if (!hadSprig) el.insertAdjacentHTML("afterbegin", SPRIG);
+      } else if (hadSprig) {
+        hadSprig.remove();
+      }
+      const iceOn = inNav && atLeast("showcase");
+      const hadIce = el.querySelector(".logo-ice");
+      if (iceOn) {
+        if (hadIce) hadIce.remove();
+        el.appendChild(buildIceLogo());
+      } else if (hadIce) {
+        hadIce.remove();
+      }
+      el.classList.toggle("is-ice", iceOn);
+    });
+    if (!fontsHooked && document.fonts) {
+      fontsHooked = true;
+      document.fonts.ready.then(function () { paintLogos(); });
+    }
   }
 
   function switchHTML() {

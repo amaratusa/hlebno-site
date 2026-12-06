@@ -854,6 +854,14 @@ html[data-winter]:not([data-winter="off"]) .auth-tabs{background:#E8E8E4}
   width:56px;height:14px;color:var(--ink);opacity:.5;pointer-events:none;overflow:visible;display:block;
 }
 .ft .logo .logo-sprig{width:44px;height:12px}
+.logo.is-ice{display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+.logo.is-ice .logo-sprig{bottom:calc(100% - 0.22em)}
+.logo.is-ice .logo-word{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);border:0;white-space:nowrap
+}
+.logo-ice{display:block;overflow:visible;flex:0 0 auto;filter:drop-shadow(0 1px 0 rgba(47,109,176,.35)) drop-shadow(0 0 5px rgba(127,183,224,.45))}
+/* Если SVG-фильтры в движке не рисуются, остаётся градиент с обводкой у текстового слоя в SVG. */
 
 .winter-snow{
   position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden;
