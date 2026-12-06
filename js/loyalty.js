@@ -257,9 +257,9 @@
       tiers +=
         '<li class="loy-tier is-' + lv.id + (on ? " is-on" : "") + '">' +
         '<span class="loy-tier-art" aria-hidden="true"></span>' +
-        "<b>" + escapeHtml(lv.name) + "</b>" +
-        "<span>" + lv.pct + "% · " + rule + "</span>" +
-        (on ? '<em>Текущий</em>' : "") +
+        '<span class="loy-tier-text"><b>' + escapeHtml(lv.name) + "</b>" +
+        '<span class="loy-tier-meta">' + lv.pct + "% · " + rule + "</span></span>" +
+        (on ? '<em class="loy-tier-now">Текущий</em>' : "") +
         "</li>";
     });
     return (

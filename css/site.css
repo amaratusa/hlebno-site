@@ -613,19 +613,20 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .loy-bar>i{display:block;height:100%;min-height:0;width:0;background:var(--ink);border-radius:inherit;font-size:0}
 .loy-hint{font-size:13px;color:var(--mute);line-height:1.35}
 .loy-tiers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.loy-tier{display:grid;grid-template-columns:48px 1fr auto;grid-template-rows:auto auto;
-  gap:0 12px;align-items:center;padding:10px 12px;border-radius:12px;
+.loy-tier{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;
+  gap:0 12px;padding:10px 12px;border-radius:12px;
   background:#EFECE6;color:var(--mute);opacity:.62}
-.loy-tier-art{grid-column:1;grid-row:1 / span 2;width:48px;aspect-ratio:1.586 / 1;border-radius:5px;
+.loy-tier-art{grid-column:1;width:56px;height:35px;display:block;flex:none;border-radius:5px;
   background-color:#ddd;background-size:cover;background-position:center;background-repeat:no-repeat;
   box-shadow:inset 0 0 0 1px rgba(20,16,12,.12)}
 .loy-tier.is-myakish .loy-tier-art{background-image:url("../img/loy-myakish.webp")}
 .loy-tier.is-korochka .loy-tier-art{background-image:url("../img/loy-korochka.webp")}
 .loy-tier.is-zakvaska .loy-tier-art{background-image:url("../img/loy-zakvaska.webp");
   box-shadow:inset 0 0 0 1px rgba(212,175,110,.5)}
-.loy-tier b{font-weight:500;font-size:15px;color:var(--ink);grid-column:2;grid-row:1}
-.loy-tier span{font-size:13px;grid-column:2;grid-row:2}
-.loy-tier em{grid-column:3;grid-row:1 / span 2;font-style:normal;font-size:12px;align-self:center}
+.loy-tier-text{grid-column:2;min-width:0;display:flex;flex-direction:column;gap:1px}
+.loy-tier-text b{font-weight:500;font-size:15px;color:var(--ink);line-height:1.25}
+.loy-tier-meta{font-size:13px;line-height:1.3}
+.loy-tier-now{grid-column:3;font-style:normal;font-size:12px;white-space:nowrap;align-self:center}
 .loy-tier.is-on{opacity:1;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .acc-main{min-width:0}
 
