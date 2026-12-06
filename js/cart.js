@@ -363,10 +363,161 @@
     }
   }
 
+  /* Демо-заказы, статусы и оценки — только для прототипа, per-аккаунт в localStorage */
+  var STAGES = ["Принят", "Печём", "В пути", "Доставлен"];
+  var RATINGS_KEY = "hlebno-ratings-v1";
+  var PICKUP_ADDR = "Точка самовывоза, набережная реки Карповки, 5";
+
+  function orderStage(order) {
+    if (order && order.stage != null && order.stage >= 0 && order.stage <= 3) {
+      return Number(order.stage);
+    }
+    var hrs = (Date.now() - ((order && order.at) || 0)) / 3600000;
+    if (hrs < 1) return 0;
+    if (hrs < 3) return 1;
+    if (hrs < 6) return 2;
+    return 3;
+  }
+  function orderDoneAt(order) {
+    if (order && order.doneAt) return order.doneAt;
+    return ((order && order.at) || Date.now()) + 6 * 3600000;
+  }
+  function orderEta(order) {
+    var eta = order && order.eta ? order.eta : orderDoneAt(order);
+    return new Date(eta).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  }
+  function orderById(id) {
+    var want = String(id == null ? "" : id);
+    var list = orders();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].id) === want || String(list[i].code || "") === want) return list[i];
+    }
+    return null;
+  }
+  function ratingsBag() {
+    var raw = load(RATINGS_KEY, null);
+    return raw && typeof raw === "object" ? raw : {};
+  }
+  function rating(orderId) {
+    var bag = ratingsBag()[sessionId()] || {};
+    var v = Number(bag[String(orderId)]);
+    return v >= 1 && v <= 5 ? v : 0;
+  }
+  function setRating(orderId, stars) {
+    var all = ratingsBag();
+    var id = sessionId();
+    var bag = all[id] && typeof all[id] === "object" ? all[id] : {};
+    var n = Number(stars);
+    if (n >= 1 && n <= 5) bag[String(orderId)] = n;
+    else delete bag[String(orderId)];
+    all[id] = bag;
+    save(RATINGS_KEY, all);
+  }
+  function catalogItem(id, qty) {
+    var p = w.HLEBNO && w.HLEBNO.P && w.HLEBNO.P[id];
+    return {
+      id: id,
+      qty: qty,
+      price: p ? p.p : 0,
+      title: p ? p.t : id,
+    };
+  }
+  function sumItems(items) {
+    return items.reduce(function (s, it) {
+      return s + (it.price || 0) * (it.qty || 0);
+    }, 0);
+  }
+  function ensureDemoOrders() {
+    var user = auth();
+    if (!user) return [];
+    var bags = orderBags();
+    var id = sessionId();
+    var list = Array.isArray(bags[id]) ? bags[id] : [];
+    if (list.length) return list;
+    var addr = (user.address && String(user.address).trim()) || "ул. Примерная, 10, Приморский район";
+    var yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    yest.setHours(9, 20, 0, 0);
+    var yestDone = new Date(yest.getTime());
+    yestDone.setHours(15, 20, 0, 0);
+    var old = new Date();
+    old.setDate(old.getDate() - 10);
+    old.setHours(11, 5, 0, 0);
+    var oldDone = new Date(old.getTime());
+    oldDone.setHours(11, 40, 0, 0);
+    var itemsActive = [catalogItem("croissant", 2), catalogItem("focaccia", 1), catalogItem("drink", 1)];
+    var itemsDeliv = [
+      catalogItem("croissant", 1),
+      catalogItem("laugenbrezel", 2),
+      catalogItem("breakfast", 1),
+      catalogItem("salad", 1),
+      catalogItem("sourdough", 1),
+    ];
+    var itemsPick = [catalogItem("roggenmischbrot", 1), catalogItem("bauernbrot", 1)];
+    var seeded = [
+      {
+        id: 1042,
+        code: "A668",
+        at: Date.now() - 4 * 3600000,
+        userId: id,
+        items: itemsActive,
+        method: "delivery",
+        address: addr,
+        fee: 0,
+        sub: sumItems(itemsActive),
+        total: sumItems(itemsActive) + 0.9,
+        name: user.name || "",
+        phone: user.phone || "",
+        email: user.email || "",
+        demo: true,
+        demoSeed: true,
+      },
+      {
+        id: 1041,
+        code: "A667",
+        at: yest.getTime(),
+        doneAt: yestDone.getTime(),
+        userId: id,
+        items: itemsDeliv,
+        method: "delivery",
+        address: addr,
+        fee: 0,
+        sub: sumItems(itemsDeliv),
+        total: 1011.9,
+        name: user.name || "",
+        phone: user.phone || "",
+        email: user.email || "",
+        demo: true,
+        demoSeed: true,
+      },
+      {
+        id: 1040,
+        code: "A512",
+        at: old.getTime(),
+        doneAt: oldDone.getTime(),
+        userId: id,
+        items: itemsPick,
+        method: "pickup",
+        address: PICKUP_ADDR,
+        fee: 0,
+        sub: sumItems(itemsPick),
+        total: sumItems(itemsPick),
+        name: user.name || "",
+        phone: user.phone || "",
+        email: user.email || "",
+        demo: true,
+        demoSeed: true,
+      },
+    ];
+    bags[id] = seeded;
+    save(ORDERS_BAGS_KEY, bags);
+    return seeded;
+  }
+
   w.addEventListener("storage", function (e) {
     if (!e.key) return;
     if (e.key === CARTS_KEY || e.key === CART_KEY || e.key === AUTH_KEY ||
-        e.key === ORDERS_BAGS_KEY || e.key === ORDERS_KEY) {
+        e.key === ORDERS_BAGS_KEY || e.key === ORDERS_KEY || e.key === RATINGS_KEY) {
       w.dispatchEvent(new CustomEvent("hlebno:cart"));
       w.dispatchEvent(new CustomEvent("hlebno:auth"));
     }
@@ -401,5 +552,14 @@
     orders: orders,
     placeOrder: placeOrder,
     lastOrder: lastOrder,
+    STAGES: STAGES,
+    orderStage: orderStage,
+    orderEta: orderEta,
+    orderDoneAt: orderDoneAt,
+    orderById: orderById,
+    rating: rating,
+    setRating: setRating,
+    ensureDemoOrders: ensureDemoOrders,
+    PICKUP_ADDR: PICKUP_ADDR,
   };
 })(window);

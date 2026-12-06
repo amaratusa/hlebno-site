@@ -817,7 +817,7 @@
 
   /* —— profile gate —— */
   if (document.body.dataset.needAuth === "1" && !C.auth()) {
-    location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "profile.html"));
+    location.replace("login.html?next=" + encodeURIComponent((location.pathname.split("/").pop() || "profile.html") + (location.search || "")));
     return;
   }
   function paintLoyaltyPanel() {
@@ -829,7 +829,7 @@
   paintLoyaltyPanel();
   window.addEventListener("hlebno:auth", function () {
     if (document.body.dataset.needAuth === "1" && !C.auth()) {
-      location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "profile.html"));
+      location.replace("login.html?next=" + encodeURIComponent((location.pathname.split("/").pop() || "profile.html") + (location.search || "")));
       return;
     }
     paintLoyaltyPanel();

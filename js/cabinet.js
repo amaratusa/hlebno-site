@@ -1,0 +1,397 @@
+/* Личный кабинет и экран заказа. Данные демо, per-аккаунт в localStorage. */
+(function () {
+  const C = window.HlebnoCart;
+  const H = window.HLEBNO;
+  const L = window.HlebnoLoyalty;
+  if (!C) return;
+
+  function greeting() {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12) return "Доброе утро";
+    if (h >= 12 && h < 17) return "Добрый день";
+    if (h >= 17 && h < 23) return "Добрый вечер";
+    return "Доброй ночи";
+  }
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function moneySuper(n, opts) {
+    const always = opts && opts.kop;
+    const v = Math.round(Number(n) * 100) / 100;
+    const rub = Math.floor(v + 1e-9);
+    const kop = Math.round((v - rub) * 100);
+    const s = String(rub).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+    const k = kop < 10 ? "0" + kop : String(kop);
+    if (!always && kop === 0) return s + "\u00a0₽";
+    return s + "<sup>" + k + "</sup>\u00a0₽";
+  }
+  function formatDay(ts) {
+    return new Date(ts).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  }
+  function formatTime(ts) {
+    return new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  }
+  function initials(name) {
+    const parts = String(name || "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+    return (parts[0].slice(0, 1) + parts[1].slice(0, 1)).toUpperCase();
+  }
+  function chevron() {
+    return '<svg class="cab-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  }
+  function backSvg() {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  }
+  function icoCheck() {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5 11 15.5 16.5 9.5"/></svg>';
+  }
+  function icoClock() {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg>';
+  }
+  function stageIcons() {
+    return [
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2 3 3 5 3 7a3 3 0 1 1-6 0c0-2 1-4 3-7Z"/><path d="M8 17c.6 2 2 3 4 3s3.4-1 4-3"/></svg>',
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M5 18H3v-5l3-5h9l4 5v5h-2"/><path d="M3 13h16"/></svg>',
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13 10 18 19 7"/></svg>',
+    ];
+  }
+  function imgSrc(id) {
+    return H && H.img ? H.img(id) : "img/" + id + ".webp";
+  }
+  function itemTitle(it) {
+    if (it && it.title) return it.title;
+    const p = H && H.P && it ? H.P[it.id] : null;
+    return p ? p.t : (it && it.id) || "";
+  }
+  function truncate(s, n) {
+    const t = String(s || "");
+    if (t.length <= n) return t;
+    return t.slice(0, n - 1).trim() + "…";
+  }
+  function mapsUrl(address) {
+    const q = (address || "") + ", Санкт-Петербург";
+    return "https://yandex.ru/maps/?text=" + encodeURIComponent(q);
+  }
+  function yearSavings(user) {
+    if (user && /анна/i.test(user.name || "")) return 1240;
+    const view = L && L.state ? L.state(user) : null;
+    if (!view) return 0;
+    const fromSpend = Math.round((view.spend || 0) * ((view.level && view.level.pct) || 0) / 100);
+    return fromSpend || Math.round((view.bonus || 0) * 2);
+  }
+  function repeatOrder(order) {
+    if (!order || !order.items) return;
+    order.items.forEach(function (it) {
+      if (it.id && it.qty) C.add(it.id, it.qty);
+    });
+    if (window.HlebnoSheet) window.HlebnoSheet.open();
+    else location.href = "cart.html";
+  }
+  function starsHTML(orderId, value, opts) {
+    opts = opts || {};
+    const label = opts.label || "Оценка заказа";
+    let html = '<div class="cab-stars" data-stars="' + escapeHtml(String(orderId)) + '" role="radiogroup" aria-label="' + escapeHtml(label) + '">';
+    for (let i = 1; i <= 5; i++) {
+      const on = i <= value ? " is-on" : "";
+      html +=
+        '<button type="button" class="cab-star' + on + '" data-star="' + i + '" role="radio" aria-checked="' +
+        (i === value ? "true" : "false") + '" aria-label="' + i + ' из 5">' +
+        '<svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4 14.7 9l6.3.7-4.7 4.2 1.4 6.2L12 17.2 6.3 20.1 7.7 13.9 3 9.7 9.3 9Z"/></svg>' +
+        "</button>";
+    }
+    return html + "</div>";
+  }
+  function bindStars(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-stars]").forEach(function (row) {
+      row.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-star]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const id = row.getAttribute("data-stars");
+        const n = Number(btn.getAttribute("data-star"));
+        C.setRating(id, n);
+        const buttons = row.querySelectorAll("[data-star]");
+        buttons.forEach(function (b, i) {
+          const v = i + 1;
+          b.classList.toggle("is-on", v <= n);
+          b.setAttribute("aria-checked", v === n ? "true" : "false");
+        });
+      });
+    });
+  }
+  function thumbsHTML(items) {
+    const list = items || [];
+    const show = list.slice(0, 2);
+    const rest = list.length - show.length;
+    let html = '<span class="cab-thumbs">';
+    show.forEach(function (it) {
+      html +=
+        '<img src="' + escapeHtml(imgSrc(it.id)) + '" alt="' + escapeHtml(itemTitle(it)) + '" width="44" height="44">';
+    });
+    if (rest > 0) html += '<span class="cab-more">+' + rest + "</span>";
+    return html + "</span>";
+  }
+  function photosHTML(items) {
+    const list = items || [];
+    let html = '<div class="cab-photos" tabindex="0">';
+    list.forEach(function (it) {
+      html +=
+        '<figure><img src="' + escapeHtml(imgSrc(it.id)) + '" alt="' + escapeHtml(itemTitle(it)) + '"><figcaption>' +
+        escapeHtml(itemTitle(it) + (it.qty > 1 ? " ×" + it.qty : "")) +
+        "</figcaption></figure>";
+    });
+    return html + "</div>";
+  }
+  function stepperHTML(stage) {
+    const icons = stageIcons();
+    const names = C.STAGES || ["Принят", "Печём", "В пути", "Доставлен"];
+    let html = '<ol class="cab-step" aria-label="Этапы заказа">';
+    names.forEach(function (name, i) {
+      let cls = "cab-step-i";
+      if (i < stage) cls += " is-done";
+      else if (i === stage) cls += " is-on";
+      const icon = i === 3 && stage >= 3 ? icoCheck().replace("width=\"22\"", "width=\"18\"").replace("height=\"22\"", "height=\"18\"") : icons[i];
+      html +=
+        '<li class="' + cls + '"><span class="cab-step-dot" aria-hidden="true">' + icon +
+        '</span><span class="visually-hidden">' + escapeHtml(name) + (i === stage ? ", текущий" : "") + "</span></li>";
+    });
+    return html + "</ol>";
+  }
+  function statusLine(order) {
+    const stage = C.orderStage(order);
+    if (stage >= 3) {
+      if (order.method === "pickup") return "Самовывоз " + formatTime(C.orderDoneAt(order));
+      return "Доставили " + formatTime(C.orderDoneAt(order));
+    }
+    if (order.method === "pickup") return "Самовывоз · " + (C.STAGES[stage] || "");
+    return C.STAGES[stage] || "";
+  }
+  function orderCardHTML(order) {
+    const stage = C.orderStage(order);
+    const ico = stage >= 3 ? icoCheck() : icoClock();
+    const rate = C.rating(order.id);
+    const href = "order.html?id=" + encodeURIComponent(order.id);
+    const addr = truncate(order.address || (order.method === "pickup" ? C.PICKUP_ADDR : "Адрес не указан"), 36);
+    return (
+      '<article class="cab-order" data-order-card="' + escapeHtml(String(order.id)) + '">' +
+      '<a class="cab-order-main" href="' + href + '">' +
+      '<span class="cab-order-ico" aria-hidden="true">' + ico + "</span>" +
+      '<span class="cab-order-info">' +
+      '<span class="cab-order-top"><b>' + escapeHtml(formatDay(order.at)) + ", " + moneySuper(order.total, { kop: true }) + "</b></span>" +
+      '<span class="cab-order-meta">' + escapeHtml(statusLine(order)) + "</span>" +
+      '<span class="cab-order-addr">' + escapeHtml(addr) + "</span>" +
+      "</span>" +
+      thumbsHTML(order.items) +
+      "</a>" +
+      '<div class="cab-order-foot">' +
+      starsHTML(order.id, rate, { label: "Оценка заказа " + (order.code || order.id) }) +
+      '<button type="button" class="cab-btn-ghost" data-repeat="' + escapeHtml(String(order.id)) + '">Повторить</button>' +
+      "</div></article>"
+    );
+  }
+  function receiptHTML(order) {
+    const items = order.items || [];
+    let rows = items
+      .map(function (it) {
+        return (
+          '<div class="cab-receipt-row"><span>' +
+          escapeHtml(itemTitle(it)) +
+          (it.qty > 1 ? " ×" + it.qty : "") +
+          "</span><span>" +
+          escapeHtml((H && H.money ? H.money(it.price * it.qty) : it.price * it.qty + " ₽")) +
+          "</span></div>"
+        );
+      })
+      .join("");
+    if (order.method === "delivery") {
+      rows +=
+        '<div class="cab-receipt-row"><span>Доставка</span><span>' +
+        (order.fee ? escapeHtml(H.money(order.fee)) : "бесплатно") +
+        "</span></div>";
+    }
+    rows +=
+      '<div class="cab-receipt-row is-total"><span>Итого</span><span>' + moneySuper(order.total, { kop: true }) + "</span></div>";
+    return (
+      '<div class="cab-sheet-root" data-receipt hidden>' +
+      '<div class="cab-sheet-back" data-receipt-close></div>' +
+      '<div class="cab-sheet" role="dialog" aria-labelledby="cab-receipt-title">' +
+      '<div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>' +
+      '<div class="sheet-bar"><h2 id="cab-receipt-title">Чек</h2>' +
+      '<button type="button" class="sheet-close" data-receipt-close aria-label="Закрыть">×</button></div>' +
+      '<div class="cab-receipt">' +
+      '<p class="cab-receipt-code">Заказ ' + escapeHtml(order.code || String(order.id)) + "</p>" +
+      rows +
+      '<p class="demo">Демо-чек. Оплата не проходит, документ нефискальный.</p>' +
+      "</div></div></div>"
+    );
+  }
+
+  function paintProfile(root) {
+    const user = C.auth();
+    if (!user) return;
+    C.ensureDemoOrders();
+    const view = L && L.state ? L.state(user) : null;
+    const pct = view && view.level ? view.level.pct : 0;
+    const bonus = view ? view.bonus : 0;
+    const saved = yearSavings(user);
+    const phone = user.phone ? C.formatPhone(user.phone) : "Телефон не указан";
+    const list = C.orders();
+    let clubCard = "";
+    if (L && view) {
+      clubCard = L.cardHTML(view) + L.progressTrackHTML(view);
+    }
+    const ordersBlock = list.length
+      ? list.map(orderCardHTML).join("")
+      : '<p class="cab-empty">Заказов пока нет. Когда оформите — они появятся здесь.</p>';
+    root.innerHTML =
+      '<div class="cab">' +
+      '<p class="cab-hello">' + escapeHtml(greeting() + ", " + (user.name || "друг")) + "</p>" +
+      '<a class="cab-card cab-person" href="settings.html">' +
+      '<span class="cab-ava" aria-hidden="true">' + escapeHtml(initials(user.name)) + "</span>" +
+      '<span class="cab-person-txt"><b>' + escapeHtml(user.name || "Профиль") + "</b><span>" + escapeHtml(phone) + "</span></span>" +
+      chevron() +
+      "</a>" +
+      '<section class="cab-sec" id="hlebno-club">' +
+      '<a class="cab-sec-head" href="#hlebno-club"><h2>Хлебно клуб</h2>' + chevron() + "</a>" +
+      '<div class="cab-tiles">' +
+      '<div class="cab-tile"><b>' + pct + "% бонусами</b><span class=\"cab-pill\">" +
+      escapeHtml(H && H.money ? H.money(bonus) : String(bonus) + " ₽") +
+      "</span></div>" +
+      '<div class="cab-tile"><b>' + moneySuper(saved) + "</b><span>сэкономили за год · демо</span></div>" +
+      "</div>" +
+      '<div class="cab-club-card">' + clubCard + "</div>" +
+      '<p class="demo">Демо. QR на кассе не списывает бонусы.</p>' +
+      "</section>" +
+      '<section class="cab-sec" id="orders">' +
+      "<h2>Заказы</h2>" +
+      '<p class="demo">История хранится в этом браузере. Демо</p>' +
+      '<div class="cab-orders">' + ordersBlock + "</div>" +
+      "</section></div>";
+    bindStars(root);
+    bindRepeats(root);
+  }
+
+  function paintOrder(root) {
+    const user = C.auth();
+    if (!user) return;
+    C.ensureDemoOrders();
+    const params = new URLSearchParams(location.search);
+    const order = C.orderById(params.get("id"));
+    if (!order) {
+      root.innerHTML =
+        '<div class="cab">' +
+        '<a class="cab-back" href="profile.html#orders">' + backSvg() + " К заказам</a>" +
+        "<p>Заказ не найден. Возможно, он относится к другому аккаунту.</p></div>";
+      return;
+    }
+    const stage = C.orderStage(order);
+    const names = C.STAGES;
+    const delivered = stage >= 3;
+    const rate = C.rating(order.id);
+    const when = formatDay(order.at) + ", " + formatTime(order.at);
+    const typ = order.method === "pickup" ? "Самовывоз" : "Доставка";
+    const addr = order.address || (order.method === "pickup" ? C.PICKUP_ADDR : "Адрес не указан");
+    const city = "Санкт-Петербург";
+    const eta = delivered ? "" : '<p class="cab-eta">Ожидаем к ' + escapeHtml(C.orderEta(order)) + "</p>";
+    const rateCard = delivered
+      ? '<section class="cab-card cab-rate"><h2>Как вам заказ?</h2>' +
+        starsHTML(order.id, rate, { label: "Как вам заказ?" }) +
+        "</section>"
+      : "";
+    root.innerHTML =
+      '<div class="cab cab-track">' +
+      '<div class="cab-top">' +
+      '<a class="cab-back-ico" href="profile.html#orders" aria-label="Назад">' + backSvg() + "</a>" +
+      "<h1>Заказ</h1>" +
+      "</div>" +
+      '<p class="cab-status">' + escapeHtml(names[stage]) + "</p>" +
+      stepperHTML(stage) +
+      eta +
+      rateCard +
+      '<section class="cab-card cab-detail">' +
+      '<div class="cab-detail-top">' +
+      '<div><b class="cab-code">' + escapeHtml(order.code || String(order.id)) + "</b>" +
+      '<span class="cab-detail-sum">' + moneySuper(order.total, { kop: true }) + "</span></div>" +
+      "</div>" +
+      '<p class="cab-when">' + escapeHtml(when) + "</p>" +
+      photosHTML(order.items) +
+      '<div class="cab-split"></div>' +
+      '<div class="cab-place">' +
+      "<div><b>" + typ + "</b><p>" + escapeHtml(addr) + "</p><p class=\"cab-city\">" + city + " · демо</p></div>" +
+      '<a class="cab-route" href="' + escapeHtml(mapsUrl(addr)) + '" target="_blank" rel="noopener noreferrer">Маршрут</a>' +
+      "</div></section>" +
+      '<div class="cab-actions">' +
+      '<button type="button" class="cab-btn-ghost" data-open-receipt>Чек</button>' +
+      '<a class="cab-btn-ghost" href="contacts.html">Связаться с нами</a>' +
+      "</div>" +
+      receiptHTML(order) +
+      '<div class="cab-sticky">' +
+      '<button type="button" class="btn cab-sticky-btn" data-repeat="' + escapeHtml(String(order.id)) + '">Повторить заказ</button>' +
+      "</div></div>";
+    bindStars(root);
+    bindRepeats(root);
+    bindReceipt(root);
+  }
+
+  function bindRepeats(root) {
+    root.querySelectorAll("[data-repeat]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const order = C.orderById(btn.getAttribute("data-repeat"));
+        if (order) repeatOrder(order);
+      });
+    });
+  }
+  function bindReceipt(root) {
+    const sheet = root.querySelector("[data-receipt]");
+    if (!sheet) return;
+    function open() {
+      sheet.removeAttribute("hidden");
+      document.body.classList.add("cab-sheet-open");
+    }
+    function close() {
+      sheet.setAttribute("hidden", "");
+      document.body.classList.remove("cab-sheet-open");
+    }
+    root.querySelectorAll("[data-open-receipt]").forEach(function (btn) {
+      btn.addEventListener("click", open);
+    });
+    root.querySelectorAll("[data-receipt-close]").forEach(function (btn) {
+      btn.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") close();
+    });
+  }
+
+  const profileRoot = document.querySelector("[data-cabinet]");
+  const orderRoot = document.querySelector("[data-order-page]");
+  if (profileRoot && C.auth()) {
+    paintProfile(profileRoot);
+    window.addEventListener("hlebno:auth", function () {
+      if (C.auth()) paintProfile(profileRoot);
+    });
+  }
+  if (orderRoot && C.auth()) {
+    paintOrder(orderRoot);
+  }
+
+  window.HlebnoCabinet = {
+    greeting: greeting,
+    moneySuper: moneySuper,
+    repeatOrder: repeatOrder,
+    yearSavings: yearSavings,
+  };
+})();

@@ -186,23 +186,30 @@
     if (helloEl) helloEl.textContent = greeting();
     const loy = user;
     let orderHtml = "";
+    if (cart.ensureDemoOrders) cart.ensureDemoOrders();
     const list = cart.orders() || [];
+    const stageOf = cart.orderStage || demoOrderStage;
+    const etaOf = cart.orderEta || demoEta;
+    const stages = cart.STAGES || ORDER_STAGES;
     const active = list.filter(function (o) {
-      return demoOrderStage(o) < 3;
+      return stageOf(o) < 3;
     })[0];
     const latest = list[0];
     if (active) {
-      const stage = demoOrderStage(active);
+      const stage = stageOf(active);
+      const label = active.code || active.id;
       orderHtml =
-        '<span class="drawer-ord">' +
-        '<span class="drawer-ord-title">Заказ ' + active.id + " · " + ORDER_STAGES[stage] + "</span>" +
+        '<span class="drawer-ord" data-open-order="' + active.id + '">' +
+        '<span class="drawer-ord-title">Заказ ' + label + " · " + stages[stage] + "</span>" +
         stepperHTML(stage) +
-        '<span class="drawer-eta">Ожидаем к ' + demoEta(active) + "</span>" +
+        '<span class="drawer-eta">Ожидаем к ' + etaOf(active) + "</span>" +
         "</span>";
     } else if (latest) {
       const sum = orderSummary(latest);
+      const label = latest.code || latest.id;
       orderHtml =
-        '<span class="drawer-ord">' +
+        '<span class="drawer-ord" data-open-order="' + latest.id + '">' +
+        '<span class="drawer-ord-title">Заказ ' + label + "</span>" +
         '<button type="button" class="drawer-repeat" data-repeat-order>Повторить прошлый заказ</button>' +
         (sum ? '<span class="drawer-ord-sum">' + sum + "</span>" : "") +
         "</span>";
@@ -234,16 +241,26 @@
   if (drawer) {
     drawer.addEventListener("click", function (e) {
       const rpt = e.target.closest("[data-repeat-order]");
-      if (!rpt) return;
+      if (rpt) {
+        e.preventDefault();
+        e.stopPropagation();
+        const last = (cart.orders() || [])[0];
+        if (!last || !last.items) return;
+        last.items.forEach(function (it) {
+          if (it.id && it.qty) cart.add(it.id, it.qty);
+        });
+        closeNav();
+        if (window.HlebnoSheet) window.HlebnoSheet.open();
+        return;
+      }
+      const go = e.target.closest("[data-open-order]");
+      if (!go) return;
       e.preventDefault();
       e.stopPropagation();
-      const last = (cart.orders() || [])[0];
-      if (!last || !last.items) return;
-      last.items.forEach(function (it) {
-        if (it.id && it.qty) cart.add(it.id, it.qty);
-      });
+      const id = go.getAttribute("data-open-order");
+      if (!id) return;
       closeNav();
-      if (window.HlebnoSheet) window.HlebnoSheet.open();
+      location.href = "order.html?id=" + encodeURIComponent(id);
     });
   }
 
