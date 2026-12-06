@@ -51,7 +51,8 @@
     if (e.key === "Escape") closeNav();
   });
 
-  /* Демо-данные плашки кабинета: карта, бонусы и статус заказа только для прототипа */
+  /* Демо-данные плашки кабинета: карта, бонусы, прогресс уровня и статус заказа только для прототипа */
+  var ORDER_STAGES = ["Принят", "Печём", "В пути", "Доставлен"];
   function greeting() {
     const h = new Date().getHours();
     if (h >= 5 && h < 12) return "Доброе утро";
@@ -59,32 +60,115 @@
     if (h >= 17 && h < 23) return "Добрый вечер";
     return "Доброй ночи";
   }
-  function demoLoyalty(user) {
+  function demoHash(user) {
     let n = 0;
     const s = String((user && user.id) || "demo");
     for (let i = 0; i < s.length; i++) n = (n * 33 + s.charCodeAt(i)) >>> 0;
+    return n;
+  }
+  function demoLoyalty(user) {
+    const n = demoHash(user);
+    const levels = [3, 5, 7, 10];
+    const idx = n % 3;
+    const remain = 800 + (n % 20) * 100;
+    const progress = 28 + (n % 50);
     return {
       last4: String(1000 + (n % 9000)),
-      pct: [3, 5, 5, 7][n % 4],
+      pct: levels[idx],
+      next: levels[idx + 1],
       bonus: 80 + (n % 40) * 10,
+      remain: remain,
+      progress: Math.min(92, progress),
     };
   }
-  function demoOrderStatus(order) {
+  function demoOrderStage(order) {
     const hrs = (Date.now() - (order.at || 0)) / 3600000;
-    if (hrs < 1) return "Принят";
-    if (hrs < 3) return "Собираем";
-    if (hrs < 6) return "В пути";
-    return "Доставлен";
+    if (hrs < 1) return 0;
+    if (hrs < 3) return 1;
+    if (hrs < 6) return 2;
+    return 3;
+  }
+  function demoEta(order) {
+    const eta = (order.at || Date.now()) + 6 * 3600000;
+    return new Date(eta).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   }
   function money(n) {
     return window.HLEBNO ? window.HLEBNO.money(n) : n + " ₽";
   }
+  function shortTitle(id) {
+    const p = window.HLEBNO && window.HLEBNO.P[id];
+    if (!p) return id;
+    const t = p.t;
+    if (t.length <= 16) return t;
+    const first = t.split(" ")[0];
+    if (first.length >= 5) return first;
+    return t.split(" ").slice(0, 2).join(" ");
+  }
+  function orderSummary(order) {
+    const items = (order && order.items) || [];
+    const parts = [];
+    const take = items.slice(0, 3);
+    take.forEach(function (it) {
+      if (!it || !it.id) return;
+      const name = shortTitle(it.id);
+      parts.push(it.qty > 1 ? name + " ×" + it.qty : name);
+    });
+    if (items.length > 3) parts.push("ещё " + (items.length - 3));
+    return parts.join(", ");
+  }
+  function loyaltyHTML(loy) {
+    return (
+      '<span class="drawer-loy">' +
+      '<span class="drawer-loy-num">Карта •••• ' + loy.last4 + "</span>" +
+      '<span class="drawer-loy-meta">' + loy.pct + "% · " + money(loy.bonus) + "</span>" +
+      '<span class="drawer-loy-bar" aria-hidden="true"><i style="width:' + loy.progress + '%"></i></span>' +
+      '<span class="drawer-loy-hint">до ' + loy.next + "% осталось " + money(loy.remain) + "</span>" +
+      "</span>"
+    );
+  }
+  function stepperHTML(stage) {
+    let dots = "";
+    let labs = "";
+    ORDER_STAGES.forEach(function (name, i) {
+      if (i) {
+        dots += '<span class="seg' + (i <= stage ? " is-done" : "") + '"></span>';
+      }
+      let cls = "dot";
+      if (i < stage) cls += " is-done";
+      if (i === stage) cls += " is-on";
+      dots += '<span class="' + cls + '"></span>';
+      labs += '<span' + (i === stage ? ' class="is-on"' : "") + ">" + name + "</span>";
+    });
+    return '<span class="drawer-steps" aria-hidden="true">' + dots + "</span>" +
+      '<span class="drawer-step-labs">' + labs + "</span>";
+  }
   function paintDrawerCart() {
     const sum = cart ? cart.subtotal() : 0;
     const count = cart ? cart.count() : 0;
+    const lines = cart && count ? cart.lines() : [];
+    const box = document.querySelector("[data-drawer-cart]");
     document.querySelectorAll("[data-cart-sum]").forEach(function (el) {
       el.textContent = count > 0 ? money(sum) : "";
     });
+    document.querySelectorAll("[data-cart-preview]").forEach(function (el) {
+      if (!count) {
+        el.innerHTML = "";
+        return;
+      }
+      el.innerHTML = lines.slice(0, 2).map(function (l) {
+        const src = window.HLEBNO ? window.HLEBNO.img(l.id) : "img/" + l.id + ".jpg";
+        const alt = (l.product && l.product.t) || "";
+        return '<img src="' + src + '" alt="' + alt + '">';
+      }).join("");
+    });
+    document.querySelectorAll("[data-cart-empty]").forEach(function (el) {
+      el.hidden = count > 0;
+      el.textContent = count > 0 ? "" : "Пусто";
+    });
+    document.querySelectorAll("[data-drawer-checkout]").forEach(function (el) {
+      el.hidden = count < 1;
+    });
+    if (box) box.classList.toggle("is-empty", count < 1);
   }
   function paintAccountCard() {
     const card = document.querySelector("[data-account-card]");
@@ -92,41 +176,54 @@
     const user = cart && cart.auth();
     const nameEl = card.querySelector("[data-acc-name]");
     const helloEl = card.querySelector("[data-acc-hello]");
-    const cardEl = card.querySelector("[data-acc-card]");
-    const orderEl = card.querySelector("[data-acc-order]");
+    const mainEl = card.querySelector("[data-acc-main]");
     const addrEl = card.querySelector("[data-acc-address]");
     if (!user) {
+      card.classList.add("is-guest");
       if (nameEl) nameEl.textContent = "Войти";
       if (helloEl) helloEl.textContent = "";
-      if (cardEl) cardEl.textContent = "Карта лояльности и история заказов";
-      if (orderEl) orderEl.innerHTML = "";
+      if (mainEl) {
+        mainEl.innerHTML =
+          '<ul class="drawer-perks">' +
+          "<li>Карта лояльности с бонусами</li>" +
+          "<li>Статус заказа</li>" +
+          "<li>Повтор в один тап</li>" +
+          "</ul>";
+      }
       if (addrEl) addrEl.textContent = "";
       card.setAttribute("href", "login.html");
       return;
     }
+    card.classList.remove("is-guest");
     card.setAttribute("href", "profile.html");
     if (nameEl) nameEl.textContent = user.name || "Профиль";
     if (helloEl) helloEl.textContent = greeting();
     const loy = demoLoyalty(user);
-    if (cardEl) {
-      cardEl.textContent =
-        "Карта •••• " + loy.last4 + " · " + loy.pct + "% · " + money(loy.bonus);
-    }
+    let orderHtml = "";
     const list = cart.orders() || [];
     const active = list.filter(function (o) {
-      return demoOrderStatus(o) !== "Доставлен";
+      return demoOrderStage(o) < 3;
     })[0];
     const latest = list[0];
-    if (orderEl) {
-      if (active) {
-        orderEl.textContent = "Заказ " + active.id + " · " + demoOrderStatus(active);
-      } else if (latest) {
-        orderEl.innerHTML =
-          '<button type="button" class="drawer-repeat" data-repeat-order>Повторить прошлый заказ</button>';
-      } else {
-        orderEl.textContent = "Заказов пока нет";
-      }
+    if (active) {
+      const stage = demoOrderStage(active);
+      orderHtml =
+        '<span class="drawer-ord">' +
+        '<span class="drawer-ord-title">Заказ ' + active.id + " · " + ORDER_STAGES[stage] + "</span>" +
+        stepperHTML(stage) +
+        '<span class="drawer-eta">Ожидаем к ' + demoEta(active) + "</span>" +
+        "</span>";
+    } else if (latest) {
+      const sum = orderSummary(latest);
+      orderHtml =
+        '<span class="drawer-ord">' +
+        '<button type="button" class="drawer-repeat" data-repeat-order>Повторить прошлый заказ</button>' +
+        (sum ? '<span class="drawer-ord-sum">' + sum + "</span>" : "") +
+        "</span>";
+    } else {
+      orderHtml = '<span class="drawer-ord">Заказов пока нет</span>';
     }
+    if (mainEl) mainEl.innerHTML = loyaltyHTML(loy) + orderHtml;
     if (addrEl) {
       addrEl.textContent = user.address
         ? user.address
@@ -138,7 +235,11 @@
 
   const drawerCart = document.querySelector("[data-drawer-cart]");
   if (drawerCart) {
-    drawerCart.addEventListener("click", function () {
+    drawerCart.addEventListener("click", function (e) {
+      if (e.target.closest("[data-drawer-checkout]")) {
+        closeNav();
+        return;
+      }
       closeNav();
       if (window.HlebnoSheet) window.HlebnoSheet.open();
       else location.href = "cart.html";
