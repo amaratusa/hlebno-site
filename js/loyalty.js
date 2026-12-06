@@ -112,13 +112,41 @@
       holder: (user && user.name) || "",
     };
   }
+  /* Тонкий линейный колосок на карте «Мякиш». Декор, не логотип. */
+  const EAR_SVG =
+    '<svg viewBox="0 0 64 160" fill="none" aria-hidden="true">' +
+    '<g stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" transform="rotate(10 32 90)">' +
+    '<path d="M32 156 V58"/>' +
+    '<path d="M32 24L32 6M32 24L24 8M32 24L40 8"/>' +
+    '<path d="M32 28C38 20 50 18 52 26C50 32 40 36 32 34"/>' +
+    '<path d="M52 22L58 10"/>' +
+    '<path d="M32 32C26 24 14 22 12 30C14 36 24 40 32 38"/>' +
+    '<path d="M12 26L6 14"/>' +
+    '<path d="M32 46C40 36 54 34 55 44C53 52 42 54 32 52"/>' +
+    '<path d="M55 40L62 28"/>' +
+    '<path d="M32 50C24 40 10 38 9 48C11 56 22 58 32 56"/>' +
+    '<path d="M9 44L2 32"/>' +
+    '<path d="M32 64C40 54 54 52 54 62C52 70 42 72 32 70"/>' +
+    '<path d="M54 58L60 48"/>' +
+    '<path d="M32 68C24 58 10 56 10 66C12 74 22 76 32 74"/>' +
+    '<path d="M10 62L4 52"/>' +
+    '<path d="M32 82C38 74 48 74 48 82C46 88 38 90 32 88"/>' +
+    '<path d="M48 78L54 70"/>' +
+    '<path d="M32 86C26 78 16 78 16 86C18 92 26 94 32 92"/>' +
+    '<path d="M16 82L10 74"/>' +
+    '</g></svg>';
   function cardHTML(view, opts) {
     opts = opts || {};
     const mini = !!opts.mini;
     const cls = "loy-card is-" + view.level.id + (mini ? " loy-card-mini" : "");
     const label = "Карта «" + view.level.name + "», демо. Открыть QR для кассы";
+    const deco = view.level.id === "myakish"
+      ? '<span class="loy-card-deco" aria-hidden="true">' + EAR_SVG + "</span>"
+      : "";
     return (
       '<button type="button" class="' + cls + '" data-loy-open aria-label="' + escapeHtml(label) + '">' +
+      '<span class="loy-card-sheen" aria-hidden="true"></span>' +
+      deco +
       '<span class="loy-card-logo">ХЛЕБНО</span>' +
       '<span class="loy-card-demo">Демо</span>' +
       '<span class="loy-card-pct">' + view.level.pct + "%</span>" +
@@ -227,7 +255,8 @@
       let rule = "с регистрации";
       if (lv.minSpend > 0) rule = "от " + money(lv.minSpend);
       tiers +=
-        '<li class="loy-tier' + (on ? " is-on" : "") + '">' +
+        '<li class="loy-tier is-' + lv.id + (on ? " is-on" : "") + '">' +
+        '<span class="loy-tier-art" aria-hidden="true"></span>' +
         "<b>" + escapeHtml(lv.name) + "</b>" +
         "<span>" + lv.pct + "% · " + rule + "</span>" +
         (on ? '<em>Текущий</em>' : "") +

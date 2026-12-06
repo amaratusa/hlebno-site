@@ -502,13 +502,36 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
   position:relative;display:flex;flex-direction:column;justify-content:space-between;
   aspect-ratio:1.586 / 1;width:100%;max-width:420px;padding:18px 18px 16px;
   border:0;border-radius:16px;text-align:left;color:inherit;font:inherit;cursor:pointer;
-  overflow:hidden;isolate:isolate
+  overflow:hidden;isolate:isolate;background-color:#E8DCC8
 }
+.loy-card::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:0;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  pointer-events:none
+}
+.loy-card::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:1;
+  pointer-events:none
+}
+.loy-card-sheen{
+  position:absolute;inset:0;border-radius:inherit;z-index:2;pointer-events:none;
+  background:linear-gradient(120deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,0) 38%,transparent 58%,rgba(255,255,255,.06) 100%);
+  opacity:.55
+}
+.loy-card-deco{
+  position:absolute;right:6%;top:30%;width:22%;height:52%;z-index:2;
+  pointer-events:none;opacity:.4;color:currentColor
+}
+.loy-card-deco svg{display:block;width:100%;height:100%}
+.loy-card > .loy-card-logo,
+.loy-card > .loy-card-level,
+.loy-card > .loy-card-foot{position:relative;z-index:3}
+.loy-card-demo,.loy-card-pct{z-index:3}
 .loy-card-logo{font-weight:700;font-size:13px;letter-spacing:-.04em;line-height:1}
 .loy-card-demo{position:absolute;top:16px;right:18px;font-size:10px;letter-spacing:.04em;
   text-transform:uppercase;opacity:.7;line-height:1}
 .loy-card-pct{position:absolute;top:40px;right:18px;font-weight:700;font-size:18px;
-  letter-spacing:-.04em;line-height:1}
+  letter-spacing:-.04em;line-height:1;z-index:3}
 .loy-card-level{font-weight:700;font-size:clamp(26px,5vw,34px);letter-spacing:-.045em;line-height:1;
   margin-top:auto}
 .loy-card-foot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px}
@@ -517,30 +540,58 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .loy-card:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
 .loy-card.is-myakish{
-  background:linear-gradient(165deg,#F7F1E6 0%,#EFE6D6 48%,#E8DCC8 100%);
-  color:#2A2218;
-  box-shadow:0 10px 28px rgba(40,28,16,.1),inset 0 1px 0 rgba(255,255,255,.7)
+  background-color:#EFE6D6;color:#2A2218;
+  box-shadow:0 10px 28px rgba(40,28,16,.12),inset 0 1px 0 rgba(255,255,255,.55)
 }
+.loy-card.is-myakish::before{background-image:url("../img/loy-myakish.webp")}
+.loy-card.is-myakish::after{
+  background:linear-gradient(180deg,rgba(247,241,230,.28) 0%,rgba(247,241,230,.06) 38%,rgba(247,241,230,.42) 100%)
+}
+.loy-card.is-myakish .loy-card-sheen{
+  background:linear-gradient(118deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,0) 34%,transparent 100%)
+}
+.loy-card.is-myakish .loy-card-demo{opacity:.85}
+
 .loy-card.is-korochka{
-  background:linear-gradient(165deg,#C9A56E 0%,#A0713F 46%,#7C4E26 100%);
-  color:#F8F1E4;
-  box-shadow:0 10px 28px rgba(80,40,10,.22),inset 0 1px 0 rgba(255,236,210,.28)
+  background-color:#8A562C;color:#F8F1E4;
+  text-shadow:0 1px 1px rgba(28,10,2,.55),0 2px 10px rgba(28,10,2,.35);
+  box-shadow:0 10px 28px rgba(80,40,10,.28),inset 0 1px 0 rgba(255,236,210,.28)
 }
+.loy-card.is-korochka::before{background-image:url("../img/loy-korochka.webp")}
+.loy-card.is-korochka::after{
+  background:linear-gradient(180deg,rgba(40,16,4,.3) 0%,rgba(40,16,4,.08) 34%,rgba(40,16,4,.2) 58%,rgba(24,8,2,.58) 100%)
+}
+.loy-card.is-korochka .loy-card-sheen{
+  background:linear-gradient(125deg,rgba(255,230,180,.34) 0%,rgba(255,230,180,0) 36%,transparent 62%,rgba(255,214,150,.1) 100%);
+  mix-blend-mode:soft-light;opacity:.9
+}
+
 .loy-card.is-zakvaska{
-  background:
-    linear-gradient(125deg,rgba(255,255,255,.1) 0%,transparent 38%,transparent 68%,rgba(255,255,255,.04) 100%),
-    linear-gradient(165deg,#2C2824 0%,#161412 58%,#0B0A09 100%);
-  color:#F4EFE6;
-  box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.5)
+  background-color:#0C0B0A;color:#EDE4D2;
+  box-shadow:0 12px 32px rgba(0,0,0,.42),inset 0 0 0 1px rgba(212,175,110,.55),inset 0 1px 0 rgba(248,231,192,.22)
 }
+.loy-card.is-zakvaska::before{background-image:url("../img/loy-zakvaska.webp")}
+.loy-card.is-zakvaska::after{
+  background:linear-gradient(115deg,rgba(0,0,0,.18) 0%,transparent 46%,rgba(212,175,110,.07) 100%)
+}
+.loy-card.is-zakvaska .loy-card-sheen{
+  background:linear-gradient(120deg,rgba(232,201,120,.2) 0%,transparent 40%,rgba(232,201,120,.07) 100%);
+  opacity:.7
+}
+.loy-card.is-zakvaska .loy-card-logo,
 .loy-card.is-zakvaska .loy-card-level{
-  text-shadow:0 1px 0 rgba(255,255,255,.16),0 -1px 0 rgba(0,0,0,.7)
+  color:#E8C978;
+  background-image:linear-gradient(175deg,#FFF6D6 0%,#F0D489 28%,#C9A04A 52%,#8C6A28 78%,#E8C978 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent
 }
-.loy-card.is-zakvaska .loy-card-logo{letter-spacing:.02em}
+.loy-card.is-zakvaska .loy-card-pct,
+.loy-card.is-zakvaska .loy-card-demo,
+.loy-card.is-zakvaska .loy-card-foot{color:#E8D6A8;-webkit-text-fill-color:#E8D6A8}
 
 .loy-card-mini{
   width:76px;max-width:76px;flex:0 0 76px;padding:7px 7px 6px;border-radius:8px;
-  box-shadow:0 2px 8px rgba(20,16,12,.12)
+  box-shadow:0 2px 8px rgba(20,16,12,.16)
 }
 .loy-card-mini .loy-card-logo{font-size:7px}
 .loy-card-mini .loy-card-demo{top:6px;right:6px;font-size:6px}
@@ -548,11 +599,13 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .loy-card-mini .loy-card-level{font-size:10px;margin-top:10px}
 .loy-card-mini .loy-card-foot{margin-top:3px}
 .loy-card-mini .loy-card-name,.loy-card-mini .loy-card-num{font-size:6px}
+.loy-card-mini .loy-card-deco{right:5px;top:28%;width:22%;height:48%;opacity:.28}
+.loy-card-mini .loy-card-sheen{opacity:.4}
 
-.loy-panel{margin:0 0 36px;max-width:420px}
+.loy-panel{margin:0 0 36px;max-width:420px;perspective:1100px}
 .loy-panel h2{font-weight:700;font-size:22px;letter-spacing:-.04em;margin:0 0 4px}
 .loy-panel .demo{margin:0 0 16px}
-.loy-panel .loy-card{margin:0 0 16px}
+.loy-panel .loy-card{margin:0 0 16px;transform-origin:center center}
 .loy-bonus{font-size:18px;font-weight:500;letter-spacing:-.03em;margin:0 0 12px}
 .loy-progress{display:flex;flex-direction:column;gap:6px;margin:0 0 20px}
 .loy-bar{display:block;height:3px;min-height:3px;max-height:3px;background:rgba(20,16,12,.12);
@@ -560,13 +613,49 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .loy-bar>i{display:block;height:100%;min-height:0;width:0;background:var(--ink);border-radius:inherit;font-size:0}
 .loy-hint{font-size:13px;color:var(--mute);line-height:1.35}
 .loy-tiers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.loy-tier{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;
-  padding:12px 14px;border-radius:12px;background:#EFECE6;color:var(--mute);opacity:.62}
-.loy-tier b{font-weight:500;font-size:15px;color:var(--ink);grid-column:1}
-.loy-tier span{font-size:13px;grid-column:1}
-.loy-tier em{grid-column:2;grid-row:1 / span 2;font-style:normal;font-size:12px;align-self:center}
+.loy-tier{display:grid;grid-template-columns:48px 1fr auto;grid-template-rows:auto auto;
+  gap:0 12px;align-items:center;padding:10px 12px;border-radius:12px;
+  background:#EFECE6;color:var(--mute);opacity:.62}
+.loy-tier-art{grid-column:1;grid-row:1 / span 2;width:48px;aspect-ratio:1.586 / 1;border-radius:5px;
+  background-color:#ddd;background-size:cover;background-position:center;background-repeat:no-repeat;
+  box-shadow:inset 0 0 0 1px rgba(20,16,12,.12)}
+.loy-tier.is-myakish .loy-tier-art{background-image:url("../img/loy-myakish.webp")}
+.loy-tier.is-korochka .loy-tier-art{background-image:url("../img/loy-korochka.webp")}
+.loy-tier.is-zakvaska .loy-tier-art{background-image:url("../img/loy-zakvaska.webp");
+  box-shadow:inset 0 0 0 1px rgba(212,175,110,.5)}
+.loy-tier b{font-weight:500;font-size:15px;color:var(--ink);grid-column:2;grid-row:1}
+.loy-tier span{font-size:13px;grid-column:2;grid-row:2}
+.loy-tier em{grid-column:3;grid-row:1 / span 2;font-style:normal;font-size:12px;align-self:center}
 .loy-tier.is-on{opacity:1;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .acc-main{min-width:0}
+
+@media (hover:hover) and (pointer:fine){
+  .loy-panel .loy-card{
+    transition:transform .45s ease,box-shadow .45s ease
+  }
+  .loy-panel .loy-card .loy-card-sheen{
+    transition:transform .7s ease,opacity .45s ease
+  }
+  .loy-panel .loy-card:hover{
+    transform:rotateX(6deg) rotateY(-8deg) translateY(-3px)
+  }
+  .loy-panel .loy-card.is-myakish:hover{
+    box-shadow:0 18px 40px rgba(40,28,16,.2),inset 0 1px 0 rgba(255,255,255,.7)
+  }
+  .loy-panel .loy-card.is-korochka:hover{
+    box-shadow:0 18px 40px rgba(80,40,10,.36),inset 0 1px 0 rgba(255,236,210,.35)
+  }
+  .loy-panel .loy-card.is-zakvaska:hover{
+    box-shadow:0 18px 42px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,201,120,.75),inset 0 1px 0 rgba(248,231,192,.3)
+  }
+  .loy-panel .loy-card:hover .loy-card-sheen{
+    opacity:1;transform:translateX(18%)
+  }
+  .loy-panel .loy-card.is-zakvaska:hover .loy-card-logo,
+  .loy-panel .loy-card.is-zakvaska:hover .loy-card-level{
+    background-image:linear-gradient(165deg,#FFFBE8 0%,#F6DC8C 30%,#D4B05A 52%,#A0782C 76%,#F0D489 100%)
+  }
+}
 
 /* полноэкранный QR для кассы */
 .loy-qr{position:fixed;inset:0;z-index:80;background:#fff;color:#111;
