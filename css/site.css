@@ -216,9 +216,10 @@ input:focus,select:focus,textarea:focus{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .drawer-loy .loy-bar{flex:1 1 auto;min-width:0;order:1}
 .drawer-loy .loy-next{flex:0 0 auto;order:2;flex-direction:row;align-items:center;align-self:center;
   gap:4px;max-width:none;position:static}
-.drawer-loy .loy-card.loy-card-next{width:32px;height:20px;max-width:32px;min-width:32px;
-  min-height:20px;max-height:20px;border-radius:3px;aspect-ratio:32 / 20;
-  position:relative;overflow:hidden;isolate:isolate;clip-path:inset(0)}
+.drawer-loy .loy-card.loy-card-next{--loy-r:3px;width:32px;height:20px;max-width:32px;min-width:32px;
+  min-height:20px;max-height:20px;border-radius:var(--loy-r);aspect-ratio:32 / 20;
+  position:relative;overflow:hidden;isolation:isolate;
+  clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r))}
 .drawer-loy .loy-next-cap{font-size:10px;line-height:1.2;white-space:nowrap}
 .drawer-loy .loy-progress.is-max .loy-next{display:none}
 .drawer-loy .loy-hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
@@ -512,21 +513,25 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 
 /* —— карты лояльности (демо) —— */
 .loy-card{
+  --loy-r:16px;
   position:relative;display:flex;flex-direction:column;justify-content:space-between;
   aspect-ratio:1.586 / 1;width:100%;max-width:420px;padding:18px 18px 16px;
-  border:0;border-radius:16px;text-align:left;color:inherit;font:inherit;cursor:pointer;
-  overflow:hidden;isolate:isolate;clip-path:inset(0);background-color:#EDE6D8
+  border:0;border-radius:var(--loy-r);text-align:left;color:inherit;font:inherit;cursor:pointer;
+  overflow:hidden;isolation:isolate;background-color:transparent;background-clip:padding-box;
+  clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r));
+  -webkit-mask-image:-webkit-radial-gradient(#000,#000);mask-image:linear-gradient(#000 0 0)
 }
-.loy-card-bg{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden;clip-path:inset(0);contain:paint}
-.loy-card-bg svg{display:block;width:100%;height:100%}
+.loy-card-bg{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden;
+  clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r));contain:paint}
+.loy-card-bg svg{display:block;width:100%;height:100%;border-radius:inherit}
 .loy-card::after{
   content:"";position:absolute;inset:0;border-radius:inherit;z-index:1;
-  pointer-events:none
+  pointer-events:none;clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r))
 }
 .loy-card-sheen{
   position:absolute;inset:0;border-radius:inherit;z-index:2;pointer-events:none;
   background:linear-gradient(120deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,0) 38%,transparent 58%,rgba(255,255,255,.06) 100%);
-  opacity:.55
+  opacity:.55;clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r))
 }
 .loy-card > .loy-card-logo,
 .loy-card > .loy-card-level,
@@ -601,7 +606,8 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .loy-card.is-zakvaska .loy-card-foot{color:#E8D6A8;-webkit-text-fill-color:#E8D6A8}
 
 .loy-card-mini{
-  width:76px;max-width:76px;flex:0 0 76px;padding:7px 7px 6px;border-radius:8px;
+  --loy-r:8px;
+  width:76px;max-width:76px;flex:0 0 76px;padding:7px 7px 6px;border-radius:var(--loy-r);
   box-shadow:0 2px 8px rgba(20,16,12,.16)
 }
 .loy-card-mini .loy-card-logo{font-size:7px}
@@ -613,10 +619,12 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .loy-card-mini .loy-card-sheen{opacity:.4}
 
 .loy-card.loy-card-next{
+  --loy-r:4px;
   position:relative;display:block;width:44px;height:28px;max-width:44px;min-width:44px;
-  min-height:28px;max-height:28px;padding:0;border-radius:4px;
+  min-height:28px;max-height:28px;padding:0;border-radius:var(--loy-r);
   aspect-ratio:44 / 28;box-sizing:border-box;cursor:default;flex:none;
-  box-shadow:0 1px 4px rgba(20,16,12,.16);overflow:hidden;isolate:isolate;clip-path:inset(0)
+  box-shadow:0 1px 4px rgba(20,16,12,.16);overflow:hidden;isolation:isolate;
+  clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r))
 }
 .loy-card-next .loy-card-sheen{opacity:.35}
 
