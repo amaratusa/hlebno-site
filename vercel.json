@@ -1,0 +1,12 @@
+{
+  "cleanUrls": true,
+  "buildCommand": "node scripts/build-public-preview.mjs",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/menu",
+      "destination": "/catalog",
+      "permanent": false
+    }
+  ]
+}
