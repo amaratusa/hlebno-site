@@ -32,3 +32,26 @@
 .buyer-items [data-qty]{font-variant-numeric:tabular-nums}
 .buyer-spaced{margin-top:8px}
 @media(max-width:460px){.hdr .tools .buyer-entry{font-size:11px;max-width:74px;text-align:right}.buyer-panel{gap:12px}.buyer-tabs .btn{padding-inline:12px}}
+
+/* Original GitHub prototype login layout, wired to production email OTP. */
+.buyer-heading[hidden]{display:none}
+.buyer-shell[data-mode="login"]{padding:0}
+.buyer-shell[data-mode="login"] .buyer-wrap{width:min(100% - 40px,454px)}
+.buyer-shell[data-mode="login"] .buyer-status:not(:empty){text-align:center;margin:12px 0}
+.buyer-login.login{width:100%;max-width:100%;text-align:center;margin:34px auto 90px}
+.buyer-login h1{font-size:clamp(40px,10vw,48px);line-height:1.06;letter-spacing:-.04em}
+.buyer-login .lead{font-size:clamp(16px,4.3vw,18px);margin:14px 0 0;color:var(--ink)}
+.buyer-login .auth-tabs{margin-top:28px;padding:4px}
+.buyer-login .auth-tabs button{flex:1;min-height:40px}
+.buyer-login .auth-tabs button:disabled{opacity:.7;cursor:default}
+.buyer-login .buyer-form{max-width:100%;margin-top:28px;text-align:left;gap:14px}
+.buyer-login .buyer-form label:not(.buyer-check){font-size:14px;font-weight:400;color:var(--mute);gap:7px}
+.buyer-login .buyer-form input:not([type="checkbox"]){font-size:16px;min-height:52px;border:0;border-radius:14px;padding:0 16px;color:var(--ink)}
+.buyer-login .buyer-form .buyer-check{font-size:12px;line-height:1.45;color:var(--mute)}
+.buyer-login .buyer-form .buyer-check input{width:18px;height:18px;flex:none;margin:0}
+.buyer-login .buyer-form p{margin:0;font-size:12px}
+.buyer-login .buyer-form a{color:var(--mute);text-decoration:underline;text-underline-offset:.15em}
+.buyer-login .buyer-actions{display:grid;gap:8px}
+.buyer-login .buyer-actions .btn{min-height:50px;border-radius:999px;width:100%;font-size:16px}
+.buyer-login .buyer-signup-hint{margin-top:16px;color:var(--mute);font-size:13px}
+@media(max-width:460px){.hdr .tools{gap:14px}.hdr .tools .ico svg{width:21px;height:21px}}
