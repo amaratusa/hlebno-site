@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const out = resolve(process.argv[2] || "dist");
 mkdirSync(out, {recursive: false});
-for (const path of ["css","fonts","img","js","index.html","home.html","catalog.html","product.html","about.html","contacts.html","delivery.html","menu.html","404.html","favicon.ico"]) cpSync(resolve(root,path),resolve(out,path),{recursive:true});
+for (const path of ["css","fonts","img","js","index.html","home.html","catalog.html","product.html","about.html","contacts.html","delivery.html","menu.html","404.html","favicon.ico","privacy-v1.html","consent-v1.html"]) cpSync(resolve(root,path),resolve(out,path),{recursive:true});
 
 for (const file of ["css/buyer.css","js/buyer.js"]) unlinkSync(resolve(out,file));
 for (const name of ["index.html","home.html","catalog.html","product.html","about.html","contacts.html","delivery.html","404.html"]) {
