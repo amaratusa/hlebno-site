@@ -1,0 +1,990 @@
+(function () {
+  const H = window.HLEBNO;
+  const C = window.HlebnoCart;
+  if (!H || !C) return;
+
+  function el(html) {
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    return t.content;
+  }
+
+  /* —— menu: bento of categories, or a category product grid —— */
+  const menuRoot = document.querySelector("[data-menu]");
+  if (menuRoot) {
+    function cardHTML(id) {
+      const p = H.P[id];
+      if (!p) return "";
+      const out = p.st === "out";
+      const badge = p.b ? '<span class="bd' + (out ? " out" : "") + '">' + p.b + "</span>" : "";
+      const price = H.money(p.p) + (p.examplePrice ? ' <span class="example">пример</span>' : "");
+      let w = p.u;
+      if (p.st === "out") w += " · нет в наличии";
+      else if (p.st === "low") w += " · осталось мало";
+      else if (p.st === "pre") w += " · предзаказ";
+      return (
+        '<article class="card" data-cat="' +
+        p.cat +
+        '" data-id="' +
+        id +
+        '"><div class="ph-wrap"><a class="ph" href="product.html?id=' +
+        id +
+        '">' +
+        badge +
+        '<img src="' +
+        H.img(id) +
+        '" alt="' +
+        (p.alt || p.t) +
+        '"></a>' +
+        (out ? "" : '<div class="quick" data-quick="' + id + '"></div>') +
+        "</div><h3><a href=\"product.html?id=" +
+        id +
+        '">' +
+        p.t +
+        '</a></h3><p class="sub">' +
+        p.s +
+        '</p><div class="meta"><span class="w">' +
+        w +
+        "</span><span>" +
+        price +
+        "</span></div></article>"
+      );
+    }
+
+    function tileHTML(c) {
+      const n = H.catIds(c.name).length;
+      return (
+        '<a class="bento-tile ' +
+        c.span +
+        '" href="catalog.html?cat=' +
+        c.slug +
+        '"><img src="' +
+        c.image +
+        '" alt="' +
+        c.alt +
+        '"><span class="bento-label"><b>' +
+        c.name +
+        "</b><small>" +
+        H.positions(n) +
+        "</small></span></a>"
+      );
+    }
+
+    function renderBento() {
+      document.title = "ХЛЕБНО — Каталог";
+      let tiles = "";
+      let full = "";
+      H.MENU_CATS.forEach(function (c) {
+        const html = tileHTML(c);
+        if (c.span === "full") full += html;
+        else tiles += html;
+      });
+      menuRoot.innerHTML =
+        '<section class="page"><div class="wrap"><h1>Каталог</h1><div class="bento-stack" data-bento><div class="bento">' +
+        tiles +
+        "</div>" +
+        full +
+        "</div></div></section>";
+    }
+
+    function renderCat(cat) {
+      document.title = cat.name + " — ХЛЕБНО";
+      const ids = H.catIds(cat.name);
+      const cards = ids.map(cardHTML).join("");
+      menuRoot.innerHTML =
+        '<section class="page"><div class="wrap"><p class="menu-back"><a href="catalog.html">← Каталог</a></p><h1>' +
+        cat.name +
+        '</h1><p class="lead">' +
+        H.positions(ids.length) +
+        "</p>" +
+        (cards
+          ? '<div class="grid" data-menu-grid>' + cards + "</div>"
+          : "<p>В этой категории пока нет позиций.</p>") +
+        "</div></section>";
+      if (window.HlebnoQuick) window.HlebnoQuick.paint();
+    }
+
+    function paintMenu() {
+      const q = new URLSearchParams(location.search).get("cat");
+      if (!q) {
+        renderBento();
+        return;
+      }
+      const cat = H.findCat(q);
+      if (!cat) {
+        document.title = "Нет такой категории — ХЛЕБНО";
+        menuRoot.innerHTML =
+          '<section class="err404 wrap"><h1>Нет такой категории</h1><p class="lead" style="margin:8px auto 28px">Вернитесь в каталог и выберите раздел.</p><a class="btn" href="catalog.html">В каталог</a></section>';
+      } else {
+        renderCat(cat);
+      }
+    }
+    paintMenu();
+  }
+
+  /* —— product page —— */
+  const pdp = document.querySelector("[data-pdp]");
+  if (pdp) {
+    const id = new URLSearchParams(location.search).get("id");
+    const p = id && H.P[id];
+    if (!p) {
+      pdp.innerHTML =
+        '<section class="err404 wrap"><h1>Нет такой позиции</h1><p class="lead" style="margin:8px auto 28px">Возможно, её ещё не испекли.</p><a class="btn" href="catalog.html">В каталог</a></section>';
+    } else {
+      document.title = p.t + " — ХЛЕБНО";
+      let qty = 1;
+      const out = p.st === "out";
+      let badge = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : (p.b || "");
+      pdp.innerHTML = "";
+      pdp.appendChild(
+        el(
+          '<section class="page" style="padding-bottom:0"><div class="wrap">' +
+            '<p class="k" style="font-size:13px;color:var(--soft);margin-bottom:8px"><a href="catalog.html">Каталог</a> / ' +
+            (function () {
+              const c = H.findCat(p.cat);
+              return c
+                ? '<a href="catalog.html?cat=' + c.slug + '">' + p.cat + "</a>"
+                : p.cat;
+            })() +
+            "</p>" +
+            '<div class="pdp"><div class="pdp-ph"><img src="' +
+            H.img(id) +
+            '" alt="' +
+            p.t +
+            '"></div><div>' +
+            (badge ? '<div class="k">' + badge + "</div>" : "") +
+            "<h1>" +
+            p.t +
+            "</h1>" +
+            '<p class="comp">' +
+            (p.nameDe ? p.nameDe + " · " : "") +
+            p.s +
+            " · " +
+            p.u +
+            "</p>" +
+            '<div class="price">' +
+            H.money(p.p) +
+            (p.examplePrice ? '<span class="example">пример цены</span>' : "") +
+            "</div>" +
+            '<p class="stk">' +
+            H.ST_PAGE[p.st] +
+            "</p>" +
+            '<div class="act">' +
+            (out
+              ? ""
+              : '<div class="qty"><button type="button" data-q="-1">−</button><b data-qty>1</b><button type="button" data-q="1">+</button></div>') +
+            (out
+              ? '<span class="btn" aria-disabled="true">Нет в наличии</span>'
+              : '<button class="btn" type="button" data-add>В корзину</button>') +
+            "</div>" +
+            '<p class="story">' +
+            p.story +
+            "</p>" +
+            '<div class="dl"><div><b>Состав</b>' +
+            p.compound +
+            "</div><div><b>Хранение</b>В бумажном пакете до суток, прогреть в духовке. Демо</div>" +
+            "<div><b>Получение</b>Доставка по Приморскому району или самовывоз. Условия — перед открытием. Демо</div></div>" +
+            "</div></div></div></section>"
+        )
+      );
+      const qtyEl = pdp.querySelector("[data-qty]");
+      pdp.addEventListener("click", function (e) {
+        const q = e.target.closest("[data-q]");
+        if (q) {
+          qty = Math.max(1, qty + Number(q.getAttribute("data-q")));
+          if (qtyEl) qtyEl.textContent = String(qty);
+        }
+        if (e.target.closest("[data-add]")) {
+          C.add(id, qty);
+          if (window.HlebnoSheet) window.HlebnoSheet.open();
+          else location.href = "cart.html";
+        }
+      });
+    }
+  }
+
+  /* —— cart page —— */
+  const cartRoot = document.querySelector("[data-cart]");
+  if (cartRoot) renderCart();
+
+  function renderCart() {
+    const root = document.querySelector("[data-cart]");
+    if (!root) return;
+    const lines = C.lines();
+    if (!lines.length) {
+      root.innerHTML =
+        '<section class="empty wrap"><h1>Корзина пуста</h1><p>Добавьте хлеб или выпечку — и вернитесь сюда оформить заказ.</p><a class="btn" href="catalog.html">Смотреть каталог</a></section>';
+      return;
+    }
+    const q = C.quote("delivery", "ул. Примерная, 10, Приморский район");
+    let rows = "";
+    lines.forEach(function (l) {
+      rows +=
+        '<div class="line">' +
+        '<a href="product.html?id=' +
+        l.id +
+        '"><img src="' +
+        H.img(l.id) +
+        '" alt="' +
+        l.product.t +
+        '"></a>' +
+        "<div><h3>" +
+        l.product.t +
+        '</h3><div class="w">' +
+        l.product.u +
+        " · " +
+        H.money(l.product.p) +
+        "</div>" +
+        '<div class="qty" style="height:36px;margin-top:8px;width:max-content">' +
+        '<button type="button" data-setq="' +
+        l.id +
+        ":" +
+        (l.qty - 1) +
+        '">−</button><b>' +
+        l.qty +
+        '</b><button type="button" data-setq="' +
+        l.id +
+        ":" +
+        (l.qty + 1) +
+        '">+</button></div></div>' +
+        '<div class="pr">' +
+        H.money(l.sum) +
+        "</div></div>";
+    });
+    const feeLabel =
+      q.fee === null ? "Недоступна" : q.fee === 0 ? "Бесплатно" : H.money(q.fee);
+    const L = window.HlebnoLoyalty;
+    const user = C.auth();
+    if (C.settleLoyalty) C.settleLoyalty();
+    const payable = q.total != null ? q.total : q.sub;
+    const apply = L && L.applyHTML ? L.applyHTML(user, payable, { next: "checkout.html" }) : null;
+    const qL = apply ? apply.q : null;
+    const paidLabel = q.total == null ? "—" : H.money(qL ? qL.paid : q.total);
+    const noteCls = q.note === "min" || q.note === "zone" ? "warn" : q.note === "ok" || q.note === "free" ? "ok" : "info";
+    // К оформлению всегда, если в корзине есть товары: на доставке ниже минимума
+    // можно переключиться на самовывоз. Дополнительно — ссылка в меню.
+    const cta = q.ok
+      ? '<a class="btn" style="width:100%;margin-top:8px" href="checkout.html">Оформить заказ</a>'
+      : '<a class="btn" style="width:100%;margin-top:8px" href="checkout.html">Оформить заказ</a>' +
+        (q.note === "min"
+          ? '<a class="btn ghost" style="width:100%;margin-top:8px" href="catalog.html">Перейти в каталог</a>'
+          : "");
+    const sumRows = L && L.sumRowsHTML
+      ? L.sumRowsHTML({
+          sub: q.sub,
+          feeLabel: feeLabel,
+          redeem: qL && q.total != null ? qL.redeem : 0,
+          totalLabel: paidLabel,
+          earn: qL && q.total != null ? qL.earn : 0,
+        })
+      : '<div class="row"><span>Товары</span><span>' + H.money(q.sub) + "</span></div>" +
+        '<div class="row"><span>Доставка</span><span>' + feeLabel + "</span></div>" +
+        '<div class="row total"><span>К оплате</span><span>' + paidLabel + "</span></div>";
+    root.innerHTML =
+      '<section class="page"><div class="wrap"><h1>Корзина</h1><div class="cart"><div>' +
+      rows +
+      '</div><aside class="sum"><h2>Итого</h2>' +
+      (apply ? apply.html : "") +
+      sumRows +
+      '<div class="note ' +
+      noteCls +
+      '">' +
+      q.text +
+      "</div>" +
+      cta +
+      "</aside></div></div></section>";
+    root.querySelectorAll("[data-setq]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const parts = btn.getAttribute("data-setq").split(":");
+        C.setQty(parts[0], Number(parts[1]));
+        renderCart();
+      });
+    });
+  }
+
+  /* —— checkout —— */
+  const chk = document.querySelector("[data-checkout]");
+  if (chk) renderCheckout();
+
+  function renderCheckout() {
+    const root = document.querySelector("[data-checkout]");
+    if (!root) return;
+    if (!C.lines().length) {
+      location.replace("cart.html");
+      return;
+    }
+    const params = new URLSearchParams(location.search);
+    let method = params.get("mode") === "pickup" ? "pickup" : "delivery";
+    const DEMO_OK = "ул. Примерная, 10, Приморский район";
+    const DEMO_BAD = "Невский проспект, 1";
+    const saved = sessionStorage.getItem("hlebno-addr");
+    let address = saved != null ? saved : DEMO_OK;
+    const user0 = C.auth();
+    let contactName = user0 ? user0.name || "" : "";
+    let contactPhone = user0 && user0.phone ? C.formatPhone(user0.phone) : "";
+    if (root.dataset.ready === "1") {
+      const inp = root.querySelector("[name=address]");
+      if (inp) address = inp.value;
+      const m = root.querySelector("[data-method]");
+      if (m) method = m.value;
+      const nm = root.querySelector("[name=name]");
+      if (nm) contactName = nm.value;
+      const ph = root.querySelector("[name=phone]");
+      if (ph) contactPhone = ph.value;
+    }
+
+    function paint() {
+      const q = C.quote(method, method === "delivery" ? address : "");
+      const zoneErr = method === "delivery" && !C.isPrimorsky(address);
+      const feeLabel =
+        q.fee === null ? "Недоступна" : q.fee === 0 ? method === "pickup" ? "Самовывоз" : "Бесплатно" : H.money(q.fee);
+      const L = window.HlebnoLoyalty;
+      const userL = C.auth();
+      if (C.settleLoyalty) C.settleLoyalty();
+      const payable = q.total != null ? q.total : q.sub;
+      const apply = L && L.applyHTML ? L.applyHTML(userL, payable, { next: "checkout.html" + (location.search || "") }) : null;
+      const qL = apply ? apply.q : null;
+      const totalLabel = q.total == null ? "—" : H.money(qL ? qL.paid : q.total);
+      const noteCls = q.note === "min" || q.note === "zone" ? "warn" : q.note === "ok" || q.note === "free" ? "ok" : "info";
+      const sumRows = L && L.sumRowsHTML
+        ? L.sumRowsHTML({
+            sub: q.sub,
+            feeLabel: feeLabel,
+            redeem: qL && q.total != null ? qL.redeem : 0,
+            totalLabel: totalLabel,
+            earn: qL && q.total != null ? qL.earn : 0,
+          })
+        : '<div class="row"><span>Товары</span><span>' + H.money(q.sub) + "</span></div>" +
+          '<div class="row"><span>Доставка</span><span>' + feeLabel + "</span></div>" +
+          '<div class="row total"><span>К оплате</span><span>' + totalLabel + "</span></div>";
+      const times = ["10:00–12:00", "12:00–14:00", "14:00–16:00", "16:00–18:00"];
+      const timeBtns = times
+        .map(function (t, i) {
+          return '<button type="button" class="' + (t === "12:00–14:00" ? "on" : "") + '" data-time>' + t + "</button>";
+        })
+        .join("");
+      const addrBlock =
+        method === "delivery"
+          ? '<label>Адрес доставки<input type="text" name="address" value="' +
+            address.replace(/"/g, "&quot;") +
+            '"></label>' +
+            (zoneErr
+              ? '<div class="field-err">Этот адрес вне зоны доставки. Возим только по Приморскому району. Демо</div>'
+              : "") +
+            '<p class="demo">Адрес демонстрационный, не настоящий. Доставка только в Приморский район. Для проверки: «' +
+            DEMO_OK +
+            "» или «" +
+            DEMO_BAD +
+            "».</p>"
+          : '<div class="note info">Самовывоз: точка в Приморском районе. Адрес появится перед открытием. Демо</div>';
+
+      const cta = q.ok
+        ? '<button class="btn" type="submit" style="width:100%;margin-top:8px">Заказать</button>'
+        : '<span class="btn" style="width:100%;margin-top:8px" aria-disabled="true">Заказать</span>';
+
+      root.innerHTML =
+        '<section class="page"><div class="wrap"><h1>Оформление заказа</h1><div class="checkout">' +
+        '<form data-form><input type="hidden" data-method value="' +
+        method +
+        '">' +
+        '<div class="k" style="font-size:13px;color:var(--soft);margin-bottom:8px">Способ получения</div>' +
+        '<div class="toggle">' +
+        '<button type="button" class="btn sm' +
+        (method === "delivery" ? " on" : " ghost") +
+        '" data-set-method="delivery">Доставка</button>' +
+        '<button type="button" class="btn sm' +
+        (method === "pickup" ? " on" : " ghost") +
+        '" data-set-method="pickup">Самовывоз</button></div>' +
+        addrBlock +
+        '<div><div class="k" style="font-size:13px;color:var(--soft);margin:18px 0 8px">Интервал · демо</div>' +
+        '<div class="times">' +
+        timeBtns +
+        "</div></div>" +
+        '<div><div class="k" style="font-size:13px;color:var(--soft);margin:18px 0 8px">Оплата</div>' +
+        '<div class="pay times"><button type="button" class="on" data-pay>Картой онлайн</button>' +
+        '<button type="button" data-pay>При получении · демо</button></div></div>' +
+        '<div class="split" style="margin-top:8px"><label>Имя<input type="text" name="name" autocomplete="name" value="' +
+        contactName.replace(/"/g, "&quot;") +
+        '"></label><label>Телефон<input type="tel" name="phone" autocomplete="tel" value="' +
+        contactPhone.replace(/"/g, "&quot;") +
+        '"></label></div>' +
+        '<label style="margin-top:8px">Комментарий<textarea name="comment" rows="3" placeholder="Например, домофон или подъезд. Демо"></textarea></label>' +
+        "</form>" +
+        '<aside class="sum"><h2>Итого</h2>' +
+        (apply ? apply.html : "") +
+        sumRows +
+        '<div class="note ' +
+        noteCls +
+        '">' +
+        q.text +
+        "</div>" +
+        cta +
+        "</aside></div></div></section>";
+      root.dataset.ready = "1";
+
+      root.querySelectorAll("[data-set-method]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          method = b.getAttribute("data-set-method");
+          const inp = root.querySelector("[name=address]");
+          if (inp) address = inp.value;
+          sessionStorage.setItem("hlebno-addr", address);
+          paint();
+        });
+      });
+      const inp = root.querySelector("[name=address]");
+      if (inp) {
+        inp.addEventListener("change", function () {
+          address = inp.value;
+          sessionStorage.setItem("hlebno-addr", address);
+          paint();
+        });
+        inp.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            address = inp.value;
+            sessionStorage.setItem("hlebno-addr", address);
+            paint();
+          }
+        });
+      }
+      root.querySelectorAll("[data-time]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          root.querySelectorAll("[data-time]").forEach(function (x) {
+            x.classList.toggle("on", x === b);
+          });
+        });
+      });
+      root.querySelectorAll("[data-pay]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          root.querySelectorAll("[data-pay]").forEach(function (x) {
+            x.classList.toggle("on", x === b);
+          });
+        });
+      });
+      const form = root.querySelector("[data-form]");
+      const asideCta = root.querySelector("aside .btn[type=submit], aside [aria-disabled]");
+      if (asideCta && asideCta.tagName === "BUTTON") {
+        asideCta.addEventListener("click", function (e) {
+          e.preventDefault();
+          submit();
+        });
+      }
+      if (form) {
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          submit();
+        });
+      }
+      function submit() {
+        const cur = C.quote(method, method === "delivery" ? address : "");
+        if (!cur.ok) return;
+        const timeBtn = root.querySelector("[data-time].on");
+        const payBtn = root.querySelector("[data-pay].on");
+        const comment = (root.querySelector("[name=comment]") || {}).value || "";
+        const user = C.auth();
+        const nameVal = (root.querySelector("[name=name]") || {}).value || (user ? user.name : "") || "";
+        const phoneVal = (root.querySelector("[name=phone]") || {}).value || (user ? user.phone : "") || "";
+        C.placeOrder({
+          items: C.lines().map(function (l) {
+            return { id: l.id, qty: l.qty, price: l.product.p, title: l.product.t };
+          }),
+          method: method,
+          address: method === "delivery" ? address : "",
+          time: timeBtn ? timeBtn.textContent : "",
+          pay: payBtn ? payBtn.textContent : "",
+          comment: comment,
+          sub: cur.sub,
+          fee: cur.fee,
+          total: cur.total,
+          name: nameVal,
+          phone: phoneVal,
+          email: user && user.email ? user.email : "",
+          demo: true,
+        });
+        location.href = "success.html";
+      }
+    }
+    paint();
+    if (root.dataset.loyBound !== "1") {
+      root.dataset.loyBound = "1";
+      window.addEventListener("hlebno:loyalty", function () {
+        const inp = root.querySelector("[name=address]");
+        if (inp) address = inp.value;
+        const nm = root.querySelector("[name=name]");
+        if (nm) contactName = nm.value;
+        const ph = root.querySelector("[name=phone]");
+        if (ph) contactPhone = ph.value;
+        paint();
+      });
+    }
+  }
+
+  /* —— success —— */
+  const suc = document.querySelector("[data-success]");
+  if (suc) {
+    const o = C.lastOrder();
+    if (!o) {
+      suc.innerHTML =
+        '<section class="success wrap"><h1>Заказа пока нет</h1><p class="lead" style="margin:0 auto 32px">Соберите корзину и оформите заказ.</p><a class="btn" href="catalog.html">Смотреть каталог</a></section>';
+    } else {
+      const contact =
+        o.email
+          ? " Письмо отправим на " + o.email + "."
+          : o.phone
+          ? " Напишем на номер " + (C.formatPhone ? C.formatPhone(o.phone) : o.phone) + "."
+          : "";
+      suc.innerHTML =
+        '<section class="success wrap"><div class="ok-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg></div>' +
+        "<h1>Заказ принят</h1>" +
+        '<p class="lead" style="margin:0 auto 12px">Номер заказа ' +
+        (o.code || o.id) +
+        ". Демо</p>" +
+        (o.bonusRedeemed || o.bonusEarn
+          ? '<p class="lead" style="margin:0 auto 12px">' +
+            (o.bonusRedeemed ? "Списано " + H.money(o.bonusRedeemed) + " бонусами. " : "") +
+            (o.bonusEarn ? "Начислим +" + o.bonusEarn + " бонусов после доставки. " : "") +
+            "Демо</p>"
+          : "") +
+        '<p class="lead" style="margin:0 auto 32px">Мы начнём собирать заказы в день открытия, после Нового года.' +
+        contact +
+        " Демо</p>" +
+        (C.auth()
+          ? '<a class="btn" href="order.html?id=' + encodeURIComponent(o.id) + '">Открыть заказ</a>'
+          : '<a class="btn" href="orders.html">К заказам</a>') +
+        "</section>";
+    }
+  }
+
+  /* —— auth helpers —— */
+  function authNext() {
+    return new URLSearchParams(location.search).get("next") || "profile.html";
+  }
+  function showErr(root, text) {
+    const el = root.querySelector("[data-err]");
+    if (!el) return;
+    if (text) {
+      el.hidden = false;
+      el.textContent = text;
+    } else {
+      el.hidden = true;
+      el.textContent = "";
+    }
+  }
+  function bindPhoneMask(input) {
+    if (!input || input.dataset.masked === "1") return;
+    input.dataset.masked = "1";
+    if (!input.value) input.value = "+7";
+    input.addEventListener("focus", function () {
+      if (!input.value) input.value = "+7";
+    });
+    input.addEventListener("input", function () {
+      input.value = C.formatPhone(input.value);
+    });
+  }
+
+  /* —— login —— */
+  const loginRoot = document.querySelector("[data-auth-login]");
+  if (loginRoot) {
+    if (C.auth()) {
+      location.replace(authNext());
+    } else {
+      const tabs = loginRoot.querySelector("[data-auth-tabs]");
+      const title = loginRoot.querySelector("[data-auth-title]");
+      const lead = loginRoot.querySelector("[data-auth-lead]");
+      const registerLink = loginRoot.querySelector("[data-auth-register-link]");
+      let pendingPhone = "";
+      let resendLeft = 0;
+      let resendTimer = null;
+
+      function step(name) {
+        loginRoot.querySelectorAll("[data-step]").forEach(function (el) {
+          el.hidden = el.getAttribute("data-step") !== name;
+        });
+        const onPhoneFlow = name === "code" || name === "name";
+        if (tabs) tabs.hidden = onPhoneFlow;
+        if (registerLink) registerLink.hidden = onPhoneFlow;
+        if (title) title.textContent = name === "name" ? "Регистрация" : "Вход";
+        if (lead) {
+          lead.textContent =
+            name === "code"
+              ? "Введите код из SMS"
+              : name === "name"
+              ? "Как к вам обращаться"
+              : "В личный кабинет";
+        }
+      }
+      function setTab(which) {
+        loginRoot.querySelectorAll("[data-tab]").forEach(function (b) {
+          b.classList.toggle("on", b.getAttribute("data-tab") === which);
+        });
+        step(which === "email" ? "email" : "phone");
+      }
+      function startResend() {
+        resendLeft = 60;
+        const btn = loginRoot.querySelector("[data-resend]");
+        const timer = loginRoot.querySelector("[data-timer]");
+        if (btn) btn.disabled = true;
+        if (resendTimer) clearInterval(resendTimer);
+        function tick() {
+          if (timer) timer.textContent = String(resendLeft);
+          if (resendLeft <= 0) {
+            clearInterval(resendTimer);
+            resendTimer = null;
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "Отправить код ещё раз";
+            }
+            return;
+          }
+          if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = "Отправить код ещё раз через <span data-timer>" + resendLeft + "</span> с";
+          }
+          resendLeft -= 1;
+        }
+        tick();
+        resendTimer = setInterval(tick, 1000);
+      }
+
+      loginRoot.querySelectorAll("[data-tab]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          setTab(b.getAttribute("data-tab"));
+        });
+      });
+      bindPhoneMask(loginRoot.querySelector("[data-step=phone] [name=phone]"));
+
+      const phoneForm = loginRoot.querySelector("[data-phone-form]");
+      if (phoneForm) {
+        phoneForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const input = phoneForm.querySelector("[name=phone]");
+          if (!C.isPhone(input.value)) {
+            showErr(phoneForm, "Введите номер телефона полностью, в формате +7 (999) 123-45-67");
+            return;
+          }
+          showErr(phoneForm, "");
+          pendingPhone = C.toE164(input.value);
+          const label = loginRoot.querySelector("[data-code-phone]");
+          if (label) label.textContent = C.formatPhone(pendingPhone);
+          step("code");
+          startResend();
+          const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
+          if (codeInput) {
+            codeInput.value = "";
+            codeInput.focus();
+          }
+        });
+      }
+
+      const codeForm = loginRoot.querySelector("[data-code-form]");
+      if (codeForm) {
+        const codeInput = codeForm.querySelector("[name=code]");
+        if (codeInput) {
+          codeInput.addEventListener("input", function () {
+            codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 4);
+          });
+        }
+        codeForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const code = (codeForm.querySelector("[name=code]") || {}).value || "";
+          if (code.length !== 4) {
+            showErr(codeForm, "Введите четырёхзначный код");
+            return;
+          }
+          if (code !== "1234") {
+            showErr(codeForm, "Неверный код. Для демо введите 1234");
+            return;
+          }
+          showErr(codeForm, "");
+          const existing = C.findByPhone(pendingPhone);
+          if (existing) {
+            C.loginByPhone(pendingPhone);
+            location.href = authNext();
+            return;
+          }
+          const np = loginRoot.querySelector("[data-new-phone]");
+          if (np) np.textContent = C.formatPhone(pendingPhone);
+          step("name");
+          const nameInput = loginRoot.querySelector("[data-name-form] [name=name]");
+          if (nameInput) nameInput.focus();
+        });
+        const change = codeForm.querySelector("[data-change-phone]");
+        if (change) {
+          change.addEventListener("click", function () {
+            if (resendTimer) clearInterval(resendTimer);
+            step("phone");
+            const input = loginRoot.querySelector("[data-phone-form] [name=phone]");
+            if (input) {
+              input.value = C.formatPhone(pendingPhone);
+              input.focus();
+            }
+          });
+        }
+        const resend = codeForm.querySelector("[data-resend]");
+        if (resend) {
+          resend.addEventListener("click", function () {
+            if (resendLeft > 0) return;
+            startResend();
+            showErr(codeForm, "");
+            const note = codeForm.querySelector("[data-resend-ok]");
+            if (note) {
+              note.hidden = false;
+              note.textContent = "Код отправлен повторно. Демо: код 1234, SMS пока не отправляются.";
+            }
+          });
+        }
+      }
+
+      const nameForm = loginRoot.querySelector("[data-name-form]");
+      if (nameForm) {
+        nameForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const name = ((nameForm.querySelector("[name=name]") || {}).value || "").trim();
+          if (name.length < 2) {
+            showErr(nameForm, "Введите имя");
+            return;
+          }
+          C.createAccount({ name: name, phone: pendingPhone });
+          location.href = authNext();
+        });
+      }
+
+      const emailForm = loginRoot.querySelector("[data-email-form]");
+      if (emailForm) {
+        emailForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const email = ((emailForm.querySelector("[name=email]") || {}).value || "").trim();
+          const password = (emailForm.querySelector("[name=password]") || {}).value || "";
+          if (!email) {
+            showErr(emailForm, "Введите почту");
+            return;
+          }
+          if (!C.isEmail(email)) {
+            showErr(emailForm, "Введите почту в формате name@example.com");
+            return;
+          }
+          if (!password) {
+            showErr(emailForm, "Введите пароль");
+            return;
+          }
+          const res = C.loginByEmail(email, password);
+          if (!res.ok) {
+            showErr(emailForm, "Неверная почта или пароль");
+            return;
+          }
+          location.href = authNext();
+        });
+      }
+    }
+  }
+
+  /* —— registration —— */
+  const regForm = document.querySelector("[data-register]");
+  if (regForm) {
+    if (C.auth()) {
+      location.replace("profile.html");
+    } else {
+      bindPhoneMask(regForm.querySelector("[name=phone]"));
+      regForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const name = ((regForm.querySelector("[name=name]") || {}).value || "").trim();
+        const phone = (regForm.querySelector("[name=phone]") || {}).value || "";
+        const email = ((regForm.querySelector("[name=email]") || {}).value || "").trim();
+        const password = (regForm.querySelector("[name=password]") || {}).value || "";
+        const repeat = (regForm.querySelector("[name=repeat]") || {}).value || "";
+        const consent = regForm.querySelector("[name=consent]");
+        if (name.length < 2) {
+          showErr(regForm, "Введите имя");
+          return;
+        }
+        if (!C.isPhone(phone)) {
+          showErr(regForm, "Введите номер телефона полностью, в формате +7 (999) 123-45-67");
+          return;
+        }
+        if (!email) {
+          showErr(regForm, "Введите почту");
+          return;
+        }
+        if (!C.isEmail(email)) {
+          showErr(regForm, "Введите почту в формате name@example.com");
+          return;
+        }
+        if (password.length < 8) {
+          showErr(regForm, "Пароль должен быть не короче 8 символов");
+          return;
+        }
+        if (password !== repeat) {
+          showErr(regForm, "Пароли не совпадают");
+          return;
+        }
+        if (!consent || !consent.checked) {
+          showErr(regForm, "Чтобы создать аккаунт, нужно согласие на обработку персональных данных");
+          return;
+        }
+        if (C.findByPhone(phone)) {
+          showErr(regForm, "Этот номер уже зарегистрирован. Войдите по телефону");
+          return;
+        }
+        if (C.findByEmail(email)) {
+          showErr(regForm, "Эта почта уже зарегистрирована. Войдите по почте и паролю");
+          return;
+        }
+        C.createAccount({ name: name, phone: phone, email: email, password: password });
+        location.href = "profile.html";
+      });
+    }
+  }
+
+  /* —— forgot password —— */
+  const forgotForm = document.querySelector("[data-forgot]");
+  if (forgotForm) {
+    forgotForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const email = ((forgotForm.querySelector("[name=email]") || {}).value || "").trim();
+      if (!email) {
+        showErr(forgotForm, "Введите почту");
+        return;
+      }
+      if (!C.isEmail(email)) {
+        showErr(forgotForm, "Введите почту в формате name@example.com");
+        return;
+      }
+      showErr(forgotForm, "");
+      const toast = forgotForm.querySelector("[data-toast]");
+      if (toast) {
+        toast.hidden = false;
+        toast.textContent =
+          "Это демо: письма не отправляются. Войдите по телефону или с тем паролем, который указали при регистрации.";
+      }
+    });
+  }
+
+  /* —— profile gate —— */
+  if (document.body.dataset.needAuth === "1" && !C.auth()) {
+    location.replace("login.html?next=" + encodeURIComponent((location.pathname.split("/").pop() || "profile.html") + (location.search || "")));
+    return;
+  }
+  function paintLoyaltyPanel() {
+    const loyPanel = document.querySelector("[data-loyalty-panel]");
+    if (!loyPanel) return;
+    if (C.auth() && window.HlebnoLoyalty) window.HlebnoLoyalty.paintPanel(loyPanel, C.auth());
+    else loyPanel.innerHTML = "";
+  }
+  paintLoyaltyPanel();
+  window.addEventListener("hlebno:auth", function () {
+    if (document.body.dataset.needAuth === "1" && !C.auth()) {
+      location.replace("login.html?next=" + encodeURIComponent((location.pathname.split("/").pop() || "profile.html") + (location.search || "")));
+      return;
+    }
+    paintLoyaltyPanel();
+  });
+  if (document.querySelector("[data-profile]") && C.auth()) {
+    const u = C.auth();
+    const name = document.querySelector("[data-profile-name]");
+    const phone = document.querySelector("[data-profile-phone]");
+    const mail = document.querySelector("[data-profile-email]");
+    const addr = document.querySelector("[data-profile-address]");
+    if (name) name.value = u.name || "";
+    if (phone) {
+      phone.value = u.phone ? C.formatPhone(u.phone) : "+7";
+      bindPhoneMask(phone);
+    }
+    if (mail) mail.value = u.email || "";
+    if (addr) addr.value = u.address || "";
+  }
+  const saveBtn = document.querySelector("[data-profile-save]");
+  if (saveBtn) {
+    saveBtn.addEventListener("click", function () {
+      const name = (document.querySelector("[data-profile-name]") || {}).value || "";
+      const phone = (document.querySelector("[data-profile-phone]") || {}).value || "";
+      const email = (document.querySelector("[data-profile-email]") || {}).value || "";
+      const address = (document.querySelector("[data-profile-address]") || {}).value || "";
+      const toast = document.querySelector("[data-toast]");
+      const errBox = document.querySelector("[data-profile] [data-err]") || document.querySelector("[data-err]");
+      function profileErr(text) {
+        if (errBox) {
+          errBox.hidden = !text;
+          errBox.textContent = text || "";
+        }
+      }
+      if (name.trim().length < 2) {
+        profileErr("Введите имя");
+        return;
+      }
+      if (phone && !C.isPhone(phone)) {
+        profileErr("Введите номер телефона полностью");
+        return;
+      }
+      if (email && !C.isEmail(email)) {
+        profileErr("Введите почту в формате name@example.com");
+        return;
+      }
+      const otherPhone = C.findByPhone(phone);
+      if (otherPhone && otherPhone.id !== C.auth().id) {
+        profileErr("Этот номер уже указан в другом аккаунте");
+        return;
+      }
+      const otherMail = email ? C.findByEmail(email) : null;
+      if (otherMail && otherMail.id !== C.auth().id) {
+        profileErr("Эта почта уже указана в другом аккаунте");
+        return;
+      }
+      profileErr("");
+      C.updateProfile({ name: name, phone: phone, email: email, address: address });
+      if (toast) {
+        toast.hidden = false;
+        toast.textContent = "Сохранено. Демо — данные остаются только в этом браузере.";
+      }
+    });
+  }
+
+  /* —— orders —— */
+  const ordersRoot = document.querySelector("[data-orders]");
+  if (ordersRoot) {
+    const list = C.orders();
+    if (!list.length) {
+      ordersRoot.innerHTML =
+        '<div class="empty" style="padding:40px 0;text-align:left"><p>Заказов пока нет. Когда оформите — они появятся здесь.</p><a class="btn" href="catalog.html" style="margin-top:20px">Смотреть каталог</a></div>';
+    } else {
+      ordersRoot.innerHTML = list
+        .map(function (o) {
+          const del =
+            o.method === "pickup"
+              ? "Самовывоз"
+              : o.fee === 0
+              ? "Доставка бесплатно"
+              : "Доставка, " + H.money(o.fee || 0);
+          const n = (o.items || []).reduce(function (s, it) {
+            return s + (it.qty || 0);
+          }, 0);
+          return (
+            '<div class="order"><div><b>Заказ ' +
+            o.id +
+            '</b><div class="st">Принят · демо · ' +
+            n +
+            " позици" +
+            (n === 1 ? "я" : n < 5 ? "и" : "й") +
+            " · " +
+            H.money(o.total) +
+            '</div></div><div class="st">' +
+            del +
+            "</div></div>"
+          );
+        })
+        .join("") + '<p class="demo" style="margin-top:20px">История хранится в этом браузере. Демо</p>';
+    }
+  }
+
+  /* —— contacts form —— */
+  const cform = document.querySelector("[data-contacts]");
+  if (cform) {
+    cform.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const toast = cform.querySelector("[data-toast]");
+      if (toast) {
+        toast.hidden = false;
+        toast.textContent = "Сообщение не отправлено — форма демонстрационная.";
+      }
+    });
+  }
+})();
