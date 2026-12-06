@@ -187,82 +187,172 @@
     return '<p class="winter-promo" data-winter-promo>×2 бонуса до 31 декабря · демо</p>';
   }
 
-  /* Редкий мелкий снег: canvas, не перехватывает клики, пауза на скрытой вкладке */
-  const snow = { canvas: null, ctx: null, flakes: [], raf: 0, last: 0, w: 0, h: 0 };
+  /* Настоящие шестилучевые снежинки: свои SVG, не символ ❄.
+     Не перехватывают клики, пауза на скрытой вкладке.
+     При prefers-reduced-motion остаются статичными. */
+  const FLAKE_COLORS = ["#4A86C5", "#6FA3D8", "#2F6DB0"];
+  function flakeArms(inner) {
+    let g = "";
+    for (let i = 0; i < 6; i++) {
+      g += '<g transform="rotate(' + (i * 60) + ' 16 16)">' + inner + "</g>";
+    }
+    return g;
+  }
+  function flakeSVG(inner) {
+    return (
+      '<svg viewBox="0 0 32 32" width="100%" height="100%" overflow="visible" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      flakeArms(inner) +
+      '<path d="M16 14.15 L17.6 15.05 17.6 16.95 16 17.85 14.4 16.95 14.4 15.05 Z"/>' +
+      "</svg>"
+    );
+  }
+  const FLAKE_SHAPES = [
+    flakeSVG(
+      '<path d="M16 16 V3"/>' +
+      '<path d="M16 10.1 L11.3 6.4 M16 10.1 L20.7 6.4"/>' +
+      '<path d="M16 6.5 L13.1 3.6 M16 6.5 L18.9 3.6"/>'
+    ),
+    flakeSVG(
+      '<path d="M16 16 V2.8"/>' +
+      '<path d="M16 11.2 L11.2 8.2 M16 11.2 L20.8 8.2"/>' +
+      '<path d="M16 7.6 L12.4 4.4 M16 7.6 L19.6 4.4"/>' +
+      '<path d="M16 4.6 L13.7 2.5 M16 4.6 L18.3 2.5"/>'
+    ),
+    flakeSVG(
+      '<path d="M16 16 V2.8"/>' +
+      '<path d="M16 10.4 L11.2 6.6 M11.2 6.6 L9.5 7.3 M11.2 6.6 L10.3 5"/>' +
+      '<path d="M16 10.4 L20.8 6.6 M20.8 6.6 L22.5 7.3 M20.8 6.6 L21.7 5"/>' +
+      '<path d="M16 6.2 L13.5 3.5 M16 6.2 L18.5 3.5"/>'
+    ),
+    flakeSVG(
+      '<path d="M16 16 V2.6"/>' +
+      '<path d="M16 12.2 L13.2 9.6 M16 12.2 L18.8 9.6"/>' +
+      '<path d="M16 8.8 L12 5.4 M16 8.8 L20 5.4"/>' +
+      '<path d="M16 5.4 L13.6 3.1 M16 5.4 L18.4 3.1"/>'
+    ),
+  ];
+
+  const snow = { layer: null, flakes: [], raf: 0, last: 0, w: 0, h: 0, seeded: false };
 
   function reducedMotion() {
     return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
   function snowWanted() {
-    if (!atLeast("quiet") || reducedMotion()) return false;
+    if (!atLeast("quiet")) return false;
     const home = document.body && document.body.classList.contains("home");
     const open = document.body && document.body.classList.contains("nav-open");
     return !!(home || open);
   }
-  function ensureCanvas() {
-    if (snow.canvas) return snow.canvas;
-    const c = document.createElement("canvas");
-    c.className = "winter-snow";
-    c.setAttribute("aria-hidden", "true");
-    document.body.appendChild(c);
-    snow.canvas = c;
-    snow.ctx = c.getContext("2d");
-    return c;
+  function flakeCount() {
+    const mobile = snow.w < 800;
+    const quiet = !atLeast("showcase");
+    if (mobile) return quiet ? 10 : 13;
+    return quiet ? 18 : 22;
   }
-  function resizeSnow() {
-    if (!snow.canvas) return;
-    const dpr = Math.min(w.devicePixelRatio || 1, 2);
+  function ensureLayer() {
+    if (snow.layer) return snow.layer;
+    const el = document.createElement("div");
+    el.className = "winter-snow";
+    el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el);
+    snow.layer = el;
+    return el;
+  }
+  function makeFlake(i) {
+    const size = 14 + Math.random() * 18;
+    const x = size / 2 + Math.random() * Math.max(1, snow.w - size);
+    const y = Math.random() * snow.h;
+    const f = {
+      x: x,
+      y: y,
+      s: size,
+      v: 16 + Math.random() * 14,
+      amp: 10 + Math.random() * 16,
+      phase: Math.random() * Math.PI * 2,
+      sway: 0.7 + Math.random() * 0.9,
+      rot: Math.random() * 360,
+      rotV: (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 12),
+      color: FLAKE_COLORS[i % FLAKE_COLORS.length],
+      opacity: 0.62 + Math.random() * 0.26,
+      shape: i % FLAKE_SHAPES.length,
+      el: null,
+    };
+    const el = document.createElement("span");
+    el.className = "winter-flake";
+    el.style.color = f.color;
+    el.style.opacity = String(f.opacity);
+    el.style.width = f.s + "px";
+    el.style.height = f.s + "px";
+    el.innerHTML = FLAKE_SHAPES[f.shape];
+    f.el = el;
+    placeFlake(f);
+    return f;
+  }
+  function placeFlake(f) {
+    const sway = Math.sin(f.phase) * f.amp;
+    f.el.style.transform =
+      "translate(" + (f.x + sway - f.s / 2).toFixed(1) + "px," +
+      (f.y - f.s / 2).toFixed(1) + "px) rotate(" + f.rot.toFixed(1) + "deg)";
+  }
+  function seedFlakes() {
+    const layer = ensureLayer();
+    layer.innerHTML = "";
     snow.w = w.innerWidth;
     snow.h = w.innerHeight;
-    snow.canvas.width = Math.floor(snow.w * dpr);
-    snow.canvas.height = Math.floor(snow.h * dpr);
-    snow.canvas.style.width = snow.w + "px";
-    snow.canvas.style.height = snow.h + "px";
-    snow.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.max(16, Math.round((snow.w * snow.h) / 20000));
+    const n = flakeCount();
     snow.flakes = [];
-    for (let i = 0; i < n; i++) {
-      snow.flakes.push({
-        x: Math.random() * snow.w,
-        y: Math.random() * snow.h,
-        r: 0.8 + Math.random() * 1.6,
-        v: 8 + Math.random() * 14,
-        drift: (Math.random() - 0.5) * 12,
-        o: 0.38 + Math.random() * 0.4,
-      });
+    for (let i = 0; i < n; i++) snow.flakes.push(makeFlake(i));
+    snow.flakes.forEach(function (f) { layer.appendChild(f.el); });
+    snow.seeded = true;
+  }
+  function resizeSnow() {
+    const prevW = snow.w, prevH = snow.h;
+    snow.w = w.innerWidth;
+    snow.h = w.innerHeight;
+    if (!snow.seeded || snow.flakes.length !== flakeCount()) {
+      seedFlakes();
+      return;
     }
+    snow.flakes.forEach(function (f) {
+      if (prevW) f.x = f.x * snow.w / prevW;
+      if (prevH) f.y = f.y * snow.h / prevH;
+      placeFlake(f);
+    });
   }
   function tickSnow(ts) {
-    if (!snowWanted() || document.hidden) {
+    if (!snowWanted() || document.hidden || reducedMotion()) {
       snow.raf = 0;
+      snow.last = 0;
       return;
     }
     if (!snow.last) snow.last = ts;
     const dt = Math.min(0.05, (ts - snow.last) / 1000);
     snow.last = ts;
-    const ctx = snow.ctx;
-    ctx.clearRect(0, 0, snow.w, snow.h);
     snow.flakes.forEach(function (f) {
       f.y += f.v * dt;
-      f.x += f.drift * dt;
-      if (f.y > snow.h + 4) { f.y = -4; f.x = Math.random() * snow.w; }
-      if (f.x < -4) f.x = snow.w + 4;
-      if (f.x > snow.w + 4) f.x = -4;
-      ctx.beginPath();
-      ctx.fillStyle = "rgba(255,255,255," + f.o + ")";
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.fillStyle = "rgba(70,68,64," + (f.o * 0.25) + ")";
-      ctx.arc(f.x + 0.3, f.y + 0.3, f.r * 0.7, 0, Math.PI * 2);
-      ctx.fill();
+      f.phase += f.sway * dt;
+      f.rot += f.rotV * dt;
+      if (f.y - f.s / 2 > snow.h) {
+        f.y = -f.s;
+        f.x = f.s / 2 + Math.random() * Math.max(1, snow.w - f.s);
+      }
+      placeFlake(f);
     });
     snow.raf = w.requestAnimationFrame(tickSnow);
   }
   function startSnow() {
-    ensureCanvas();
-    resizeSnow();
-    snow.canvas.hidden = false;
+    ensureLayer();
+    if (!snow.seeded || snow.flakes.length !== flakeCount()) seedFlakes();
+    else {
+      snow.w = w.innerWidth;
+      snow.h = w.innerHeight;
+    }
+    snow.layer.hidden = false;
+    if (reducedMotion()) {
+      if (snow.raf) { w.cancelAnimationFrame(snow.raf); snow.raf = 0; }
+      snow.last = 0;
+      return;
+    }
     if (!snow.raf) {
       snow.last = 0;
       snow.raf = w.requestAnimationFrame(tickSnow);
@@ -271,10 +361,7 @@
   function stopSnow() {
     if (snow.raf) { w.cancelAnimationFrame(snow.raf); snow.raf = 0; }
     snow.last = 0;
-    if (snow.canvas) {
-      if (snow.ctx) snow.ctx.clearRect(0, 0, snow.w, snow.h);
-      snow.canvas.hidden = true;
-    }
+    if (snow.layer) snow.layer.hidden = true;
   }
   function syncSnow() {
     if (snowWanted()) startSnow();
