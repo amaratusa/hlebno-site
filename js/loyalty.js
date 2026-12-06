@@ -174,7 +174,7 @@
         "</g>";
     }
     return (
-      '<svg viewBox="0 0 158.6 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<svg viewBox="0 0 158.6 100" width="100%" height="100%" overflow="hidden" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       inner +
       "</svg>"
     );
