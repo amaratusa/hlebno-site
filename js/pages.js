@@ -303,6 +303,13 @@
     });
   }
 
+  if (!window.__hlebnoCartLoyaltyBound) {
+    window.__hlebnoCartLoyaltyBound = true;
+    window.addEventListener("hlebno:loyalty", function () {
+      if (document.querySelector("[data-cart]")) renderCart();
+    });
+  }
+
   /* —— checkout —— */
   const chk = document.querySelector("[data-checkout]");
   if (chk) renderCheckout();

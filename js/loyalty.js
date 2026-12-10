@@ -399,6 +399,20 @@
     };
   }
 
+  function switchControl(on, enabled) {
+    const id = "loy-redeem-" + Math.random().toString(36).slice(2, 8);
+    return (
+      '<div class="loy-apply-sw">' +
+      '<label class="loy-apply-cap" for="' + id + '">Списать бонусы</label>' +
+      '<span class="loy-sw' + (on ? " is-on" : "") + (enabled ? "" : " is-off") + '">' +
+      '<input id="' + id + '" type="checkbox" data-loy-redeem role="switch" aria-label="Списать бонусы"' +
+      (on ? " checked" : "") +
+      (enabled ? "" : " disabled") +
+      ">" +
+      "<i></i></span></div>"
+    );
+  }
+
   function applyHTML(user, payable, opts) {
     opts = opts || {};
     const q = quoteApply(user, payable);
@@ -408,21 +422,17 @@
         q: q,
         html:
           '<div class="loy-apply is-guest">' +
-          '<p class="loy-apply-lead">Войдите, чтобы получить +' + q.earn + " бонусов</p>" +
+          '<div class="loy-apply-row">' +
+          '<div class="loy-apply-meta"><b>Бонусы</b><span>После входа</span></div>' +
+          switchControl(false, false) +
+          "</div>" +
+          '<p class="loy-apply-hint demo">Списание доступно после входа. ' +
           '<a class="loy-apply-link" href="login.html?next=' + encodeURIComponent(next) + '">Войти</a>' +
-          '<p class="demo">Начислим после доставки, 1 бонус = 1\u00a0₽. Демо</p>' +
+          ". Начислим +" + q.earn + " бонусов после доставки, 1 бонус = 1\u00a0₽. Демо</p>" +
           "</div>"
       };
     }
-    const swCls = "loy-sw" + (q.wanted ? " is-on" : "") + (q.canRedeem ? "" : " is-off");
-    const sw =
-      '<button type="button" class="' + swCls + '" data-loy-redeem' +
-      (q.canRedeem ? ' aria-pressed="' + (q.wanted ? "true" : "false") + '"' : " disabled aria-disabled=\"true\"") +
-      ' aria-label="Списать бонусы">' +
-      "<i></i></button>";
-    const cap = q.canRedeem
-      ? "Списать бонусы"
-      : "Списать бонусы";
+    const sw = switchControl(q.wanted, q.canRedeem);
     const hint = q.canRedeem
       ? "До " + money(q.maxRedeem) + ". 1 бонус = 1\u00a0₽, не больше 30% суммы. Демо"
       : (q.reason || "Списать бонусы сейчас нельзя.") + " Демо";
@@ -437,10 +447,8 @@
         "<b>" + escapeHtml(q.level.name) + " · " + q.pct + "%</b>" +
         "<span>" + money(q.bonus) + " бонусов</span>" +
         "</div>" +
-        '<div class="loy-apply-sw">' +
-        '<span class="loy-apply-cap">' + cap + "</span>" +
         sw +
-        "</div></div>" +
+        "</div>" +
         '<p class="loy-apply-hint demo">' + escapeHtml(hint) + "</p>" +
         "</div>"
     };
@@ -512,12 +520,10 @@
     save(all);
   }
 
-  document.addEventListener("click", function (e) {
-    const sw = e.target.closest("[data-loy-redeem]");
-    if (!sw || sw.disabled || sw.getAttribute("aria-disabled") === "true") return;
-    e.preventDefault();
-    e.stopPropagation();
-    setRedeemWanted(!redeemWanted());
+  document.addEventListener("change", function (e) {
+    const sw = e.target && e.target.closest ? e.target.closest("[data-loy-redeem]") : null;
+    if (!sw || sw.type !== "checkbox" || sw.disabled) return;
+    setRedeemWanted(!!sw.checked);
   });
 
   w.HlebnoLoyalty = {
