@@ -409,22 +409,26 @@
     });
   }
 
-  const profileRoot = document.querySelector("[data-cabinet]");
-  const orderRoot = document.querySelector("[data-order-page]");
-  if (profileRoot && C.auth()) {
-    paintProfile(profileRoot);
+  function mountCabinet() {
+    const profileRoot = document.querySelector("[data-cabinet]");
+    const orderRoot = document.querySelector("[data-order-page]");
+    if (profileRoot && C.auth()) paintProfile(profileRoot);
+    if (orderRoot && C.auth()) paintOrder(orderRoot);
+  }
+  if (!window.__hlebnoCabAuth) {
+    window.__hlebnoCabAuth = true;
     window.addEventListener("hlebno:auth", function () {
-      if (C.auth()) paintProfile(profileRoot);
+      const profileRoot = document.querySelector("[data-cabinet]");
+      if (profileRoot && C.auth()) paintProfile(profileRoot);
     });
   }
-  if (orderRoot && C.auth()) {
-    paintOrder(orderRoot);
-  }
+  mountCabinet();
 
   window.HlebnoCabinet = {
     greeting: greeting,
     moneySuper: moneySuper,
     repeatOrder: repeatOrder,
     yearSavings: yearSavings,
+    mount: mountCabinet,
   };
 })();

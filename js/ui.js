@@ -1,6 +1,31 @@
 (function () {
   const cart = window.HlebnoCart;
 
+  const tabbar = document.createElement("nav");
+  tabbar.className = "tabbar";
+  tabbar.setAttribute("aria-label", "Разделы");
+  tabbar.innerHTML =
+    '<a href="index.html" data-tab="home" data-nav>' +
+    '<span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>' +
+    "<span>Главная</span></a>" +
+    '<a href="catalog.html" data-tab="catalog" data-nav>' +
+    '<span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>' +
+    "<span>Каталог</span></a>" +
+    '<a href="login.html" data-tab="cabinet" data-account data-nav>' +
+    '<span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>' +
+    "<span>Кабинет</span></a>" +
+    '<a href="cart.html" data-tab="cart" data-nav>' +
+    '<span class="tab-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>' +
+    '<span class="n" data-cart-badge hidden></span></span>' +
+    "<span>Корзина</span></a>" +
+    '<button type="button" data-tab="menu" data-tab-menu aria-expanded="false" aria-controls="drawer">' +
+    '<span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>' +
+    "<span>Меню</span></button>";
+  document.body.appendChild(tabbar);
+
+  const shells = new Map();
+  const inflight = new Map();
+
   function paintAccountLinks() {
     const auth = cart && cart.auth();
     document.querySelectorAll("[data-account]").forEach(function (a) {
@@ -28,30 +53,95 @@
   const burger = document.querySelector(".burger");
   const drawer = document.getElementById("drawer");
   const closeBtn = document.querySelector(".drawer-close");
-  function openNav() {
-    document.body.classList.add("nav-open");
-    if (drawer) drawer.removeAttribute("hidden");
-    if (burger) burger.setAttribute("aria-expanded", "true");
+  function setInert(on) {
+    ["header.hdr", "main", "footer"].forEach(function (sel) {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      if (on) el.setAttribute("inert", "");
+      else el.removeAttribute("inert");
+    });
   }
-  function closeNav() {
+  function menuTrigger() {
+    const menuBtn = document.querySelector("[data-tab-menu]");
+    if (menuBtn && menuBtn.offsetParent) return menuBtn;
+    return burger;
+  }
+  function openNav() {
+    if (!drawer) return;
+    document.body.classList.add("nav-open");
+    drawer.removeAttribute("hidden");
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "true");
+    drawer.setAttribute("aria-label", "Меню");
+    setInert(true);
+    if (burger) burger.setAttribute("aria-expanded", "true");
+    const menuBtn = document.querySelector("[data-tab-menu]");
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", "true");
+    paintTabs();
+    const close = drawer.querySelector(".drawer-close");
+    if (close) close.focus();
+  }
+  function closeNav(opts) {
+    opts = opts || {};
+    const was = document.body.classList.contains("nav-open");
     document.body.classList.remove("nav-open");
     if (drawer) drawer.setAttribute("hidden", "");
+    setInert(false);
     if (burger) burger.setAttribute("aria-expanded", "false");
+    const menuBtn = document.querySelector("[data-tab-menu]");
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
+    paintTabs();
+    if (was && opts.focus) {
+      const back = menuTrigger();
+      if (back && typeof back.focus === "function") back.focus();
+    }
   }
   if (burger) {
     burger.addEventListener("click", function () {
-      if (document.body.classList.contains("nav-open")) closeNav();
+      if (document.body.classList.contains("nav-open")) closeNav({ focus: true });
       else openNav();
     });
   }
-  if (closeBtn) closeBtn.addEventListener("click", closeNav);
+  if (closeBtn) closeBtn.addEventListener("click", function () { closeNav({ focus: true }); });
   if (drawer) {
     drawer.querySelectorAll("a").forEach(function (a) {
       a.addEventListener("click", closeNav);
     });
   }
+  function drawerFocusables() {
+    if (!drawer) return [];
+    return Array.prototype.filter.call(
+      drawer.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      function (el) {
+        if (el.closest("[hidden]")) return false;
+        return el.getClientRects().length > 0;
+      }
+    );
+  }
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeNav();
+    const navOpen = document.body.classList.contains("nav-open");
+    if (e.key === "Escape") {
+      if (document.body.classList.contains("loy-qr-open")) return;
+      if (document.body.classList.contains("cab-sheet-open")) return;
+      if (window.HlebnoSheet && window.HlebnoSheet.isOpen()) return;
+      if (!navOpen) return;
+      e.preventDefault();
+      closeNav({ focus: true });
+      return;
+    }
+    if (e.key !== "Tab" || !navOpen || !drawer) return;
+    const nodes = drawerFocusables();
+    if (!nodes.length) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !drawer.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !drawer.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
   });
 
   /* Демо-данные плашки кабинета: карта, бонусы, прогресс уровня и статус заказа только для прототипа */
@@ -300,6 +390,216 @@
     paintAccountLinks();
     paintAccountCard();
     if (window.HlebnoLoyalty && !cart.auth()) window.HlebnoLoyalty.closeQr();
+  });
+
+  function pageName(pathAndSearch) {
+    const u = new URL(pathAndSearch, location.origin);
+    let name = u.pathname.split("/").pop() || "index";
+    name = name.replace(/\.html$/, "");
+    if (!name || name === "home") name = "index";
+    return name + u.search;
+  }
+  function activeTabName() {
+    if (document.body.classList.contains("nav-open")) return "menu";
+    const name = pageName(location.pathname + location.search).split("?")[0];
+    if (name === "index") return "home";
+    if (name === "catalog" || name === "menu" || name === "product") return "catalog";
+    if (name === "cart" || name === "checkout") return "cart";
+    if (name === "profile" || name === "login" || name === "register" || name === "forgot" || name === "settings" || name === "orders") return "cabinet";
+    return "";
+  }
+  function paintTabs() {
+    const current = activeTabName();
+    const open = document.body.classList.contains("nav-open");
+    tabbar.querySelectorAll("[data-tab]").forEach(function (el) {
+      const on = el.getAttribute("data-tab") === current;
+      el.classList.toggle("is-on", on);
+      if (el.tagName === "A") {
+        if (on) el.setAttribute("aria-current", "page");
+        else el.removeAttribute("aria-current");
+      }
+    });
+    const menuBtn = tabbar.querySelector("[data-tab-menu]");
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (burger) burger.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function bodyAttrs(el) {
+    const attrs = [];
+    Array.prototype.forEach.call(el.attributes, function (a) {
+      if (a.name !== "class") attrs.push([a.name, a.value]);
+    });
+    return attrs;
+  }
+  function shellFrom(doc, title, className) {
+    const main = doc.querySelector ? doc.querySelector("main") : null;
+    const footer = doc.querySelector ? doc.querySelector("footer") : null;
+    return {
+      title: title,
+      className: className || "",
+      attrs: bodyAttrs(doc.body || doc),
+      main: main ? main.outerHTML : "",
+      footer: footer ? footer.outerHTML : "",
+    };
+  }
+  function snapshotHere() {
+    shells.set(location.pathname + location.search, shellFrom(document, document.title, document.body.className));
+  }
+  function parseShell(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    return shellFrom(doc, doc.title, doc.body ? doc.body.className : "");
+  }
+  function prefetch(href) {
+    const abs = new URL(href, location.href);
+    const key = abs.pathname + abs.search;
+    if (shells.has(key)) return Promise.resolve();
+    if (inflight.has(key)) return inflight.get(key);
+    const link = document.createElement("link");
+    link.rel = "prefetch";
+    link.as = "document";
+    link.href = abs.href;
+    document.head.appendChild(link);
+    const job = fetch(abs.href, { credentials: "same-origin" }).then(function (res) {
+      if (!res.ok) throw new Error("prefetch");
+      return res.text();
+    }).then(function (html) {
+      shells.set(key, parseShell(html));
+    }).catch(function () { /* переход уйдёт обычной загрузкой */ }).finally(function () {
+      inflight.delete(key);
+    });
+    inflight.set(key, job);
+    return job;
+  }
+  function applyShell(shell) {
+    document.title = shell.title || document.title;
+    document.body.className = (shell.className || "").replace(/\bnav-open\b/g, " ").replace(/\s+/g, " ").trim();
+    Array.prototype.map.call(document.body.attributes, function (a) { return a.name; }).forEach(function (name) {
+      if (name !== "class") document.body.removeAttribute(name);
+    });
+    (shell.attrs || []).forEach(function (pair) {
+      if (pair[0] === "class") return;
+      document.body.setAttribute(pair[0], pair[1]);
+    });
+    const main = document.querySelector("main");
+    if (main && shell.main) main.outerHTML = shell.main;
+    const footer = document.querySelector("footer");
+    if (shell.footer) {
+      if (footer) footer.outerHTML = shell.footer;
+      else tabbar.insertAdjacentHTML("beforebegin", shell.footer);
+    } else if (footer) footer.remove();
+  }
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error(src)); };
+      document.body.appendChild(s);
+    });
+  }
+  function remount() {
+    const jobs = [];
+    if (document.getElementById("carousel")) {
+      if (window.HlebnoCarouselBoot) window.HlebnoCarouselBoot();
+      else jobs.push(loadScript("js/carousel.js"));
+    }
+    const cab = document.querySelector("[data-cabinet], [data-order-page]");
+    if (cab) {
+      if (window.HlebnoCabinet && window.HlebnoCabinet.mount) window.HlebnoCabinet.mount();
+      else jobs.push(loadScript("js/cabinet.js"));
+    }
+    return Promise.all(jobs).then(function () {
+      if (window.HlebnoPages && window.HlebnoPages.mount) window.HlebnoPages.mount();
+      if (window.HlebnoQuick) window.HlebnoQuick.paint();
+      ensureScroll();
+      paintAccountLinks();
+      paintAccountCard();
+      paintDrawerCart();
+      paintTabs();
+    });
+  }
+  function navigate(href, opts) {
+    opts = opts || {};
+    const push = opts.push !== false;
+    const abs = new URL(href, location.href);
+    const key = abs.pathname + abs.search;
+    const here = location.pathname + location.search;
+    if (push && pageName(key) === pageName(here)) {
+      closeNav({ focus: false });
+      window.scrollTo(0, 0);
+      paintTabs();
+      return Promise.resolve();
+    }
+    const pending = shells.has(key) ? Promise.resolve() : prefetch(abs.href);
+    return pending.then(function () {
+      const shell = shells.get(key);
+      if (!shell) {
+        location.href = abs.href;
+        return;
+      }
+      if (window.HlebnoCarousel && window.HlebnoCarousel.pause) window.HlebnoCarousel.pause();
+      closeNav();
+      if (window.HlebnoSheet && window.HlebnoSheet.isOpen()) window.HlebnoSheet.close();
+      applyShell(shell);
+      if (push) history.pushState({ hlebno: 1 }, "", key);
+      window.scrollTo(0, 0);
+      return remount();
+    });
+  }
+
+  tabbar.addEventListener("click", function (e) {
+    const menu = e.target.closest("[data-tab-menu]");
+    if (menu) {
+      if (document.body.classList.contains("nav-open")) closeNav({ focus: true });
+      else openNav();
+      return;
+    }
+    const a = e.target.closest("a[data-nav]");
+    if (!a) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    const tab = a.getAttribute("data-tab");
+    tabbar.querySelectorAll("[data-tab]").forEach(function (el) {
+      const on = el.getAttribute("data-tab") === tab;
+      el.classList.toggle("is-on", on);
+      if (el.tagName === "A") {
+        if (on) el.setAttribute("aria-current", "page");
+        else el.removeAttribute("aria-current");
+      }
+    });
+    navigate(a.getAttribute("href"));
+  });
+
+  function ensureScroll() {
+    const narrow = window.matchMedia("(max-width: 768px)").matches && !document.body.classList.contains("home");
+    let scroller = document.querySelector(".mob-scroll");
+    const main = document.querySelector("main");
+    const footer = document.querySelector("footer");
+    if (!main) return;
+    if (narrow) {
+      if (!scroller) {
+        scroller = document.createElement("div");
+        scroller.className = "mob-scroll";
+        main.before(scroller);
+      }
+      if (main.parentElement !== scroller) scroller.appendChild(main);
+      if (footer && footer.parentElement !== scroller) scroller.appendChild(footer);
+      return;
+    }
+    if (!scroller) return;
+    const parent = scroller.parentNode;
+    while (scroller.firstChild) parent.insertBefore(scroller.firstChild, scroller);
+    scroller.remove();
+  }
+
+  snapshotHere();
+  history.replaceState({ hlebno: 1 }, "", location.pathname + location.search);
+  ["index.html", "catalog.html", "cart.html", "login.html", "profile.html"].forEach(prefetch);
+  ensureScroll();
+  paintTabs();
+  const scrollMq = window.matchMedia("(max-width: 768px)");
+  if (scrollMq.addEventListener) scrollMq.addEventListener("change", ensureScroll);
+  window.addEventListener("popstate", function () {
+    navigate(location.pathname + location.search, { push: false });
   });
 })();
 
@@ -599,7 +899,8 @@
   }
 
   document.querySelectorAll('a[href="cart.html"]').forEach(function (a) {
-    // На самой странице корзины иконка тоже открывает шторку; прямой заход на /cart остаётся.
+    // Вкладка «Корзина» открывает страницу. Иконка в шапке по-прежнему открывает шторку.
+    if (a.closest(".tabbar")) return;
     a.addEventListener("click", intercept);
   });
 

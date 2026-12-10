@@ -3,6 +3,7 @@
   const C = window.HlebnoCart;
   if (!H || !C) return;
 
+  function mount() {
   function el(html) {
     const t = document.createElement("template");
     t.innerHTML = html.trim();
@@ -871,13 +872,16 @@
     else loyPanel.innerHTML = "";
   }
   paintLoyaltyPanel();
-  window.addEventListener("hlebno:auth", function () {
-    if (document.body.dataset.needAuth === "1" && !C.auth()) {
-      location.replace("login.html?next=" + encodeURIComponent((location.pathname.split("/").pop() || "profile.html") + (location.search || "")));
-      return;
-    }
-    paintLoyaltyPanel();
-  });
+  if (!window.__hlebnoPagesAuthBound) {
+    window.__hlebnoPagesAuthBound = true;
+    window.addEventListener("hlebno:auth", function () {
+      if (document.body.dataset.needAuth === "1" && !C.auth()) {
+        location.replace("login.html?next=" + encodeURIComponent((location.pathname.split("/").pop() || "profile.html") + (location.search || "")));
+        return;
+      }
+      paintLoyaltyPanel();
+    });
+  }
   if (document.querySelector("[data-profile]") && C.auth()) {
     const u = C.auth();
     const name = document.querySelector("[data-profile-name]");
@@ -987,4 +991,8 @@
       }
     });
   }
+  }
+
+  window.HlebnoPages = { mount: mount };
+  mount();
 })();

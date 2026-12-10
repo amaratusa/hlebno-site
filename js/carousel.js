@@ -1,9 +1,10 @@
-(function () {
+function bootCarousel() {
   const products = window.HLEBNO_PRODUCTS || [];
   const root = document.getElementById("carousel");
   const viewport = document.getElementById("viewport");
   const caption = document.getElementById("caption");
-  if (!root || !products.length) return;
+  if (!root || !viewport || !caption || !products.length || root.dataset.booted === "1") return;
+  root.dataset.booted = "1";
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -133,6 +134,7 @@
   }
 
   function tick() {
+    if (!root.isConnected) { stop(); return; }
     if (hovering || document.hidden) return;
     if (locked) {
       timer = window.setTimeout(tick, 80);
@@ -227,11 +229,13 @@
 
   window.addEventListener("pointerup", onPointerEnd, { passive: false });
   window.addEventListener("pointercancel", () => {
+    if (!root.isConnected) return;
     pointerStart = null;
     resumeAfterInteraction();
   });
 
   window.addEventListener("keydown", (event) => {
+    if (!root.isConnected) return;
     if (event.key === "ArrowLeft") {
       goTo(index - 1, -1).then(() => resumeAfterInteraction());
     }
@@ -241,6 +245,7 @@
   });
 
   document.addEventListener("visibilitychange", () => {
+    if (!root.isConnected) return;
     if (document.hidden) {
       stop();
       return;
@@ -249,6 +254,7 @@
   });
 
   window.addEventListener("pageshow", () => {
+    if (!root.isConnected) return;
     clearHover(true);
   });
 
@@ -271,4 +277,6 @@
     reset: () => clearHover(true),
     isHovering: () => hovering,
   };
-})();
+}
+bootCarousel();
+window.HlebnoCarouselBoot = bootCarousel;
