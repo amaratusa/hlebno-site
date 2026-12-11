@@ -933,3 +933,111 @@ main,.ft,.ft-home{
 :root[data-theme="dark"] .loy-sw.is-on i{background:var(--on-ink)}
 .slide img{width:min(790px,96%);height:94%;filter:drop-shadow(0 10px 10px rgba(75,52,37,.16))}
 :root[data-theme="dark"] .slide img{filter:drop-shadow(0 16px 22px rgba(0,0,0,.32))}
+
+
+/* ===== Жидкое стекло (iOS 26) =====
+   Только на закреплённых и всплывающих элементах: шапка, нижние вкладки, меню-шторка,
+   корзина и чек. Карточки и фото без стекла, чтобы не тормозить слабые телефоны.
+   Chromium дополнительно получает преломление по краям (js/glass.js), остальные браузеры — матовое стекло. */
+:root{
+  --glass-blur:22px;--glass-sat:1.7;
+  --glass-bg:rgba(250,247,242,.72);
+  --glass-bg-strong:rgba(250,247,242,.88);
+  --glass-bg-drawer:rgba(250,247,242,.80);
+  --glass-edge:rgba(255,255,255,.62);
+  --glass-edge-soft:rgba(255,255,255,.34);
+  --glass-sheen:rgba(255,255,255,.55);
+  --glass-rim:rgba(60,45,30,.10);
+  --glass-shadow:0 10px 30px rgba(40,28,16,.16),0 2px 6px rgba(40,28,16,.08);
+  --glass-chip:rgba(255,255,255,.52);
+}
+:root[data-theme="dark"]{
+  --glass-bg:rgba(34,30,27,.64);
+  --glass-bg-strong:rgba(28,25,23,.88);
+  --glass-bg-drawer:rgba(28,25,23,.78);
+  --glass-edge:rgba(255,255,255,.22);
+  --glass-edge-soft:rgba(255,255,255,.10);
+  --glass-sheen:rgba(255,255,255,.13);
+  --glass-rim:rgba(0,0,0,.35);
+  --glass-shadow:0 12px 34px rgba(0,0,0,.50),0 2px 8px rgba(0,0,0,.30);
+  --glass-chip:rgba(255,255,255,.14);
+}
+
+.hdr,.tabbar,.drawer,.sheet,.cab-sheet{
+  background:
+    linear-gradient(180deg,var(--glass-sheen) 0,rgba(255,255,255,0) 46%),
+    var(--glass-bg);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+
+/* Шапка: стекло с тонкой кромкой снизу и бликом сверху. */
+.hdr{
+  box-shadow:inset 0 1px 0 var(--glass-edge),0 1px 0 var(--glass-rim),0 8px 24px -14px rgba(40,28,16,.30);
+}
+:root[data-theme="dark"] .hdr{box-shadow:inset 0 1px 0 var(--glass-edge-soft),0 1px 0 var(--glass-rim),0 8px 24px -14px rgba(0,0,0,.6)}
+
+/* Меню на весь экран: стекло плотнее, чтобы крупные пункты читались поверх страницы. */
+.drawer{
+  background:
+    linear-gradient(180deg,var(--glass-sheen) 0,rgba(255,255,255,0) 30%),
+    var(--glass-bg-drawer);
+  -webkit-backdrop-filter:blur(30px) saturate(var(--glass-sat));
+  backdrop-filter:blur(30px) saturate(var(--glass-sat));
+}
+.drawer-account{
+  background:var(--glass-chip);
+  box-shadow:inset 0 1px 0 var(--glass-edge),inset 0 0 0 1px var(--glass-edge-soft);
+}
+
+/* Шторки: корзина и чек заказа. */
+.sheet,.cab-sheet{
+  background:
+    linear-gradient(180deg,var(--glass-sheen) 0,rgba(255,255,255,0) 22%),
+    var(--glass-bg-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 1px 0 0 var(--glass-edge-soft),inset -1px 0 0 var(--glass-edge-soft),
+    0 -14px 44px rgba(17,17,17,.20);
+}
+.sheet-line,.sheet-foot,.cab-receipt-row{border-color:var(--glass-rim)}
+.sheet-handle{background:var(--soft);opacity:.55}
+.sheet-line img{box-shadow:0 0 0 1px var(--glass-edge-soft)}
+
+@media (max-width:768px){
+  /* Нижние вкладки — плавающая стеклянная капсула, как в iOS 26. */
+  :root{--tabbar-gap:10px}
+  .tabbar{
+    left:12px;right:12px;bottom:calc(var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
+    height:var(--tabbar-h);padding:0 6px;
+    border:0;border-radius:28px;
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge),inset 0 -1px 0 var(--glass-edge-soft),
+      inset 0 0 0 1px var(--glass-edge-soft),var(--glass-shadow);
+  }
+  .tabbar a,.tabbar button{color:var(--mute);margin:4px 2px;border-radius:22px;transition:background-color .2s}
+  .tabbar a.is-on,.tabbar button.is-on{
+    background:var(--glass-chip);
+    box-shadow:inset 0 1px 0 var(--glass-edge),inset 0 0 0 1px var(--glass-edge-soft);
+  }
+  body{padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) + env(safe-area-inset-bottom,0px))}
+  body:not(.home){padding-bottom:0}
+  .mob-scroll{padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) + 8px + env(safe-area-inset-bottom,0px))}
+  .drawer{padding-bottom:calc(12px + var(--tabbar-h) + var(--tabbar-gap) + env(safe-area-inset-bottom,0px))}
+}
+
+/* Без backdrop-filter или при reduce-transparency — плотная подложка без стекла. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .hdr,.tabbar,.drawer,.sheet,.cab-sheet{background:var(--bg)}
+  .tabbar{background:var(--panel)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .hdr,.tabbar,.drawer,.sheet,.cab-sheet{
+    background:var(--bg);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  .tabbar{background:var(--panel)}
+}
+@media (prefers-reduced-motion:reduce){
+  .tabbar a,.tabbar button{transition:none}
+}
