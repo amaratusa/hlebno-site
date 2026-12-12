@@ -922,9 +922,12 @@
   function paint(el) {
     const id = el.getAttribute("data-quick");
     const q = C.qty(id);
+    const wide = el.classList.contains("quick-row");
     if (q < 1) {
       el.classList.remove("is-on");
-      el.innerHTML = '<button type="button" class="quick-plus" data-qinc aria-label="Добавить в корзину">+</button>';
+      el.innerHTML = wide
+        ? '<button type="button" class="quick-add" data-qinc>В корзину</button>'
+        : '<button type="button" class="quick-plus" data-qinc aria-label="Добавить в корзину">+</button>';
     } else {
       el.classList.add("is-on");
       el.innerHTML =

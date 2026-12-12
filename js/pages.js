@@ -41,7 +41,6 @@
         '" alt="' +
         (p.alt || p.t) +
         '"></a>' +
-        (out ? "" : '<div class="quick" data-quick="' + id + '"></div>') +
         "</div><h3><a href=\"product.html?id=" +
         id +
         '">' +
@@ -52,7 +51,9 @@
         w +
         "</span><span>" +
         price +
-        "</span></div></article>"
+        "</span></div>" +
+        (out ? "" : '<div class="quick quick-row" data-quick="' + id + '"></div>') +
+        "</article>"
       );
     }
 

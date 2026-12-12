@@ -534,6 +534,17 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
   font-size:22px;line-height:1;
 }
 .quick b{min-width:28px;text-align:center;font-weight:500;font-size:15px}
+/* Кнопка «В корзину» под карточкой: по нажатию сразу становится «− 1 +» на месте. */
+.quick-row{
+  position:static;right:auto;bottom:auto;width:100%;min-width:0;height:40px;margin-top:2px;
+  background:var(--btn);color:var(--btn-ink);box-shadow:none;transition:none;
+}
+.quick-row.is-on{min-width:0;padding:0;justify-content:space-between}
+.quick-row button{height:40px;color:inherit;font-size:22px}
+.quick-row .quick-add{width:100%;flex:1 1 auto;font-size:14px;font-weight:500;letter-spacing:-.01em}
+.quick-row b{flex:1 1 auto;font-size:15px;color:inherit}
+.quick-row:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.quick-row button:focus-visible{outline:none}
 .quick.is-pop{animation:quick-pop .28s ease}
 @keyframes quick-pop{0%{transform:scale(1)}45%{transform:scale(1.1)}100%{transform:scale(1)}}
 .ico .n.is-bump{animation:badge-bump .35s ease}
