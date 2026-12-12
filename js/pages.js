@@ -76,6 +76,105 @@
       );
     }
 
+    /* Закреплённая строка: адрес доставки (мок) и поиск по названию. Только телефон. */
+    const DEMO_ADDR = "ул. Примерная, 10, Приморский район";
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    }
+    function curAddr() {
+      const s = sessionStorage.getItem("hlebno-addr");
+      return s != null && s.trim() ? s : DEMO_ADDR;
+    }
+    function findBarHTML() {
+      return (
+        '<div class="m-find" data-find>' +
+        '<div class="m-addr" data-addr>' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>' +
+        '<button type="button" class="m-addr-btn" data-addr-btn aria-label="Изменить адрес доставки"><span class="m-addr-k">Доставка · мок-адрес</span><span class="m-addr-v" data-addr-text>' +
+        esc(curAddr()) +
+        '</span></button>' +
+        '<input class="m-addr-in" data-addr-in type="text" autocomplete="street-address" aria-label="Адрес доставки" hidden>' +
+        '<button type="button" class="m-addr-edit" data-addr-edit>Изменить</button>' +
+        "</div>" +
+        '<label class="m-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+        '<input type="search" data-find-in placeholder="Поиск по каталогу" aria-label="Поиск по названию" autocomplete="off" enterkeyhint="search">' +
+        '<button type="button" class="m-search-x" data-find-x aria-label="Очистить поиск" hidden>×</button></label>' +
+        "</div>"
+      );
+    }
+    function norm(s) {
+      return String(s).toLowerCase().replace(/ё/g, "е");
+    }
+    function wireFind(scopeIds) {
+      const bar = menuRoot.querySelector("[data-find]");
+      const base = menuRoot.querySelector("[data-find-base]");
+      const res = menuRoot.querySelector("[data-find-res]");
+      if (!bar || !base || !res) return;
+      const inp = bar.querySelector("[data-find-in]");
+      const clear = bar.querySelector("[data-find-x]");
+      function run() {
+        const q = norm(inp.value).trim();
+        clear.hidden = !inp.value;
+        if (!q) {
+          res.hidden = true;
+          res.innerHTML = "";
+          base.hidden = false;
+          return;
+        }
+        const ids = scopeIds.filter(function (id) {
+          const p = H.P[id];
+          return norm(p.t + " " + (p.nameDe || "")).indexOf(q) >= 0;
+        });
+        base.hidden = true;
+        res.hidden = false;
+        res.innerHTML =
+          '<div class="wrap"><p class="lead find-count">' +
+          (ids.length ? "Найдено: " + ids.length : "Ничего не нашли по запросу «" + esc(inp.value.trim()) + "»") +
+          "</p>" +
+          (ids.length ? '<div class="grid">' + ids.map(cardHTML).join("") + "</div>" : "") +
+          "</div>";
+        if (window.HlebnoQuick) window.HlebnoQuick.paint();
+      }
+      inp.addEventListener("input", run);
+      clear.addEventListener("click", function () {
+        inp.value = "";
+        run();
+        inp.focus();
+      });
+      /* Адрес: тот же ключ sessionStorage, что и на странице оформления. */
+      const addr = bar.querySelector("[data-addr]");
+      const aBtn = addr.querySelector("[data-addr-btn]");
+      const aEdit = addr.querySelector("[data-addr-edit]");
+      const aIn = addr.querySelector("[data-addr-in]");
+      const aTxt = addr.querySelector("[data-addr-text]");
+      function openAddr() {
+        aIn.value = curAddr();
+        aBtn.hidden = true;
+        aIn.hidden = false;
+        aEdit.textContent = "Готово";
+        aIn.focus();
+      }
+      function saveAddr() {
+        const v = aIn.value.trim();
+        if (v) sessionStorage.setItem("hlebno-addr", v);
+        aTxt.textContent = curAddr();
+        aIn.hidden = true;
+        aBtn.hidden = false;
+        aEdit.textContent = "Изменить";
+      }
+      aBtn.addEventListener("click", openAddr);
+      aEdit.addEventListener("click", function () {
+        if (aIn.hidden) openAddr();
+        else saveAddr();
+      });
+      aIn.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveAddr();
+        }
+      });
+    }
+
     function renderBento() {
       document.title = "ХЛЕБНО — Каталог";
       let tiles = "";
@@ -86,11 +185,14 @@
         else tiles += html;
       });
       menuRoot.innerHTML =
-        '<section class="page"><div class="wrap"><h1>Каталог</h1><div class="bento-stack" data-bento><div class="bento">' +
+        findBarHTML() +
+        '<div data-find-base><section class="page"><div class="wrap"><h1>Каталог</h1><div class="bento-stack" data-bento><div class="bento">' +
         tiles +
         "</div>" +
         full +
-        "</div></div></section>";
+        "</div></div></section></div>" +
+        '<section class="page find-res" data-find-res hidden></section>';
+      wireFind(H.ORDER.filter(function (id) { return !!H.P[id]; }));
     }
 
     function renderCat(cat) {
@@ -98,7 +200,8 @@
       const ids = H.catIds(cat.name);
       const cards = ids.map(cardHTML).join("");
       menuRoot.innerHTML =
-        '<section class="page"><div class="wrap"><p class="menu-back"><a href="catalog.html">← Каталог</a></p><h1>' +
+        findBarHTML() +
+        '<div data-find-base><section class="page"><div class="wrap"><p class="menu-back"><a href="catalog.html">← Каталог</a></p><h1>' +
         cat.name +
         '</h1><p class="lead">' +
         H.positions(ids.length) +
@@ -106,7 +209,9 @@
         (cards
           ? '<div class="grid" data-menu-grid>' + cards + "</div>"
           : "<p>В этой категории пока нет позиций.</p>") +
-        "</div></section>";
+        "</div></section></div>" +
+        '<section class="page find-res" data-find-res hidden></section>';
+      wireFind(ids);
       if (window.HlebnoQuick) window.HlebnoQuick.paint();
     }
 
