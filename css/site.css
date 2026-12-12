@@ -1011,6 +1011,8 @@ main,.ft,.ft-home{
   :root{--tabbar-gap:10px}
   .tabbar{
     left:12px;right:12px;bottom:calc(var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
+    /* body>*{width:100%} иначе растягивает капсулу на всю ширину и сдвигает её вправо за экран. */
+    width:auto;max-width:calc(100% - 24px);margin-left:auto;margin-right:auto;
     height:var(--tabbar-h);padding:0 6px;
     border:0;border-radius:28px;
     box-shadow:
