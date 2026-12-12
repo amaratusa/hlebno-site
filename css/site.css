@@ -68,9 +68,16 @@ button{cursor:pointer;border:0;background:none}
 .card .meta{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:15px;margin-top:auto}
 .card .w{color:var(--soft);font-size:13px}
 .card .sub{color:var(--soft);font-size:13px;line-height:1.35}
-.bd{position:absolute;top:10px;left:10px;font-size:11px;font-weight:500;letter-spacing:.04em;
+.bd{font-size:11px;font-weight:500;letter-spacing:.04em;line-height:1.3;
   background:var(--ink);color:var(--on-ink);padding:3px 8px;border-radius:999px}
 .bd.out{background:var(--soft)}
+/* Метки на карточке: «−20%» и «Новинка» в один ряд в левом верхнем углу. */
+.bds{position:absolute;top:10px;left:10px;right:10px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.bd.sale{background:var(--err);color:var(--on-ink)}
+.bd.new{background:var(--ink);color:var(--on-ink)}
+.card .meta .old,.pdp .price .old,.line .w .old,.sheet-line .w .old{color:var(--soft);font-weight:400;font-size:.82em;text-decoration:line-through;white-space:nowrap}
+.card .meta .now{white-space:nowrap}
+.save-note{margin:10px 0 0;font-size:13px;color:var(--ok)}
 .facts{padding:96px 0 40px;text-align:center}
 .facts h2{margin-bottom:16px}
 .facts .lead{color:var(--mute);max-width:36em;margin:0 auto 48px;line-height:1.5;font-size:17px}

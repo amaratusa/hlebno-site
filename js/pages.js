@@ -4,6 +4,10 @@
   if (!H || !C) return;
 
   function mount() {
+  function saveNote() {
+    const s = C.savings ? C.savings() : 0;
+    return s > 0 ? '<p class="save-note">Скидка по акции уже учтена: −' + H.money(s) + "</p>" : "";
+  }
   function el(html) {
     const t = document.createElement("template");
     t.innerHTML = html.trim();
@@ -17,8 +21,8 @@
       const p = H.P[id];
       if (!p) return "";
       const out = p.st === "out";
-      const badge = p.b ? '<span class="bd' + (out ? " out" : "") + '">' + p.b + "</span>" : "";
-      const price = H.money(p.p) + (p.examplePrice ? ' <span class="example">пример</span>' : "");
+      const badge = H.badgesHTML(id);
+      const price = H.priceHTML(id) + (p.examplePrice ? ' <span class="example">пример</span>' : "");
       let w = p.u;
       if (p.st === "out") w += " · нет в наличии";
       else if (p.st === "low") w += " · осталось мало";
@@ -136,6 +140,7 @@
       let qty = 1;
       const out = p.st === "out";
       let badge = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : (p.b || "");
+      if (H.discount(id) && !out) badge += (badge ? " · " : "") + "−" + H.discount(id) + "%";
       pdp.innerHTML = "";
       pdp.appendChild(
         el(
@@ -164,7 +169,7 @@
             p.u +
             "</p>" +
             '<div class="price">' +
-            H.money(p.p) +
+            H.priceHTML(id) +
             (p.examplePrice ? '<span class="example">пример цены</span>' : "") +
             "</div>" +
             '<p class="stk">' +
@@ -234,7 +239,7 @@
         '</h3><div class="w">' +
         l.product.u +
         " · " +
-        H.money(l.product.p) +
+        H.priceHTML(l.id) +
         "</div>" +
         '<div class="qty" style="height:36px;margin-top:8px;width:max-content">' +
         '<button type="button" data-setq="' +
@@ -287,6 +292,7 @@
       '</div><aside class="sum"><h2>Итого</h2>' +
       (apply ? apply.html : "") +
       sumRows +
+      saveNote() +
       '<div class="note ' +
       noteCls +
       '">' +
@@ -421,6 +427,7 @@
         '<aside class="sum"><h2>Итого</h2>' +
         (apply ? apply.html : "") +
         sumRows +
+        saveNote() +
         '<div class="note ' +
         noteCls +
         '">' +

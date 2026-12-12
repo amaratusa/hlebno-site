@@ -681,7 +681,7 @@
         '<div class="w">' +
         l.product.u +
         " · " +
-        H.money(l.product.p) +
+        H.priceHTML(l.id) +
         "</div>" +
         '<div class="qty" style="height:36px;margin-top:8px;width:max-content">' +
         '<button type="button" data-sheet-qty="' +
@@ -719,6 +719,7 @@
     footEl.innerHTML =
       (apply ? apply.html : "") +
       rowsSum +
+      (C.savings && C.savings() > 0 ? '<p class="save-note">Скидка по акции уже учтена: −' + H.money(C.savings()) + "</p>" : "") +
       '<p class="sheet-hint">' +
       hintText() +
       "</p>" +

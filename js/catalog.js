@@ -90,7 +90,8 @@
     focaccia: {
       t: "Фокачча с вялеными томатами",
       s: "Оливковое масло, розмарин",
-      p: 320,
+      p: 256,
+      old: 320,
       u: "250 г",
       b: "NEW",
       st: "in",
@@ -101,7 +102,8 @@
     "croissant-pistachio": {
       t: "Фисташковый круассан",
       s: "Крем и дроблёная фисташка",
-      p: 390,
+      p: 312,
+      old: 390,
       u: "110 г",
       b: "ХИТ",
       st: "in",
@@ -136,7 +138,7 @@
       s: "Ванильный крем, ягоды",
       p: 360,
       u: "140 г",
-      b: null,
+      b: "NEW",
       st: "in",
       cat: "Сладкое",
       story: "Песочная основа, ванильный крем и ягоды. Демо-текст",
@@ -167,7 +169,8 @@
     salad: {
       t: "Боул с запечёнными овощами",
       s: "Нут, батат, руккола",
-      p: 450,
+      p: 360,
+      old: 450,
       u: "320 г",
       b: null,
       st: "in",
@@ -350,6 +353,30 @@
     };
   });
 
-  w.HLEBNO = { P: P, ORDER: ORDER, MENU_CATS: MENU_CATS, findCat: findCat, catIds: catIds, positions: positions, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
+  /* Скидки и метки (мок). old — цена до скидки, p — текущая цена; в корзину всегда идёт p. */
+  function discount(id) {
+    const p = P[id];
+    return p && p.old && p.old > p.p ? Math.round((1 - p.p / p.old) * 100) : 0;
+  }
+  const BADGE_TEXT = { NEW: "Новинка", "ХИТ": "Хит", "СЕЗОН": "Сезон" };
+  function badgesHTML(id) {
+    const p = P[id];
+    if (!p) return "";
+    const out = [];
+    const d = discount(id);
+    if (d && p.st !== "out") out.push('<span class="bd sale">−' + d + "%</span>");
+    if (p.b) {
+      const cls = p.st === "out" ? " out" : p.b === "NEW" ? " new" : "";
+      out.push('<span class="bd' + cls + '">' + (BADGE_TEXT[p.b] || p.b) + "</span>");
+    }
+    return out.length ? '<span class="bds">' + out.join("") + "</span>" : "";
+  }
+  function priceHTML(id) {
+    const p = P[id];
+    if (!p) return "";
+    return '<span class="now">' + money(p.p) + "</span>" + (discount(id) ? ' <s class="old">' + money(p.old) + "</s>" : "");
+  }
+
+  w.HLEBNO = { discount: discount, badgesHTML: badgesHTML, priceHTML: priceHTML, P: P, ORDER: ORDER, MENU_CATS: MENU_CATS, findCat: findCat, catIds: catIds, positions: positions, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
   w.HLEBNO_PRODUCTS = PRODUCTS;
 })(window);

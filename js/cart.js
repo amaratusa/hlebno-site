@@ -143,6 +143,14 @@
     }, 0);
   }
 
+  /* Сколько сэкономили на акциях: сумма уже посчитана по текущим ценам, это справка. */
+  function savings() {
+    return lines().reduce(function (s, l) {
+      const p = l.product;
+      return s + (p.old && p.old > p.p ? (p.old - p.p) * l.qty : 0);
+    }, 0);
+  }
+
   function isPrimorsky(address) {
     const t = (address || "").toLowerCase().replace(/ё/g, "е");
     if (!t.trim()) return false;
@@ -614,6 +622,7 @@
     setQty: setQty,
     clear: clear,
     subtotal: subtotal,
+    savings: savings,
     isPrimorsky: isPrimorsky,
     quote: quote,
     auth: auth,
