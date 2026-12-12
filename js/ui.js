@@ -23,6 +23,35 @@
     "<span>Меню</span></button>";
   document.body.appendChild(tabbar);
 
+  /* Плашка с акцией над нижней капсулой (только телефон). Закрытие запоминаем в localStorage. */
+  const PROMO_KEY = "hlebno-promo-focaccia-v1";
+  const PROMO_HIDDEN_ON = ["cart", "checkout", "success"];
+  const promoPct = window.HLEBNO && window.HLEBNO.discount ? window.HLEBNO.discount("focaccia") : 20;
+  const promo = document.createElement("div");
+  promo.className = "promo";
+  promo.setAttribute("role", "note");
+  promo.hidden = true;
+  promo.innerHTML =
+    '<a class="promo-link" href="product.html?id=focaccia"><b class="promo-tag">−' + promoPct + "%</b>" +
+    "<span>на фокаччу до 31 декабря</span></a>" +
+    '<button type="button" class="promo-close" aria-label="Закрыть акцию">' +
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+  document.body.insertBefore(promo, tabbar);
+  function promoClosed() {
+    try { return localStorage.getItem(PROMO_KEY) === "1"; } catch (e) { return false; }
+  }
+  function paintPromo() {
+    const name = pageName(location.pathname + location.search).split("?")[0];
+    const show = !promoClosed() && PROMO_HIDDEN_ON.indexOf(name) < 0;
+    promo.hidden = !show;
+    document.body.classList.toggle("has-promo", show);
+  }
+  promo.querySelector(".promo-close").addEventListener("click", function () {
+    try { localStorage.setItem(PROMO_KEY, "1"); } catch (e) { /* без хранилища плашка закроется до перезагрузки */ }
+    promo.hidden = true;
+    document.body.classList.remove("has-promo");
+  });
+
   const shells = new Map();
   const inflight = new Map();
 
@@ -422,6 +451,7 @@
     const menuBtn = tabbar.querySelector("[data-tab-menu]");
     if (menuBtn) menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
     if (burger) burger.setAttribute("aria-expanded", open ? "true" : "false");
+    paintPromo();
   }
   function bodyAttrs(el) {
     const attrs = [];
