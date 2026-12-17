@@ -188,43 +188,78 @@
     }
   }
 
-  /* Верхний поиск прячется при прокрутке вниз и появляется при прокрутке вверх. */
-  function mountSearchHide() {
-    const home = document.body.classList.contains("home");
-    const wrap = home ? document.querySelector(".v-search-wrap") : (document.querySelector("[data-menu]") ? document.querySelector("[data-find]") : null);
-    if (!wrap || wrap.hasAttribute("data-scroll-hide")) return;
-    wrap.setAttribute("data-scroll-hide", "");
+  /* Верхний поиск прячется при прокрутке вниз и появляется при прокрутке вверх.
+     Главная прокручивается окном, каталог на телефоне — внутри .mob-scroll.
+     Нижняя навигация меняет страницы без перезагрузки, а .mob-scroll создаётся или снимается
+     уже ПОСЛЕ mount(), поэтому контейнер прокрутки нельзя запоминать один раз: слушаем scroll
+     на document в фазе перехвата (scroll не всплывает) и каждый раз берём текущий контейнер. */
+  let searchHideBound = false;
+  let searchWrap = null;
+  let lastY = 0;
+  let ticking = false;
+  function currentSearchWrap() {
+    if (document.body.classList.contains("home")) return document.querySelector(".v-search-wrap");
+    return document.querySelector("[data-menu]") ? document.querySelector("[data-find]") : null;
+  }
+  function scrollPos(wrap) {
     const ms = document.querySelector(".mob-scroll");
-    const scroller = ms && ms.contains(wrap) && getComputedStyle(ms).overflowY !== "visible" ? ms : null;
-    const pos = function () { return scroller ? scroller.scrollTop : (window.scrollY || window.pageYOffset || 0); };
-    let lastY = Math.max(0, pos());
-    let ticking = false;
-    function busy() {
-      const b = document.body.classList;
-      if (b.contains("s2-search-open") || b.contains("s2-lock") || b.contains("sheet-open") || b.contains("nav-open") || b.contains("cab-sheet-open")) return true;
-      const a = document.activeElement;
-      return !!(a && wrap.contains(a));
+    if (ms && wrap && ms.contains(wrap) && getComputedStyle(ms).overflowY !== "visible") return ms.scrollTop;
+    return window.scrollY || window.pageYOffset || 0;
+  }
+  function busy(wrap) {
+    const b = document.body.classList;
+    if (b.contains("s2-search-open") || b.contains("s2-lock") || b.contains("sheet-open") || b.contains("nav-open") || b.contains("cab-sheet-open")) return true;
+    const a = document.activeElement;
+    return !!(a && wrap.contains(a));
+  }
+  function updateSearchHide() {
+    ticking = false;
+    const wrap = currentSearchWrap();
+    if (!wrap) return;
+    if (wrap !== searchWrap) { /* страница сменилась без перезагрузки */
+      searchWrap = wrap;
+      lastY = Math.max(0, scrollPos(wrap));
+      wrap.classList.remove("is-search-hidden");
+      return;
     }
-    function show() { wrap.classList.remove("is-search-hidden"); }
-    function update() {
-      ticking = false;
-      const raw = pos();
-      if (raw < 0) { show(); lastY = 0; return; } /* резиновая прокрутка iOS */
-      const y = raw;
-      const dy = y - lastY;
-      if (busy() || y <= 12) { show(); lastY = y; return; }
-      if (dy > 6 && y > 24) { wrap.classList.add("is-search-hidden"); lastY = y; }
-      else if (dy < -6) { show(); lastY = y; }
-      /* мелкие сдвиги копим, lastY не меняем */
+    const raw = scrollPos(wrap);
+    if (raw < 0) { wrap.classList.remove("is-search-hidden"); lastY = 0; return; } /* резиновая прокрутка iOS */
+    const y = raw;
+    const dy = y - lastY;
+    if (busy(wrap) || y <= 12) { wrap.classList.remove("is-search-hidden"); lastY = y; return; }
+    if (dy > 6 && y > 24) { wrap.classList.add("is-search-hidden"); lastY = y; }
+    else if (dy < -6) { wrap.classList.remove("is-search-hidden"); lastY = y; }
+    /* мелкие сдвиги копим, lastY не меняем */
+  }
+  const onSearchScroll = function (e) {
+    const t = e.target;
+    /* прокрутка внутри шторок, меню и каруселей не считается */
+    if (t && t !== document && t !== window && !(t.classList && t.classList.contains("mob-scroll")) && t !== document.scrollingElement) return;
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(updateSearchHide);
+  };
+  function mountSearchHide() {
+    const wrap = currentSearchWrap();
+    if (wrap && wrap !== searchWrap) {
+      searchWrap = wrap;
+      wrap.classList.remove("is-search-hidden");
+      lastY = Math.max(0, scrollPos(wrap));
     }
-    const onScroll = function () {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    if (scroller) scroller.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("focusin", function (e) { if (wrap.contains(e.target)) show(); });
+    if (searchHideBound) return;
+    searchHideBound = true;
+    document.addEventListener("scroll", onSearchScroll, { passive: true, capture: true });
+    window.addEventListener("pageshow", function () {
+      const w2 = currentSearchWrap();
+      if (!w2) return;
+      searchWrap = w2;
+      lastY = Math.max(0, scrollPos(w2));
+      if (lastY <= 12) w2.classList.remove("is-search-hidden");
+    });
+    document.addEventListener("focusin", function (e) {
+      const w2 = currentSearchWrap();
+      if (w2 && w2.contains(e.target)) w2.classList.remove("is-search-hidden");
+    });
   }
   function mount() {
     mountHeader();
