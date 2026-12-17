@@ -337,9 +337,10 @@
     const body = pv.root.querySelector("[data-s2-scroll]");
     body.innerHTML =
       '<div class="pv-gal' + (gal.length > 1 ? " is-multi" : "") + '">' +
+      (p.video ? '<div class="pv-ph pv-live" data-pv-live><video autoplay muted loop playsinline webkit-playsinline preload="auto" poster="' + gal[0] + '" disablepictureinpicture disableremoteplayback aria-label="Живое фото: ' + esc(p.t) + '" src="' + p.video + '"></video><span class="live-badge"><i aria-hidden="true"></i>Живое фото</span></div>' : "") +
       gal.map(function (src) { return '<div class="pv-ph"><img src="' + src + '" alt="' + esc(p.alt || p.t) + '"></div>'; }).join("") +
       "</div>" +
-      (gal.length > 1 ? '<div class="pv-dots" aria-hidden="true">' + gal.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + "</div>" : "") +
+      (gal.length > 1 || p.video ? '<div class="pv-dots"' + (p.video ? ' role="tablist" aria-label="Слайды"' : ' aria-hidden="true"') + '>' + (p.video ? [0, 1].map(function (i) { return '<button type="button"' + (i ? "" : ' class="on"') + ' data-pv-dot="' + i + '" aria-label="' + (i ? "Фото" : "Живое фото") + '"></button>'; }).join("") : gal.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("")) + "</div>" : "") +
       '<div class="pv-top">' + (H.badgesHTML(id) || "<span></span>") +
       '<button type="button" class="fav pv-fav' + (fav ? " is-on" : "") + '" data-fav="' + id + '" aria-pressed="' + (fav ? "true" : "false") + '" aria-label="Избранное: ' + esc(p.t) + '">' + ICO.heart + "</button></div>" +
       '<div class="pv-info">' +
@@ -357,7 +358,50 @@
       '<p class="pv-stock">' + esc(H.ST_PAGE[p.st] || "") + "</p>" +
       "</div>";
     body.scrollTop = 0;
+    if (p.video) bindPvLive(body);
     paintPvFoot(out);
+  }
+  /* Живое фото в быстром просмотре: автозапуск без звука, свайп, точки и клик. */
+  function bindPvLive(body) {
+    const galEl = body.querySelector(".pv-gal");
+    const video = body.querySelector("[data-pv-live] video");
+    if (!galEl || !video) return;
+    const dots = Array.prototype.slice.call(body.querySelectorAll("[data-pv-dot]"));
+    let cur = 0;
+    function play() {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      const pr = video.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    }
+    function setCur(i) {
+      if (i === cur) return;
+      cur = i;
+      dots.forEach(function (d, k) { d.classList.toggle("on", k === i); });
+      if (i === 0) play(); else video.pause();
+    }
+    function go(i) {
+      galEl.scrollTo({ left: i * galEl.clientWidth, behavior: "smooth" });
+      setCur(i);
+    }
+    dots.forEach(function (d) {
+      d.addEventListener("click", function () { go(Number(d.getAttribute("data-pv-dot"))); });
+    });
+    let downX = null, moved = false;
+    galEl.addEventListener("pointerdown", function (e) { downX = e.clientX; moved = false; });
+    galEl.addEventListener("pointermove", function (e) { if (downX != null && Math.abs(e.clientX - downX) > 8) moved = true; });
+    galEl.addEventListener("click", function () { if (!moved) go(cur === 0 ? 1 : 0); });
+    let raf = 0;
+    galEl.addEventListener("scroll", function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        setCur(Math.max(0, Math.min(dots.length - 1, Math.round(galEl.scrollLeft / Math.max(1, galEl.clientWidth)))));
+      });
+    }, { passive: true });
+    video.addEventListener("loadeddata", function () { if (cur === 0 && video.paused) play(); });
+    play();
   }
   function paintPvFoot() {
     if (!pv || !pvId) return;

@@ -193,6 +193,87 @@
     paintMenu();
   }
 
+  /* —— живое фото: видео-слайд первым в галерее карточки товара —— */
+  function escHTML(v) {
+    return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  }
+  function pdpMediaHTML(id, p) {
+    const src = H.img(id);
+    if (!p.video) return '<div class="pdp-ph"><img src="' + src + '" alt="' + p.t + '"></div>';
+    return (
+      '<div class="pdp-ph pdp-media" data-live-media>' +
+      '<div class="live-gal" data-live-gal aria-roledescription="карусель" aria-label="Фото товара">' +
+      '<div class="live-slide" data-live-slide="0">' +
+      '<video autoplay muted loop playsinline webkit-playsinline preload="auto" poster="' + src + '" disablepictureinpicture disableremoteplayback aria-label="Живое фото: ' + escHTML(p.t) + '" src="' + p.video + '"></video>' +
+      '<span class="live-badge"><i aria-hidden="true"></i>Живое фото</span>' +
+      "</div>" +
+      '<div class="live-slide" data-live-slide="1"><img src="' + src + '" alt="' + escHTML(p.alt || p.t) + '"></div>' +
+      "</div>" +
+      '<div class="live-dots" role="tablist" aria-label="Слайды">' +
+      '<button type="button" class="on" role="tab" aria-selected="true" aria-label="Живое фото" data-live-dot="0"></button>' +
+      '<button type="button" role="tab" aria-selected="false" aria-label="Фото" data-live-dot="1"></button>' +
+      "</div></div>"
+    );
+  }
+  function bindLiveMedia(root) {
+    const media = root.querySelector("[data-live-media]");
+    if (!media) return;
+    const gal = media.querySelector("[data-live-gal]");
+    const video = media.querySelector("video");
+    const dots = Array.prototype.slice.call(media.querySelectorAll("[data-live-dot]"));
+    let cur = 0;
+    function play() {
+      if (!video) return;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.setAttribute("muted", "");
+      video.playsInline = true;
+      const pr = video.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    }
+    function setCur(i) {
+      if (i === cur) return;
+      cur = i;
+      dots.forEach(function (d, k) {
+        d.classList.toggle("on", k === i);
+        d.setAttribute("aria-selected", k === i ? "true" : "false");
+      });
+      if (video) {
+        if (i === 0) play();
+        else video.pause();
+      }
+    }
+    function go(i) {
+      gal.scrollTo({ left: i * gal.clientWidth, behavior: "smooth" });
+      setCur(i);
+    }
+    dots.forEach(function (d) {
+      d.addEventListener("click", function () { go(Number(d.getAttribute("data-live-dot"))); });
+    });
+    let downX = null, downY = null, moved = false;
+    gal.addEventListener("pointerdown", function (e) { downX = e.clientX; downY = e.clientY; moved = false; });
+    gal.addEventListener("pointermove", function (e) {
+      if (downX != null && (Math.abs(e.clientX - downX) > 8 || Math.abs(e.clientY - downY) > 8)) moved = true;
+    });
+    gal.addEventListener("click", function () {
+      if (moved) return;
+      go(cur === 0 ? 1 : 0);
+    });
+    let raf = 0;
+    gal.addEventListener("scroll", function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        const i = Math.round(gal.scrollLeft / Math.max(1, gal.clientWidth));
+        setCur(Math.max(0, Math.min(dots.length - 1, i)));
+      });
+    }, { passive: true });
+    if (video) {
+      video.addEventListener("loadeddata", function () { if (cur === 0 && video.paused) play(); });
+      play();
+    }
+  }
+
   /* —— product page —— */
   const pdp = document.querySelector("[data-pdp]");
   if (pdp) {
@@ -219,11 +300,9 @@
                 : p.cat;
             })() +
             "</p>" +
-            '<div class="pdp"><div class="pdp-ph"><img src="' +
-            H.img(id) +
-            '" alt="' +
-            p.t +
-            '"></div><div>' +
+            '<div class="pdp">' +
+            pdpMediaHTML(id, p) +
+            '<div>' +
             (badge ? '<div class="k">' + badge + "</div>" : "") +
             "<h1>" +
             p.t +
@@ -259,6 +338,7 @@
             "</div></div></div></section>"
         )
       );
+      bindLiveMedia(pdp);
       const qtyEl = pdp.querySelector("[data-qty]");
       pdp.addEventListener("click", function (e) {
         const q = e.target.closest("[data-q]");
