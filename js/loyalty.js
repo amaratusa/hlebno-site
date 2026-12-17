@@ -3,9 +3,9 @@
 (function (w) {
   const KEY = "hlebno-loyalty-v1";
   const LEVELS = [
-    { id: "myakish", name: "Мякиш", pct: 3, minSpend: 0 },
-    { id: "korochka", name: "Корочка", pct: 5, minSpend: 15000 },
-    { id: "zakvaska", name: "Закваска", pct: 10, minSpend: 50000 },
+    { id: "myakish", name: "Старт", pct: 3, minSpend: 0 },
+    { id: "korochka", name: "Свой", pct: 5, minSpend: 15000 },
+    { id: "zakvaska", name: "Про", pct: 10, minSpend: 50000 },
   ];
 
   function load() {
@@ -55,10 +55,10 @@
   function defaultRecord(user) {
     const last4 = hashLast4(user && user.id);
     if (isAnna(user)) {
-      /* Демо-аккаунт «Анна»: средний уровень «Корочка», прогресс до «Закваски» */
+      /* Демо-аккаунт «Анна»: средний уровень «Свой», прогресс до «Про» */
       return { spend: 28000, bonus: 420, last4: last4 };
     }
-    /* Новая регистрация — «Мякиш» с нулевым балансом. Демо */
+    /* Новая регистрация — «Старт» с нулевым балансом. Демо */
     return { spend: 0, bonus: 0, last4: last4 };
   }
   function ensure(user) {
@@ -96,11 +96,11 @@
       const span = next.minSpend - level.minSpend;
       remain = Math.max(0, next.minSpend - spend);
       progress = span > 0 ? Math.max(2, Math.min(100, ((spend - level.minSpend) / span) * 100)) : 0;
-      const gen = { myakish: "Мякиша", korochka: "Корочки", zakvaska: "Закваски" };
-      hint = "До «" + (gen[next.id] || next.name) + "» осталось " + money(remain);
+      const gen = { myakish: "Старт", korochka: "Свой", zakvaska: "Про" };
+      hint = "До уровня «" + (gen[next.id] || next.name) + "» осталось " + money(remain);
     }
     const hintCompact = next
-      ? "До «" + ({ myakish: "Мякиша", korochka: "Корочки", zakvaska: "Закваски" }[next.id] || next.name) + "» · " + money(remain)
+      ? "До уровня «" + ({ myakish: "Старт", korochka: "Свой", zakvaska: "Про" }[next.id] || next.name) + "» · " + money(remain)
       : hint;
     return {
       demo: true,
@@ -194,7 +194,7 @@
     if (next) {
       return '<span class="' + cls + '" aria-hidden="true">' + bg + "</span>";
     }
-    const label = "Карта «" + level.name + "», демо. Открыть QR для кассы";
+    const label = "карта ладно., уровень «" + level.name + "», демо. Открыть QR для кассы";
     return (
       '<button type="button" class="' + cls + '" data-loy-open aria-label="' + escapeHtml(label) + '">' +
       bg +

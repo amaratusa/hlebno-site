@@ -113,62 +113,144 @@
   function paintQuick() { if (w.HlebnoQuick) w.HlebnoQuick.paint(); }
 
   /* ——————————————————— 1. Профиль ——————————————————— */
+  const PICO = {
+    qr: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3"/></svg>',
+    chev: '<svg class="pf-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    out: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+  };
+  function pluralRu(n, one, few, many) { return plural(n, one, few, many); }
   function renderProfile() {
     const root = document.querySelector("[data-cabinet]");
     if (!root) return;
     const user = C.auth();
     const L = w.HlebnoLoyalty;
-    let bonus = DEMO_BONUS, levelName = "Корочка", orders = [];
+    let bonus = DEMO_BONUS, levelName = "Свой", levelPct = 5, orders = [], view = null;
     if (user) {
       if (C.ensureDemoOrders) C.ensureDemoOrders();
       if (C.settleLoyalty) C.settleLoyalty();
-      const view = L && L.state ? L.state(user) : null;
+      view = L && L.state ? L.state(user) : null;
       bonus = view ? view.bonus || 0 : 0;
       levelName = view && view.level ? view.level.name : levelName;
+      levelPct = view && view.level ? view.level.pct : levelPct;
       orders = C.orders() || [];
     }
+    /* Заказ «в работе» — первый заказ, который ещё не доставлен (этап < 3). */
     const active = orders.filter(function (o) {
-      return C.orderStage && C.orderStage(o) !== "done";
+      return C.orderStage ? C.orderStage(o) < 3 : false;
     })[0];
     const login = function (href) { return user ? href : "login.html?next=" + encodeURIComponent(href); };
-    let firstCard;
-    if (active) {
-      firstCard = '<a class="s3-pcard" href="order.html?id=' + encodeURIComponent(active.id) + '"><span class="s3-pico">' + ICO.truck + "</span>" +
-        "<b>Заказ " + esc(active.code || active.id) + "</b><span>В работе · открыть</span></a>";
-    } else {
-      firstCard = '<a class="s3-pcard" href="catalog.html"><span class="s3-pico">' + ICO.gift + "</span>" +
-        "<b>Первый заказ</b><span>−15% по промокоду ладно. · мок</span></a>";
+
+    /* Шапка профиля */
+    const settingsHref = login("settings.html");
+    const gearBtn = '<a class="pf-gear" href="' + settingsHref + '" aria-label="Настройки">' + ICO.gear + "</a>";
+    const who = user
+      ? '<div class="pf-head"><span class="pf-ava" aria-hidden="true">' + esc((user.name || "П").trim().charAt(0).toUpperCase()) + "</span>" +
+        '<span class="pf-who"><b>' + esc(user.name || "Профиль") + "</b><span class=\"pf-phone\">" +
+        esc(user.phone && C.formatPhone ? C.formatPhone(user.phone) : "Демо-аккаунт") + "</span>" +
+        '<span class="pf-club"><i aria-hidden="true"></i>карта ладно. · уровень ' + esc(levelName) + "</span></span>" +
+        gearBtn + "</div>"
+      : '<div class="pf-head"><span class="pf-ava is-guest" aria-hidden="true">' + ICO.user + "</span>" +
+        '<span class="pf-who"><b>Демо-профиль</b><span class="pf-phone">Войдите, чтобы видеть заказы и бонусы</span></span>' +
+        '<a class="s3-login" href="login.html?next=profile.html">Войти</a></div>';
+
+    /* Карта лояльности «карта ладно.» */
+    let progHTML;
+    const SEG = 20;
+    function segBar(pct) {
+      const filled = pct >= 100 ? SEG : pct > 0 ? Math.max(1, Math.round(pct / 100 * SEG)) : 0;
+      let h = '<span class="pf-segs" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Прогресс до следующего уровня">';
+      for (let i = 0; i < SEG; i++) h += '<i class="' + (i < filled ? "is-on" : "") + '"></i>';
+      return h + "</span>";
     }
-    const bonusCard = '<button type="button" class="s3-pcard s3-pcard-bonus"' + (user ? " data-s3-qr" : "") + ">" +
-      '<span class="s3-pico"><svg viewBox="0 0 40 26" width="34" height="22" aria-hidden="true"><rect x="1" y="1" width="38" height="24" rx="5" fill="currentColor" opacity=".18"/><rect x="1.5" y="1.5" width="37" height="23" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 18c4-7 9-9 14-6s8 1 14-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>' +
-      "<b>Бонусы</b><span>" + money(bonus) + " · карта «" + esc(levelName) + "»" + (user ? "" : " · мок") + "</span></button>";
+    if (view) {
+      const pct = view.next ? Math.round(view.progress) : 100;
+      progHTML = '<span class="pf-loy-prow"><span class="pf-tag">' + (view.next ? "До уровня «" + esc(view.next.name) + "»" : "Максимальный уровень") + '</span><span class="pf-loy-ppct">' + pct + "%</span></span>" +
+        segBar(pct) +
+        '<span class="pf-loy-hint">' + esc(view.hint) + "</span>";
+    } else {
+      progHTML = '<span class="pf-loy-prow"><span class="pf-tag">Прогресс</span></span>' + segBar(0) +
+        '<span class="pf-loy-hint">Войдите, чтобы копить бонусы · мок</span>';
+    }
+    const qrBtn = user
+      ? '<span class="pf-loy-qr">' + PICO.qr + "<span>QR на кассе</span></span>"
+      : '<a class="pf-loy-qr" href="login.html?next=profile.html">' + PICO.qr + "<span>Войти</span></a>";
+    const loyTag = user ? "button" : "div";
+    const loyaltyCard = "<" + loyTag + (user ? ' type="button" data-s3-qr aria-label="карта ладно., уровень «' + esc(levelName) + '», демо. Показать QR для кассы"' : "") + ' class="pf-loy is-' + (view && view.level ? view.level.id : "korochka") + '">' +
+      '<span class="pf-loy-top"><span class="pf-loy-brand">карта ладно.</span>' +
+      '<span class="pf-loy-badge">' + esc(levelName) + " · " + levelPct + "%</span>" +
+      (view && view.last4 ? '<span class="pf-loy-num">ID ' + esc(view.last4) + "</span>" : '<span class="pf-loy-num">Демо</span>') + "</span>" +
+      '<span class="pf-loy-mid"><span class="pf-loy-bal"><small>Баланс бонусов</small><b>' + money(bonus) + "</b>" +
+      '<span class="pf-loy-lvl">Кешбэк ' + levelPct + "% с каждого заказа" + (user ? "" : " · мок") + "</span></span>" +
+      qrBtn + "</span>" +
+      '<span class="pf-loy-prog">' + progHTML + "</span>" +
+      "</" + loyTag + ">";
+
+    /* Активный заказ или промо первого заказа */
+    let orderCard;
+    if (active) {
+      const stage = C.orderStage(active);
+      const names = C.STAGES || ["Принят", "Печём", "В пути", "Доставлен"];
+      const pickup = active.method === "pickup";
+      let steps = '<span class="pf-steps" aria-hidden="true">';
+      names.forEach(function (n, i) {
+        steps += '<span class="pf-step' + (i < stage ? " is-done" : i === stage ? " is-on" : "") + '"><i></i><em><u>0' + (i + 1) + "</u>" + esc(n) + "</em></span>";
+      });
+      steps += "</span>";
+
+      orderCard = '<a class="pf-order" href="order.html?id=' + encodeURIComponent(active.id) + '" aria-label="Заказ ' + esc(active.code || active.id) + ", " + esc(names[stage]) + '. Открыть">' +
+        '<span class="pf-order-top"><span class="pf-tag">01 · Заказ</span><span class="pf-live"><i aria-hidden="true"></i>' + (pickup ? "Самовывоз" : "В работе") + "</span>" +
+        '<span class="pf-order-go" aria-hidden="true">' + PICO.chev + "</span></span>" +
+        '<span class="pf-order-main"><b class="pf-order-code">' + esc(active.code || active.id) + '</b><span class="pf-order-stage">' + esc(names[stage]) + "<small>этап " + (stage + 1) + " из " + names.length + "</small></span></span>" +
+        steps + "</a>";
+    } else {
+      orderCard = '<a class="pf-order pf-first" href="catalog.html"><span class="pf-first-ico" aria-hidden="true">' + ICO.gift + "</span>" +
+        '<span class="pf-first-txt"><b>Первый заказ</b><span>−15% по промокоду ладно. · мок</span></span>' +
+        '<span class="pf-order-go" aria-hidden="true">' + PICO.chev + "</span></a>";
+    }
 
     const favs = jparse(lsGet("hlebno-favs-v1"), []);
     const favIds = (Array.isArray(favs) ? favs : []).filter(function (id) { return H.P[id]; });
     const showFav = param("fav") === "1";
+    const showOrders = param("orders") === "1";
 
-    const cap = function (ico, label, attrs) {
-      return '<a class="s3-cap" ' + attrs + ">" + ico + "<span>" + label + "</span></a>";
+    const tile = function (ico, label, sub, attrs, idx, badge) {
+      return '<a class="pf-tile" ' + attrs + '><span class="pf-tile-top"><span class="pf-tile-ico" aria-hidden="true">' + ico + "</span>" +
+        (badge ? '<span class="pf-tile-badge">' + badge + "</span>" : '<span class="pf-tile-idx">' + idx + "</span>") + "</span>" +
+        '<span class="pf-tile-txt"><b>' + label + "</b><span>" + sub + "</span></span></a>";
     };
-    const forYou =
-      cap(ICO.orders, "Мои заказы", 'href="' + login("orders.html") + '"') +
-      cap(ICO.heart, "Избранное" + (favIds.length ? " · " + favIds.length : ""), 'href="profile.html?fav=1" data-s3-fav') +
-      cap(ICO.pin, "Адреса доставки", 'href="#" data-s3-addr role="button"') +
-      cap(ICO.gear, "Настройки", 'href="' + login("settings.html") + '"');
-    const more =
-      cap(ICO.truck, "Доставка и оплата", 'href="delivery.html"') +
-      cap(ICO.chat, "Контакты", 'href="contacts.html"') +
-      cap(ICO.user, user ? "Выйти" : "Войти", user ? 'href="index.html" data-logout' : 'href="login.html?next=profile.html"');
+    const nOrders = orders.length;
+    const bento =
+      tile(ICO.orders, "Мои заказы", user ? (nOrders ? "История и повтор" : "Пока нет заказов") : "Войдите, чтобы видеть", 'href="' + login("profile.html?orders=1") + '"', "01", user && nOrders ? String(nOrders) : "") +
+      tile(ICO.heart, "Избранное", favIds.length ? favIds.length + " " + pluralRu(favIds.length, "товар", "товара", "товаров") : "Пока пусто", 'href="profile.html?fav=1" data-s3-fav', "02", favIds.length ? String(favIds.length) : "") +
+      tile(ICO.pin, "Адреса доставки", "Куда привезти", 'href="#" data-s3-addr role="button"', "03") +
+      tile(ICO.gear, "Настройки", "Данные и вход", 'href="' + settingsHref + '"', "04");
 
-    const who = user
-      ? '<div class="s3-who"><span class="s3-ava" aria-hidden="true">' + esc((user.name || "П").trim().charAt(0).toUpperCase()) + "</span>" +
-        '<span class="s3-who-txt"><b>' + esc(user.name || "Профиль") + "</b><span>" + esc(user.phone && C.formatPhone ? C.formatPhone(user.phone) : "Демо-аккаунт") + "</span></span></div>"
-      : '<div class="s3-who"><span class="s3-ava" aria-hidden="true">' + ICO.user + "</span>" +
-        '<span class="s3-who-txt"><b>Демо-профиль</b><span>Войдите, чтобы видеть заказы и бонусы</span></span>' +
-        '<a class="s3-login" href="login.html?next=profile.html">Войти</a></div>';
+    const row = function (ico, label, attrs, cls) {
+      return '<a class="pf-row' + (cls ? " " + cls : "") + '" ' + attrs + '><span class="pf-row-ico" aria-hidden="true">' + ico + "</span><span class=\"pf-row-txt\">" + label + "</span>" + PICO.chev + "</a>";
+    };
+    const more =
+      row(ICO.truck, "Доставка и оплата", 'href="delivery.html"') +
+      row(ICO.chat, "Контакты", 'href="contacts.html"') +
+      row(user ? PICO.out : ICO.user, user ? "Выйти" : "Войти", user ? 'href="index.html" data-logout' : 'href="login.html?next=profile.html"', user ? "is-exit" : "");
 
     let rail;
-    if (showFav) {
+    if (showOrders && user) {
+      const names = C.STAGES || ["Принят", "Печём", "В пути", "Доставлен"];
+      const rows = orders.length
+        ? orders.map(function (o) {
+            const st = C.orderStage ? C.orderStage(o) : 3;
+            const d = new Date(o.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+            const n = (o.items || []).reduce(function (s, it) { return s + (it.qty || 0); }, 0);
+            return '<a class="pf-orow" href="order.html?id=' + encodeURIComponent(o.id) + '">' +
+              '<span class="pf-orow-code' + (st < 3 ? " is-live" : "") + '">' + esc(o.code || o.id) + "</span>" +
+              '<span class="pf-orow-txt"><b>' + esc(d) + " · " + money(o.total || 0) + "</b><span>" + esc(names[st] || "") + " · " + n + " " + pluralRu(n, "позиция", "позиции", "позиций") + "</span></span>" +
+              PICO.chev + "</a>";
+          }).join("")
+        : '<p class="s3-empty-note pf-orempty">Заказов пока нет. Когда оформите — они появятся здесь.</p>';
+      rail = '<section class="s3-rail-sec pf-orders" id="orders"><div class="pf-ohead"><h2 class="s3-h2">Мои заказы</h2><a class="pf-oback" href="profile.html">← Профиль</a></div>' +
+        '<div class="pf-olist">' + rows + "</div>" +
+        '<p class="demo pf-odemo">История хранится в этом браузере. Демо</p></section>';
+    } else if (showFav) {
       rail = favIds.length
         ? railHTML("Избранное", favIds)
         : '<section class="s3-rail-sec"><h2 class="s3-h2">Избранное</h2><p class="s3-empty-note">Пока пусто. Нажмите сердечко на карточке товара.</p></section>';
@@ -178,13 +260,27 @@
     }
 
     root.innerHTML =
-      '<div class="s3 s3-profile">' + topHTML("Профиль", "index.html", " data-s3-back") +
+      '<div class="s3 s3-profile pf">' + topHTML("Профиль", "index.html", " data-s3-back") +
       who +
-      '<div class="s3-ptwo">' + firstCard + bonusCard + "</div>" +
-      '<section class="s3-psec"><h2 class="s3-h2">Для вас</h2><div class="s3-caps">' + forYou + "</div></section>" +
-      '<section class="s3-psec"><h2 class="s3-h2">Дополнительно</h2><div class="s3-caps">' + more + "</div></section>" +
+      '<div class="pf-cols"><div class="pf-col-main">' +
+      loyaltyCard +
+      orderCard +
+      '</div><div class="pf-col-side">' +
+      '<section class="s3-psec pf-sec"><h2 class="s3-h2">Для вас</h2><div class="pf-bento">' + bento + "</div></section>" +
+      '<section class="s3-psec pf-sec"><h2 class="s3-h2">Дополнительно</h2><div class="pf-list">' + more + "</div></section>" +
+      "</div></div>" +
       rail +
       '<p class="s3-demo">Демо: профиль, бонусы и акции — демонстрационные.</p></div>';
+    /* ui.js вешает выход до отрисовки профиля — привязываем динамическую ссылку здесь. */
+    root.querySelectorAll("[data-logout]").forEach(function (a) {
+      if (a.__pfLogout) return;
+      a.__pfLogout = true;
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        C.logout();
+        w.location.href = "index.html";
+      });
+    });
     paintQuick();
   }
 
@@ -382,7 +478,7 @@
       const on = !!(q && q.wanted && can);
       bonusBlock = '<div class="s3-seg" role="radiogroup" aria-label="Бонусы"><button type="button" class="' + (on ? "" : "is-on") + '" role="radio" aria-checked="' + (!on) + '" data-s3-bonus="0">Не списывать</button>' +
         '<button type="button" class="' + (on ? "is-on" : "") + '" role="radio" aria-checked="' + on + '" data-s3-bonus="1"' + (can ? "" : " disabled") + ">Списать " + money(can ? maxR : (q ? q.bonus || 0 : 0)) + "</button></div>" +
-        '<p class="s3-hint">На карте «Корочка» ' + money(q ? q.bonus || 0 : 0) + " бонусов · 1 бонус = 1 ₽, не больше 30% суммы. Демо</p>";
+        '<p class="s3-hint">На карте ладно. ' + money(q ? q.bonus || 0 : 0) + " бонусов · 1 бонус = 1 ₽, не больше 30% суммы. Демо</p>";
     }
 
     const lines = selLines();
