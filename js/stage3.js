@@ -174,11 +174,33 @@
     const qrBtn = user
       ? '<span class="pf-loy-qr">' + PICO.qr + "<span>QR на кассе</span></span>"
       : '<a class="pf-loy-qr" href="login.html?next=profile.html">' + PICO.qr + "<span>Войти</span></a>";
+    const loyLevelId = view && view.level ? view.level.id : user ? "myakish" : "korochka";
+    const loyIdx = { myakish: "01", korochka: "02", zakvaska: "03" }[loyLevelId] || "01";
+    const loyTech = (function () {
+      let dots = "";
+      for (let y = 8; y <= 400; y += 10) for (let x = 6; x <= 640; x += 10) dots += "M" + x + " " + y + "h.01";
+      let ticks = "";
+      for (let x = 20; x <= 620; x += 10) ticks += "M" + x + " 0v" + (x % 50 === 20 ? 7 : 3.5);
+      return '<span class="pf-loy-tech" aria-hidden="true"><svg viewBox="0 0 640 400" preserveAspectRatio="none" focusable="false">' +
+        '<path class="pf-loy-dots" d="' + dots + '" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+        '<path class="pf-loy-ticks" d="' + ticks + '" stroke-width=".8" fill="none"/>' +
+        '<g class="pf-loy-cross" stroke-width=".8" fill="none"><path d="M470 150h12M476 144v12"/><path d="M150 250h12M156 244v12"/></g>' +
+        "</svg></span>";
+    })();
+    const loyChip = '<span class="pf-loy-chip" aria-hidden="true"><svg viewBox="0 0 34 26" focusable="false">' +
+      '<rect class="pf-chip-body" x=".6" y=".6" width="32.8" height="24.8" rx="4.2"/>' +
+      '<g class="pf-chip-lines" fill="none" stroke-width="1"><path d="M0 8.6h10.5M0 17.4h10.5M23.5 8.6H34M23.5 17.4H34"/>' +
+      '<path d="M10.5 0v26M23.5 0v26"/><rect x="10.5" y="8.6" width="13" height="8.8" rx="1.6"/></g></svg></span>';
+    const loyNfc = '<span class="pf-loy-nfc" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+      '<circle cx="3" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M7 6.2a5.4 5.4 0 0 1 0 7.6"/>' +
+      '<path d="M10.4 3.4a9.4 9.4 0 0 1 0 13.2"/><path d="M13.8 .8a13.2 13.2 0 0 1 0 18.4"/></svg></span>';
     const loyTag = user ? "button" : "div";
-    const loyaltyCard = "<" + loyTag + (user ? ' type="button" data-s3-qr aria-label="карта ладно., уровень «' + esc(levelName) + '», демо. Показать QR для кассы"' : "") + ' class="pf-loy is-' + (view && view.level ? view.level.id : "korochka") + '">' +
-      '<span class="pf-loy-top"><span class="pf-loy-brand">карта ладно.</span>' +
+    const loyaltyCard = "<" + loyTag + (user ? ' type="button" data-s3-qr aria-label="карта ладно., уровень «' + esc(levelName) + '», демо. Показать QR для кассы"' : "") + ' class="pf-loy is-' + loyLevelId + '">' + loyTech +
+      '<span class="pf-loy-top"><span class="pf-loy-brand">ладно.</span>' +
       '<span class="pf-loy-badge">' + esc(levelName) + " · " + levelPct + "%</span>" +
-      (view && view.last4 ? '<span class="pf-loy-num">ID ' + esc(view.last4) + "</span>" : '<span class="pf-loy-num">Демо</span>') + "</span>" +
+      '<span class="pf-loy-idx" aria-hidden="true">CARD // <b>' + loyIdx + "</b></span>" +
+      (view && view.last4 ? '<span class="pf-loy-num">•••• ' + esc(view.last4) + "</span>" : '<span class="pf-loy-num">Демо</span>') + "</span>" +
+      '<span class="pf-loy-hw">' + loyChip + loyNfc + '<span class="pf-loy-hwtxt">карта ладно. · LOYALTY CARD</span></span>' +
       '<span class="pf-loy-mid"><span class="pf-loy-bal"><small>Баланс бонусов</small><b>' + money(bonus) + "</b>" +
       '<span class="pf-loy-lvl">Кешбэк ' + levelPct + "% с каждого заказа" + (user ? "" : " · мок") + "</span></span>" +
       qrBtn + "</span>" +

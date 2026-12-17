@@ -117,65 +117,50 @@
       holder: (user && user.name) || "",
     };
   }
-  /* Абстрактные узоры карт: SVG/CSS, без растра и без хлебных мотивов. */
-  let patSeq = 0;
-  function spiralD(cx, cy, a, b, turns) {
-    let d = "";
-    const steps = 28;
-    const n = steps * turns;
-    for (let i = 0; i <= n; i++) {
-      const t = (i / steps) * Math.PI * 2;
-      const r = a + b * t;
-      const x = cx + r * Math.cos(t);
-      const y = cy + r * Math.sin(t);
-      d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
-    }
-    return d;
+  /* Тех-графика хайтек-карты: микросетка, координатные риски, угловые метки, чип и NFC.
+     Вектор, без растра. Цвета берутся из CSS-переменных уровня. */
+  function levelIdx(levelId) {
+    return levelId === "korochka" ? "02" : levelId === "zakvaska" ? "03" : "01";
   }
-  function patternSVG(levelId) {
-    const uid = "loy-pat-" + levelId + "-" + (++patSeq);
-    let inner = "";
-    if (levelId === "myakish") {
-      inner =
-        "<defs>" +
-        '<pattern id="' + uid + '" width="48" height="10" patternUnits="userSpaceOnUse">' +
-        '<path d="M0 5C8 1 16 1 24 5S40 9 48 5" fill="none" stroke="#8A7350" stroke-width=".45" stroke-opacity=".38"/>' +
-        "</pattern>" +
-        '<pattern id="' + uid + 'b" width="72" height="16" patternUnits="userSpaceOnUse">' +
-        '<path d="M0 8C12 2 24 14 36 8S60 2 72 8" fill="none" stroke="#9A8060" stroke-width=".4" stroke-opacity=".28"/>' +
-        "</pattern></defs>" +
-        '<rect width="100%" height="100%" fill="url(#' + uid + ')"/>' +
-        '<rect width="100%" height="100%" fill="url(#' + uid + 'b)" opacity=".85"/>';
-    } else if (levelId === "korochka") {
-      inner =
-        "<defs>" +
-        '<pattern id="' + uid + '" width="14" height="12" patternUnits="userSpaceOnUse">' +
-        '<g fill="none" stroke="#F6E2B8" stroke-width=".32">' +
-        '<circle cx="7" cy="6" r="5.6"/><circle cx="0" cy="6" r="5.6"/>' +
-        '<circle cx="14" cy="6" r="5.6"/><circle cx="7" cy="0" r="5.6"/><circle cx="7" cy="12" r="5.6"/>' +
-        "</g></pattern></defs>" +
-        '<rect width="100%" height="100%" fill="url(#' + uid + ')" opacity=".48"/>' +
-        '<g fill="none" stroke="#F8E7C0" stroke-width=".45" opacity=".4">' +
-        '<path d="' + spiralD(112, 38, 1.2, 1.05, 9) + '"/>' +
-        '<path d="' + spiralD(46, 72, 1.0, 0.9, 8) + '"/>' +
-        "</g>";
-    } else {
-      inner =
-        "<defs>" +
-        '<pattern id="' + uid + '" width="16" height="28" patternUnits="userSpaceOnUse">' +
-        '<g fill="none" stroke="#D4B06A" stroke-width=".32">' +
-        '<circle cx="8" cy="0" r="7.2"/><circle cx="8" cy="28" r="7.2"/>' +
-        '<circle cx="0" cy="14" r="7.2"/><circle cx="16" cy="14" r="7.2"/>' +
-        "</g></pattern></defs>" +
-        '<rect width="100%" height="100%" fill="url(#' + uid + ')" opacity=".55"/>' +
-        '<g fill="none" stroke="#E8C978" stroke-width=".4" opacity=".4">' +
-        '<path d="' + spiralD(118, 48, 1.4, 1.15, 8) + '"/>' +
-        '<path d="' + spiralD(36, 70, 1.0, 0.85, 7) + '"/>' +
-        "</g>";
+  function techSVG() {
+    let dots = "";
+    for (let y = 8; y <= 96; y += 8) {
+      for (let x = 6; x <= 156; x += 8) {
+        dots += "M" + x + " " + y + "h.01";
+      }
     }
+    let ticks = "";
+    for (let x = 14; x <= 146; x += 6) ticks += "M" + x + " 0v" + (x % 30 === 2 ? 4 : 2);
+    for (let y = 12; y <= 90; y += 6) ticks += "M0 " + y + "h" + (y % 30 === 12 ? 4 : 2);
     return (
-      '<svg viewBox="0 0 158.6 100" width="100%" height="100%" overflow="hidden" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      inner +
+      '<svg viewBox="0 0 158.6 100" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+      '<path class="loy-grid" d="' + dots + '" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
+      '<path class="loy-ticks" d="' + ticks + '" stroke-width=".6" fill="none"/>' +
+      '<g class="loy-cross" stroke-width=".5" fill="none">' +
+      '<path d="M118 30h6M121 27v6"/><path d="M40 62h6M43 59v6"/>' +
+      "</g>" +
+      '<g class="loy-marks" stroke-width=".9" fill="none">' +
+      '<path d="M5 11V5h6"/><path d="M147.6 5h6v6"/><path d="M5 89v6h6"/><path d="M153.6 89v6h-6"/>' +
+      "</g>" +
+      "</svg>"
+    );
+  }
+  function chipSVG() {
+    return (
+      '<svg class="loy-chip-svg" viewBox="0 0 34 26" aria-hidden="true" focusable="false">' +
+      '<rect class="loy-chip-body" x=".6" y=".6" width="32.8" height="24.8" rx="4.2"/>' +
+      '<g class="loy-chip-lines" fill="none" stroke-width="1">' +
+      '<path d="M0 8.6h10.5M0 17.4h10.5M23.5 8.6H34M23.5 17.4H34"/>' +
+      '<path d="M10.5 0v26M23.5 0v26"/>' +
+      '<rect x="10.5" y="8.6" width="13" height="8.8" rx="1.6"/>' +
+      "</g></svg>"
+    );
+  }
+  function nfcSVG() {
+    return (
+      '<svg class="loy-nfc-svg" viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+      '<circle cx="3" cy="10" r="1.2" fill="currentColor" stroke="none"/>' +
+      '<path d="M7 6.2a5.4 5.4 0 0 1 0 7.6"/><path d="M10.4 3.4a9.4 9.4 0 0 1 0 13.2"/><path d="M13.8 .8a13.2 13.2 0 0 1 0 18.4"/>' +
       "</svg>"
     );
   }
@@ -184,25 +169,29 @@
     const mini = !!opts.mini;
     const next = !!opts.next;
     const level = next ? view.next || view.level : view.level;
+    const idx = levelIdx(level.id);
     const cls =
       "loy-card is-" + level.id +
       (mini ? " loy-card-mini" : "") +
       (next ? " loy-card-next" : "");
-    const bg =
-      '<span class="loy-card-bg" aria-hidden="true">' + patternSVG(level.id) + "</span>" +
-      '<span class="loy-card-sheen" aria-hidden="true"></span>';
+    const bg = '<span class="loy-card-bg" aria-hidden="true">' + techSVG() + "</span>";
     if (next) {
-      return '<span class="' + cls + '" aria-hidden="true">' + bg + "</span>";
+      return (
+        '<span class="' + cls + '" aria-hidden="true">' + bg +
+        '<span class="loy-card-idx">' + idx + "</span></span>"
+      );
     }
     const label = "карта ладно., уровень «" + level.name + "», демо. Открыть QR для кассы";
     return (
       '<button type="button" class="' + cls + '" data-loy-open aria-label="' + escapeHtml(label) + '">' +
       bg +
-      '<span class="loy-card-logo">ладно.</span>' +
-      '<span class="loy-card-demo">Демо</span>' +
-      '<span class="loy-card-pct">' + level.pct + "%</span>" +
-      '<span class="loy-card-level">' + escapeHtml(level.name) + "</span>" +
-      '<span class="loy-card-foot"><span class="loy-card-name">' + escapeHtml(view.holder || "—") + "</span>" +
+      '<span class="loy-card-top"><span class="loy-card-logo">ладно.</span>' +
+      '<span class="loy-card-idx"><i>CARD //</i> <b>' + idx + "</b></span></span>" +
+      '<span class="loy-card-mid"><span class="loy-card-chip">' + chipSVG() + "</span>" +
+      '<span class="loy-card-nfc">' + nfcSVG() + "</span>" +
+      '<span class="loy-card-demo">DEMO</span></span>' +
+      '<span class="loy-card-foot"><span class="loy-card-lvl"><span class="loy-card-level">' + escapeHtml(level.name) + "</span>" +
+      '<span class="loy-card-pct">' + level.pct + "% <i>CB</i></span></span>" +
       '<span class="loy-card-num">•••• ' + escapeHtml(view.last4) + "</span></span>" +
       "</button>"
     );

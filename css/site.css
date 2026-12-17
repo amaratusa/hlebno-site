@@ -565,122 +565,151 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 }
 
 
-/* —— карты лояльности (демо) —— */
+/* —— карты лояльности «карта ладно.»: прикладной молодёжный хайтек (демо) —— */
 .loy-card{
   --loy-r:16px;
+  --loy-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --loy-fg:#F4EFE6;
+  --loy-muted:rgba(244,239,230,.58);
+  --loy-grid:rgba(244,239,230,.13);
+  --loy-line:rgba(244,239,230,.22);
+  --loy-edge:rgba(244,239,230,.16);
+  --loy-accent:#E27A52;
+  --loy-badge-bg:#C34D25;
+  --loy-badge-fg:#F4EFE6;
+  --loy-chip-a:#E9C9A6;
+  --loy-chip-b:#B98A62;
+  --loy-chip-line:rgba(56,42,36,.55);
   position:relative;display:flex;flex-direction:column;justify-content:space-between;
   aspect-ratio:1.586 / 1;width:100%;max-width:420px;padding:18px 18px 16px;
-  border:0;border-radius:var(--loy-r);text-align:left;color:inherit;font:inherit;cursor:pointer;
-  overflow:hidden;isolation:isolate;background-color:transparent;background-clip:padding-box;
+  border:0;border-radius:var(--loy-r);text-align:left;color:var(--loy-fg);font:inherit;cursor:pointer;
+  overflow:hidden;isolation:isolate;background-clip:padding-box;text-shadow:none;
   clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r));
   -webkit-mask-image:-webkit-radial-gradient(#000,#000);mask-image:linear-gradient(#000 0 0)
 }
+.loy-card::after{content:none}
 .loy-card-bg{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden;
   clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r));contain:paint}
-.loy-card-bg svg{display:block;width:100%;height:100%;border-radius:inherit}
-.loy-card::after{
-  content:"";position:absolute;inset:0;border-radius:inherit;z-index:1;
-  pointer-events:none;clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r))
-}
-.loy-card-sheen{
-  position:absolute;inset:0;border-radius:inherit;z-index:2;pointer-events:none;
-  background:linear-gradient(120deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,0) 38%,transparent 58%,rgba(255,255,255,.06) 100%);
-  opacity:.55;clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r))
-}
-.loy-card > .loy-card-logo,
-.loy-card > .loy-card-level,
+.loy-card-bg svg{display:block;width:100%;height:100%}
+.loy-card-bg .loy-grid{stroke:var(--loy-grid)}
+.loy-card-bg .loy-ticks,.loy-card-bg .loy-cross{stroke:var(--loy-line)}
+.loy-card-bg .loy-marks{stroke:var(--loy-accent)}
+.loy-card > .loy-card-top,
+.loy-card > .loy-card-mid,
 .loy-card > .loy-card-foot{position:relative;z-index:3}
-.loy-card-demo,.loy-card-pct{z-index:3}
-.loy-card-logo{font-weight:700;font-size:13px;letter-spacing:-.04em;line-height:1;align-self:flex-start;width:max-content;max-width:70%}
-.loy-card-demo{position:absolute;top:16px;right:18px;font-size:10px;letter-spacing:.04em;
-  text-transform:uppercase;opacity:.7;line-height:1}
-.loy-card-pct{position:absolute;top:40px;right:18px;font-weight:700;font-size:18px;
-  letter-spacing:-.04em;line-height:1;z-index:3}
-.loy-card-level{font-weight:700;font-size:clamp(26px,5vw,34px);letter-spacing:-.045em;line-height:1;
-  margin-top:auto}
-.loy-card-foot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px}
-.loy-card-name,.loy-card-num{font-size:13px;line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.loy-card-num{font-variant-numeric:tabular-nums;flex:0 0 auto;opacity:.88}
-.loy-card:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
-/* Уровень «Старт»: светлый жемчуг, тонкие волны, перламутровый перелив */
+/* верх: логотип и тех-индекс */
+.loy-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.loy-card-logo{font-weight:800;font-size:17px;letter-spacing:-.04em;line-height:1;color:var(--loy-fg)}
+.loy-card-idx{font-family:var(--loy-mono);font-size:10.5px;font-weight:600;letter-spacing:.14em;line-height:1;
+  text-transform:uppercase;color:var(--loy-muted);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:2px}
+.loy-card-idx i{font-style:normal}
+.loy-card-idx b{font-weight:700;color:var(--loy-accent);padding:2px 4px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--loy-line)}
+
+/* середина: чип, NFC, DEMO */
+.loy-card-mid{display:flex;align-items:center;gap:12px;margin:auto 0}
+.loy-card-chip{display:block;width:38px;height:29px;flex:0 0 auto}
+.loy-chip-svg{display:block;width:100%;height:100%}
+.loy-chip-body{fill:var(--loy-chip-a);stroke:var(--loy-chip-b);stroke-width:1.2}
+.loy-chip-lines{stroke:var(--loy-chip-line)}
+.loy-card-nfc{display:block;width:18px;height:18px;color:var(--loy-muted)}
+.loy-nfc-svg{display:block;width:100%;height:100%}
+.loy-card-demo{margin-left:auto;font-family:var(--loy-mono);font-size:9.5px;font-weight:600;letter-spacing:.16em;
+  line-height:1;color:var(--loy-muted);padding:4px 6px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--loy-line)}
+
+/* низ: уровень, кешбэк, номер */
+.loy-card-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.loy-card-lvl{display:flex;align-items:baseline;gap:8px;min-width:0;flex:0 0 auto}
+.loy-card-level{font-weight:700;font-size:clamp(24px,4.6vw,30px);letter-spacing:-.045em;line-height:1;color:var(--loy-fg);
+  text-transform:uppercase}
+.loy-card-pct{font-family:var(--loy-mono);font-size:11px;font-weight:700;letter-spacing:.06em;line-height:1;
+  padding:4px 6px;border-radius:4px;white-space:nowrap;color:var(--loy-badge-fg);background:var(--loy-badge-bg);
+  font-variant-numeric:tabular-nums}
+.loy-card-pct i{font-style:normal;font-weight:600;opacity:.8}
+.loy-card-num{font-family:var(--loy-mono);font-size:12.5px;font-weight:600;letter-spacing:.1em;line-height:1;
+  color:var(--loy-fg);white-space:nowrap;flex:0 0 auto;font-variant-numeric:tabular-nums;padding-bottom:2px}
+.loy-card:focus-visible{outline:2px solid var(--terra,#C34D25);outline-offset:3px}
+
+/* Старт · 3% — матовый тёмный графит-эспрессо */
 .loy-card.is-myakish{
   background:
-    linear-gradient(145deg,rgba(255,255,255,.55) 0%,transparent 38%),
-    linear-gradient(165deg,#FBF8F2 0%,#F0E8DA 46%,#E7DCCB 100%);
-  color:#2A2218;
-  box-shadow:0 10px 28px rgba(40,28,16,.12),inset 0 1px 0 rgba(255,255,255,.75)
+    linear-gradient(180deg,rgba(244,239,230,.035) 0%,transparent 30%),
+    linear-gradient(160deg,#231A16 0%,#1D1512 55%,#19120F 100%);
+  box-shadow:inset 0 0 0 1px rgba(244,239,230,.2),inset 0 1px 0 rgba(244,239,230,.08),0 10px 28px rgba(10,6,4,.35)
 }
-.loy-card.is-myakish::after{
-  background:linear-gradient(115deg,rgba(255,236,248,.34) 0%,rgba(224,240,255,.2) 28%,transparent 50%,rgba(255,236,210,.22) 78%,rgba(236,246,255,.16) 100%);
-  mix-blend-mode:soft-light
-}
-.loy-card.is-myakish .loy-card-sheen{
-  background:linear-gradient(118deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 36%,transparent 62%,rgba(255,255,255,.12) 100%)
-}
-.loy-card.is-myakish .loy-card-demo{opacity:.8}
 
-/* Уровень «Свой»: бронзово-амбровый градиент и гильош */
+/* Свой · 5% — насыщенный терракотовый корпус с тёмным тех-модулем */
 .loy-card.is-korochka{
-  background:linear-gradient(165deg,#E0B56A 0%,#C4893E 42%,#8A4E1E 100%);
-  color:#F8F1E4;
-  text-shadow:0 1px 1px rgba(40,16,4,.4);
-  box-shadow:0 10px 28px rgba(80,40,10,.26),inset 0 1px 0 rgba(255,236,210,.35)
+  --loy-fg:#F7F1E8;
+  --loy-muted:rgba(247,241,232,.78);
+  --loy-grid:rgba(247,241,232,.16);
+  --loy-line:rgba(247,241,232,.34);
+  --loy-edge:rgba(247,241,232,.22);
+  --loy-accent:#F7F1E8;
+  --loy-badge-bg:#241A15;
+  --loy-badge-fg:#F7F1E8;
+  --loy-chip-a:#F1DCC4;
+  --loy-chip-b:#C9A27E;
+  --loy-chip-line:rgba(70,30,16,.6);
+  background:
+    linear-gradient(115deg,rgba(255,255,255,.08) 0%,transparent 40%),
+    linear-gradient(155deg,#D2572E 0%,#C34D25 48%,#9E3A18 100%);
+  box-shadow:inset 0 0 0 1px rgba(247,241,232,.26),inset 0 1px 0 rgba(255,255,255,.16),0 10px 28px rgba(90,30,10,.32)
 }
-.loy-card.is-korochka::after{
-  background:linear-gradient(180deg,rgba(255,230,180,.12) 0%,transparent 40%,rgba(40,16,4,.28) 100%)
-}
-.loy-card.is-korochka .loy-card-sheen{
-  background:linear-gradient(125deg,rgba(255,236,200,.4) 0%,rgba(255,230,180,0) 36%,transparent 62%,rgba(255,214,150,.12) 100%);
-  mix-blend-mode:soft-light;opacity:.85
-}
+.loy-card.is-korochka .loy-card-idx b{box-shadow:inset 0 0 0 1px rgba(247,241,232,.5)}
 
-/* Уровень «Про»: чёрная матовая, золотой гильош и фольга */
+/* Про · 10% — матовый молочно-титановый, тёмно-шоколадная тех-графика */
 .loy-card.is-zakvaska{
-  background:linear-gradient(165deg,#1A1816 0%,#0E0D0C 55%,#080807 100%);
-  color:#EDE4D2;
-  box-shadow:0 12px 32px rgba(0,0,0,.42),inset 0 0 0 1px rgba(212,175,110,.55),inset 0 1px 0 rgba(248,231,192,.22)
+  --loy-fg:#241A15;
+  --loy-muted:rgba(36,26,21,.62);
+  --loy-grid:rgba(36,26,21,.14);
+  --loy-line:rgba(36,26,21,.26);
+  --loy-edge:rgba(36,26,21,.18);
+  --loy-accent:#C34D25;
+  --loy-badge-bg:#C34D25;
+  --loy-badge-fg:#F4EFE6;
+  --loy-chip-a:#3A2B24;
+  --loy-chip-b:#241A15;
+  --loy-chip-line:rgba(244,239,230,.5);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.5) 0%,transparent 36%),
+    linear-gradient(160deg,#F4EFE6 0%,#ECE4D7 55%,#E4DACB 100%);
+  box-shadow:inset 0 0 0 1px rgba(36,26,21,.22),inset 0 1px 0 rgba(255,255,255,.7),0 10px 28px rgba(10,6,4,.3)
 }
-.loy-card.is-zakvaska::after{
-  background:linear-gradient(115deg,rgba(0,0,0,.2) 0%,transparent 48%,rgba(212,175,110,.1) 100%)
-}
-.loy-card.is-zakvaska .loy-card-sheen{
-  background:linear-gradient(120deg,rgba(232,201,120,.22) 0%,transparent 40%,rgba(232,201,120,.08) 100%);
-  opacity:.75
-}
-.loy-card.is-zakvaska .loy-card-logo,
-.loy-card.is-zakvaska .loy-card-level{
-  color:#E8C978;
-  background-image:linear-gradient(175deg,#FFF6D6 0%,#F0D489 28%,#C9A04A 52%,#8C6A28 78%,#E8C978 100%);
-  -webkit-background-clip:text;background-clip:text;
-  -webkit-text-fill-color:transparent
-}
-.loy-card.is-zakvaska .loy-card-pct,
-.loy-card.is-zakvaska .loy-card-demo,
-.loy-card.is-zakvaska .loy-card-foot{color:#E8D6A8;-webkit-text-fill-color:#E8D6A8}
 
+/* Мини-карта 68px (бургер, корзина): только логотип, индекс, уровень и процент */
 .loy-card-mini{
   --loy-r:8px;
-  width:76px;max-width:76px;flex:0 0 76px;padding:7px 7px 6px;border-radius:var(--loy-r);
-  box-shadow:0 2px 8px rgba(20,16,12,.16)
+  width:76px;max-width:76px;flex:0 0 76px;padding:6px 6px 5px;border-radius:var(--loy-r);
+  box-shadow:inset 0 0 0 1px var(--loy-edge),0 2px 6px rgba(10,6,4,.25)
 }
-.loy-card-mini .loy-card-logo{font-size:7px}
-.loy-card-mini .loy-card-demo{top:6px;right:6px;font-size:6px}
-.loy-card-mini .loy-card-pct{top:16px;right:6px;font-size:8px}
-.loy-card-mini .loy-card-level{font-size:10px;margin-top:10px}
-.loy-card-mini .loy-card-foot{margin-top:3px}
-.loy-card-mini .loy-card-name,.loy-card-mini .loy-card-num{font-size:6px}
-.loy-card-mini .loy-card-sheen{opacity:.4}
+.loy-card-mini .loy-card-logo{font-size:8px}
+.loy-card-mini .loy-card-idx{font-size:6.5px;letter-spacing:.06em;padding-top:1px}
+.loy-card-mini .loy-card-idx i{display:none}
+.loy-card-mini .loy-card-idx b{padding:1px 2px;border-radius:2px}
+.loy-card-mini .loy-card-mid{display:none}
+.loy-card-mini .loy-card-foot{margin-top:auto;align-items:flex-end;gap:3px}
+.loy-card-mini .loy-card-lvl{flex-direction:column;align-items:flex-start;gap:2px}
+.loy-card-mini .loy-card-level{font-size:9px;letter-spacing:-.02em}
+.loy-card-mini .loy-card-pct{font-size:6.5px;padding:1.5px 3px;border-radius:2px;letter-spacing:.02em}
+.loy-card-mini .loy-card-pct i{display:none}
+.loy-card-mini .loy-card-num{display:none}
+.loy-card-mini .loy-card-bg .loy-cross{display:none}
+.loy-card-mini.is-myakish{box-shadow:inset 0 0 0 1px rgba(244,239,230,.24),0 2px 6px rgba(10,6,4,.25)}
 
+/* Превью следующего уровня (32×20 в бургере): только цвет уровня и индекс */
 .loy-card.loy-card-next{
   --loy-r:4px;
   position:relative;display:block;width:44px;height:28px;max-width:44px;min-width:44px;
   min-height:28px;max-height:28px;padding:0;border-radius:var(--loy-r);
   aspect-ratio:44 / 28;box-sizing:border-box;cursor:default;flex:none;
-  box-shadow:0 1px 4px rgba(20,16,12,.16);overflow:hidden;isolation:isolate;
+  box-shadow:inset 0 0 0 1px var(--loy-edge);overflow:hidden;isolation:isolate;
   clip-path:inset(0 round var(--loy-r));-webkit-clip-path:inset(0 round var(--loy-r))
 }
-.loy-card-next .loy-card-sheen{opacity:.35}
+.loy-card-next .loy-card-idx{position:absolute;right:3px;bottom:2px;z-index:3;padding:0;font-size:7px;
+  letter-spacing:.04em;font-weight:700;color:var(--loy-fg)}
+.loy-card-next .loy-card-bg .loy-cross,.loy-card-next .loy-card-bg .loy-ticks{display:none}
+.loy-card-next .loy-card-bg .loy-marks{stroke-width:1.6}
 
 .loy-panel{margin:0 0 36px;max-width:420px;perspective:1100px}
 .loy-panel h2{font-weight:700;font-size:22px;letter-spacing:-.04em;margin:0 0 4px}
@@ -699,31 +728,8 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .acc-main{min-width:0}
 
 @media (hover:hover) and (pointer:fine){
-  .loy-panel .loy-card{
-    transition:transform .45s ease,box-shadow .45s ease
-  }
-  .loy-panel .loy-card .loy-card-sheen{
-    transition:transform .7s ease,opacity .45s ease
-  }
-  .loy-panel .loy-card:hover{
-    transform:rotateX(6deg) rotateY(-8deg) translateY(-3px)
-  }
-  .loy-panel .loy-card.is-myakish:hover{
-    box-shadow:0 18px 40px rgba(40,28,16,.2),inset 0 1px 0 rgba(255,255,255,.7)
-  }
-  .loy-panel .loy-card.is-korochka:hover{
-    box-shadow:0 18px 40px rgba(80,40,10,.36),inset 0 1px 0 rgba(255,236,210,.35)
-  }
-  .loy-panel .loy-card.is-zakvaska:hover{
-    box-shadow:0 18px 42px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,201,120,.75),inset 0 1px 0 rgba(248,231,192,.3)
-  }
-  .loy-panel .loy-card:hover .loy-card-sheen{
-    opacity:1;transform:translateX(18%)
-  }
-  .loy-panel .loy-card.is-zakvaska:hover .loy-card-logo,
-  .loy-panel .loy-card.is-zakvaska:hover .loy-card-level{
-    background-image:linear-gradient(165deg,#FFFBE8 0%,#F6DC8C 30%,#D4B05A 52%,#A0782C 76%,#F0D489 100%)
-  }
+  .loy-panel .loy-card{transition:transform .45s ease,box-shadow .45s ease}
+  .loy-panel .loy-card:hover{transform:rotateX(5deg) rotateY(-7deg) translateY(-3px)}
 }
 
 /* полноэкранный QR для кассы */
@@ -740,7 +746,7 @@ body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .loy-qr-ask{margin:16px 0 0;font-size:16px;font-weight:500}
 .loy-qr-demo{margin:8px 0 0;font-size:13px;color:#777}
 .loy-qr-err{color:#444;font-size:14px}
-.loy-qr-card{width:min(52vw,220px);margin:18px 0 0;pointer-events:none}
+.loy-qr-card{width:min(80vw,320px);margin:18px 0 0;pointer-events:none}
 .loy-qr-card .loy-card{max-width:none;cursor:default}
 body.loy-qr-open{overflow:hidden}
 body.loy-qr-open .drawer{z-index:40}
@@ -1963,3 +1969,70 @@ body.home .v-search-wrap.is-search-hidden{transform:translateY(calc(-100% - 1px)
 .pf .pf-orow-txt span{font-size:12.5px;color:rgba(244,239,230,.6)}
 .pf .pf-orow .pf-chev{color:rgba(244,239,230,.42)}
 .pf .pf-odemo{font-size:12px;color:rgba(244,239,230,.55);margin-top:8px}
+
+/* —— карта ладно. в профиле: то же семейство хайтек-карт, что и .loy-card —— */
+.pf .pf-loy{
+  --pl-fg:#F4EFE6;--pl-muted:rgba(244,239,230,.6);--pl-faint:rgba(244,239,230,.45);
+  --pl-line:rgba(244,239,230,.12);--pl-dots:rgba(244,239,230,.12);--pl-ticks:rgba(244,239,230,.22);
+  --pl-mark:#E27A52;--pl-accent:#E27A52;--pl-badge-bg:#C34D25;--pl-badge-fg:#F4EFE6;
+  --pl-seg:rgba(244,239,230,.12);--pl-seg-on:#C34D25;
+  --pl-chip-a:#E9C9A6;--pl-chip-b:#B98A62;--pl-chip-line:rgba(56,42,36,.55);
+  --pl-qr-bg:#F4EFE6;--pl-qr-fg:#2D211C;
+  gap:13px;padding:16px 16px 15px;border-radius:20px;color:var(--pl-fg);
+  background:linear-gradient(180deg,rgba(244,239,230,.035) 0%,transparent 30%),linear-gradient(160deg,#231A16 0%,#1D1512 55%,#19120F 100%);
+  box-shadow:inset 0 0 0 1px rgba(244,239,230,.2),inset 0 1px 0 rgba(244,239,230,.08),0 14px 34px rgba(10,6,4,.38)}
+.pf .pf-loy > .pf-loy-tech{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden}
+.pf .pf-loy-tech svg{display:block;width:100%;height:100%}
+.pf .pf-loy-dots{stroke:var(--pl-dots)}
+.pf .pf-loy-ticks,.pf .pf-loy-cross{stroke:var(--pl-ticks)}
+.pf .pf-loy::before,.pf .pf-loy::after{content:"";position:absolute;width:12px;height:12px;z-index:2;pointer-events:none;border:0 solid var(--pl-mark)}
+.pf .pf-loy::before{top:7px;left:7px;border-top-width:1.5px;border-left-width:1.5px;border-top-left-radius:6px}
+.pf .pf-loy::after{right:7px;bottom:7px;border-right-width:1.5px;border-bottom-width:1.5px;border-bottom-right-radius:6px}
+.pf .pf-loy-top{gap:8px;padding:2px 2px 11px 4px;border-bottom:1px dashed var(--pl-line)}
+.pf .pf-loy-brand{color:var(--pl-fg);font-size:18px}
+.pf .pf-loy-badge{color:var(--pl-badge-fg);background:var(--pl-badge-bg);border-radius:5px}
+.pf .pf-loy-idx{font-family:var(--pf-mono);font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--pl-faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pf .pf-loy-idx b{font-weight:700;color:var(--pl-accent);padding:2px 4px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--pl-ticks)}
+.pf .pf-loy-num{color:var(--pl-muted);letter-spacing:.12em}
+.pf .pf-loy-hw{display:flex;align-items:center;gap:10px;padding:0 2px 0 4px;margin-bottom:-3px}
+.pf .pf-loy-chip{display:block;width:34px;height:26px;flex:0 0 auto}
+.pf .pf-loy-chip svg{display:block;width:100%;height:100%}
+.pf .pf-chip-body{fill:var(--pl-chip-a);stroke:var(--pl-chip-b);stroke-width:1.2}
+.pf .pf-chip-lines{stroke:var(--pl-chip-line)}
+.pf .pf-loy-nfc{display:block;width:16px;height:16px;color:var(--pl-muted)}
+.pf .pf-loy-nfc svg{display:block;width:100%;height:100%}
+.pf .pf-loy-hwtxt{margin-left:auto;font-family:var(--pf-mono);font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--pl-faint);white-space:nowrap}
+.pf .pf-loy-bal small{color:var(--pl-muted)}
+.pf .pf-loy-bal b{color:var(--pl-fg)}
+.pf .pf-loy-lvl{color:var(--pl-muted)}
+.pf .pf-loy-qr{background:var(--pl-qr-bg);color:var(--pl-qr-fg);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(45,33,28,.14),0 4px 12px rgba(10,6,4,.25)}
+.pf .pf-loy-qr svg,.pf .pf-loy-qr span{color:var(--pl-qr-fg)}
+.pf .pf-loy-prog{border-top:1px dashed var(--pl-line)}
+.pf .pf-loy .pf-tag{color:var(--pl-muted)}
+.pf .pf-loy-ppct{color:var(--pl-fg)}
+.pf .pf-loy .pf-segs{height:12px;gap:3px}
+.pf .pf-loy .pf-segs i{background:var(--pl-seg);border-radius:2px}
+.pf .pf-loy .pf-segs i.is-on{background:var(--pl-seg-on)}
+.pf .pf-loy-hint{color:var(--pl-muted)}
+
+/* Свой · 5% — терракотовый корпус */
+.pf .pf-loy.is-korochka{
+  --pl-fg:#F7F1E8;--pl-muted:rgba(247,241,232,.82);--pl-faint:rgba(247,241,232,.66);
+  --pl-line:rgba(247,241,232,.26);--pl-dots:rgba(247,241,232,.16);--pl-ticks:rgba(247,241,232,.36);
+  --pl-mark:#F7F1E8;--pl-accent:#F7F1E8;--pl-badge-bg:#241A15;--pl-badge-fg:#F7F1E8;
+  --pl-seg:rgba(36,26,21,.32);--pl-seg-on:#F7F1E8;
+  --pl-chip-a:#F1DCC4;--pl-chip-b:#C9A27E;--pl-chip-line:rgba(70,30,16,.6);
+  background:linear-gradient(115deg,rgba(255,255,255,.08) 0%,transparent 40%),linear-gradient(155deg,#D2572E 0%,#C34D25 48%,#9E3A18 100%);
+  box-shadow:inset 0 0 0 1px rgba(247,241,232,.26),inset 0 1px 0 rgba(255,255,255,.16),0 14px 34px rgba(90,30,10,.34)}
+
+/* Про · 10% — молочно-титановый */
+.pf .pf-loy.is-zakvaska{
+  --pl-fg:#241A15;--pl-muted:rgba(36,26,21,.64);--pl-faint:rgba(36,26,21,.5);
+  --pl-line:rgba(36,26,21,.18);--pl-dots:rgba(36,26,21,.14);--pl-ticks:rgba(36,26,21,.28);
+  --pl-mark:#C34D25;--pl-accent:#C34D25;--pl-badge-bg:#C34D25;--pl-badge-fg:#F4EFE6;
+  --pl-seg:rgba(36,26,21,.14);--pl-seg-on:#C34D25;
+  --pl-chip-a:#3A2B24;--pl-chip-b:#241A15;--pl-chip-line:rgba(244,239,230,.5);
+  --pl-qr-bg:#241A15;--pl-qr-fg:#F4EFE6;
+  background:linear-gradient(180deg,rgba(255,255,255,.5) 0%,transparent 36%),linear-gradient(160deg,#F4EFE6 0%,#ECE4D7 55%,#E4DACB 100%);
+  box-shadow:inset 0 0 0 1px rgba(36,26,21,.22),inset 0 1px 0 rgba(255,255,255,.7),0 14px 34px rgba(10,6,4,.3)}
+.pf .pf-loy.is-zakvaska .pf-loy-qr{box-shadow:inset 0 0 0 1px rgba(244,239,230,.12),0 4px 12px rgba(36,26,21,.25)}
