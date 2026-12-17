@@ -549,16 +549,16 @@
 
   /* ——— 3. Раздел «Уже готово» ——— */
   const READY_GROUPS = [
-    { name: "Свежая выпечка", sub: "Круассаны, фокачча, брецель", ids: ["croissant", "focaccia", "croissant-pistachio", "laugenbrezel"], img: "focaccia", cat: "bakery" },
-    { name: "Завтраки и сэндвичи", sub: "Гранола, брускетты", ids: ["breakfast", "bruschetta"], img: "breakfast", cat: "breakfast" },
+    { name: "Свежая выпечка", sub: "Круассаны, фокачча, брецель", ids: ["croissant", "focaccia", "croissant-pistachio", "laugenbrezel"], img: "cat-tiles/bakery.webp", cat: "bakery" },
+    { name: "Завтраки и сэндвичи", sub: "Гранола, брускетты", ids: ["breakfast", "bruschetta"], img: "cat-tiles/breakfast.webp", cat: "breakfast" },
   ];
   const READY_SUBS = [
-    { name: "Выпечка", img: "croissant", cat: "bakery" },
-    { name: "Завтраки", img: "breakfast", cat: "breakfast" },
-    { name: "К столу", img: "bruschetta", cat: "table" },
-    { name: "Сладкое", img: "cinnamon-roll", cat: "sweets" },
-    { name: "Рыба", img: "salmon-gravlax", cat: "seafood" },
-    { name: "Сыры", img: "cheese", cat: "cheese" },
+    { name: "Выпечка", img: "cat-tiles/bakery.webp", cat: "bakery" },
+    { name: "Завтраки", img: "cat-tiles/breakfast.webp", cat: "breakfast" },
+    { name: "К столу", img: "cat-tiles/table.webp", cat: "table" },
+    { name: "Сладкое", img: "cat-tiles/sweets.webp", cat: "sweets" },
+    { name: "Рыба", img: "cat-tiles/seafood.webp", cat: "seafood" },
+    { name: "Сыры", img: "cat-tiles/cheese.webp", cat: "cheese" },
   ];
   function idsOf(cats) {
     return H.ORDER.filter(function (id) { return H.P[id] && cats.indexOf(H.P[id].cat) >= 0; });
@@ -574,14 +574,14 @@
       "</div>" +
       '<div class="rdy-groups">' +
       READY_GROUPS.map(function (g) {
-        return '<a class="rdy-group" href="catalog.html?cat=' + g.cat + '"><span class="rdy-group-txt"><b>' + g.name + "</b><small>" + g.sub + " · " + H.positions(g.ids.length) + '</small></span><img src="' + H.img(g.img) + '" alt="" aria-hidden="true"></a>';
+        return '<a class="rdy-group" href="catalog.html?cat=' + g.cat + '"><span class="rdy-group-txt"><b>' + g.name + "</b><small>" + g.sub + " · " + H.positions(g.ids.length) + '</small></span><img src="' + 'img/' + g.img + '" alt="" aria-hidden="true"></a>';
       }).join("") +
       "</div>" +
       '<h2 class="sec-h rdy-sec">Подкатегории</h2>' +
       '<div class="rdy-subs">' +
       READY_SUBS.map(function (s) {
         const n = H.catIds(H.findCat(s.cat) ? H.findCat(s.cat).name : "").length;
-        return '<a class="rdy-sub" href="catalog.html?cat=' + s.cat + '"><b>' + s.name + "</b><small>" + H.positions(n) + '</small><img src="' + H.img(s.img) + '" alt="" aria-hidden="true" loading="lazy"></a>';
+        return '<a class="rdy-sub" href="catalog.html?cat=' + s.cat + '"><b>' + s.name + "</b><small>" + H.positions(n) + '</small><img src="' + 'img/' + s.img + '" alt="" aria-hidden="true" loading="lazy"></a>';
       }).join("") +
       "</div>" +
       '<h2 class="sec-h rdy-sec">Готово к подаче</h2>' +
@@ -630,7 +630,7 @@
     chip.className = "cat-chip rdy-chip";
     chip.href = "catalog.html?section=ready";
     chip.setAttribute("data-rdy-chip", "");
-    chip.innerHTML = '<span class="cat-ico"><img src="img/croissant.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></span><span class="cat-name">Уже готово</span>';
+    chip.innerHTML = '<span class="cat-ico"><img src="img/cat-tiles/ready.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></span><span class="cat-name">Уже готово</span>';
     if (sale && sale.nextSibling) strip.insertBefore(chip, sale.nextSibling);
     else strip.insertBefore(chip, strip.firstChild);
   }

@@ -1,4 +1,4 @@
-/* Главная витрина (редизайн, этап 1): поиск, лента категорий, промо-баннер, сетка и тематическая лента. */
+/* Главная витрина (редизайн, этап 1): поиск, лента категорий, новогодний баннер, сетка и тематическая лента. */
 (function (w) {
   const H = w.HLEBNO;
   if (!H) return;
@@ -23,16 +23,16 @@
   };
 
   const CATS = [
-    { slug: "sale", name: "Скидки", img: "img/focaccia.jpg", sale: true },
-    { slug: "bread", name: "Хлеб", img: "img/cat-bread.webp" },
-    { slug: "bakery", name: "Выпечка", img: "img/cat-bakery.webp" },
-    { slug: "sweets", name: "Сладкое", img: "img/cat-sweets.webp" },
-    { slug: "breakfast", name: "Завтраки", img: "img/cat-breakfast.webp" },
-    { slug: "table", name: "К столу", img: "img/cat-table.webp" },
-    { slug: "seafood", name: "Рыба", img: "img/cat-seafood.webp" },
-    { slug: "cheese", name: "Сыры", img: "img/cat-cheese.webp" },
-    { slug: "gifts", name: "Подарки", img: "img/cat-gifts.webp" },
-    { slug: "drinks", name: "Напитки", img: "img/cat-drinks.webp" },
+    { slug: "sale", name: "Скидки", img: "img/cat-tiles/sale.webp", sale: true },
+    { slug: "bread", name: "Хлеб", img: "img/cat-tiles/bread.webp" },
+    { slug: "bakery", name: "Выпечка", img: "img/cat-tiles/bakery.webp" },
+    { slug: "sweets", name: "Сладкое", img: "img/cat-tiles/sweets.webp" },
+    { slug: "breakfast", name: "Завтраки", img: "img/cat-tiles/breakfast.webp" },
+    { slug: "table", name: "К столу", img: "img/cat-tiles/table.webp" },
+    { slug: "seafood", name: "Рыба", img: "img/cat-tiles/seafood.webp" },
+    { slug: "cheese", name: "Сыры", img: "img/cat-tiles/cheese.webp" },
+    { slug: "gifts", name: "Подарки", img: "img/cat-tiles/gifts.webp" },
+    { slug: "drinks", name: "Напитки", img: "img/cat-tiles/drinks.webp" },
   ];
 
   /* Мок-подборки витрины: только существующие товары каталога. */
@@ -74,7 +74,6 @@
   }
 
   function showcaseHTML() {
-    const pct = H.discount("focaccia");
     const chips = CATS.map(function (c) {
       const href = c.sale ? "#sale" : "catalog.html?cat=" + c.slug;
       return (
@@ -87,18 +86,17 @@
     });
     return (
       '<div class="v-strip-wrap"><nav class="cat-strip" aria-label="Категории">' + chips + "</nav></div>" +
-      '<a class="promo-hero" href="product.html?id=focaccia">' +
-      '<span class="promo-hero-txt"><span class="promo-hero-k">Акция · мок</span>' +
-      "<b>Фокачча с вялеными томатами" + (pct ? " −" + pct + "%" : "") + "</b>" +
-      "<span>Тёплая, из печи. До 31 декабря</span>" +
-      '<span class="promo-hero-btn">Смотреть</span></span>' +
-      '<img src="' + H.img("focaccia") + '" alt="" aria-hidden="true"></a>' +
+      '<div class="ny-hero" role="note" aria-label="Новогоднее поздравление от ладно.">' +
+      '<img src="img/banner-ny-ladno.webp" alt="" aria-hidden="true" decoding="async">' +
+      '<span class="ny-hero-txt"><span class="ny-hero-k">ладно. · с наступающим</span>' +
+      "<b>Пусть в этом году всё сложится — ладно.</b>" +
+      "<span>Спокойных утр, близких рядом и поводов улыбаться каждый день.</span></span></div>" +
       railHTML("Тёплый хлеб из печи", "Мок-подборка из каталога", RAIL_A, "catalog.html?cat=bread") +
       gridHTML("Выпечка и сладкое", GRID_1) +
       (saleIds.length ? '<div id="sale">' + railHTML("Скидки недели", "Цены уже со скидкой", saleIds, "") + "</div>" : "") +
       railHTML("К столу", "Мок-подборка из каталога", RAIL_B, "catalog.html?cat=table") +
       gridHTML("Всё для вас", GRID_2) +
-      '<p class="demo v-demo">Демо-версия: цены, рейтинги, подборки, акция и адрес — мок-данные.</p>'
+      '<p class="demo v-demo">Демо-версия: цены, рейтинги, подборки и адрес — мок-данные.</p>'
     );
   }
 
