@@ -159,30 +159,32 @@
     if (w.HlebnoQuick) w.HlebnoQuick.paint();
   }
 
-  /* Мобильная шапка главной: профиль слева, пилюля адреса по центру, тема справа. */
+  /* Мобильная шапка главной: слева крупное «ладно.» и под ним подпись адреса, справа переключатель темы. */
   function mountHeader() {
     const hdr = document.querySelector("header.hdr .hdr-in");
     if (!hdr) return;
     const home = document.body.classList.contains("home");
-    let prof = hdr.querySelector(".v-prof");
+    let brand = hdr.querySelector(".v-brand");
     let pill = hdr.querySelector(".v-addr");
-    if (home && !prof) {
-      prof = document.createElement("a");
-      prof.className = "v-prof";
-      prof.setAttribute("data-account", "");
-      prof.href = "login.html";
-      prof.setAttribute("aria-label", "Личный кабинет");
-      prof.innerHTML = ICO.user;
-      hdr.insertBefore(prof, hdr.firstChild);
+    if (home && !brand) {
+      brand = document.createElement("div");
+      brand.className = "v-brand";
+      const logo = document.createElement("a");
+      logo.className = "logo v-logo";
+      logo.href = "index.html";
+      logo.textContent = "ладно.";
       pill = document.createElement("a");
       pill.href = "delivery.html";
       pill.className = "v-addr";
       pill.setAttribute("aria-label", "Адрес доставки, мок");
-      hdr.insertBefore(pill, hdr.querySelector(".tools"));
+      brand.appendChild(logo);
+      brand.appendChild(pill);
+      hdr.insertBefore(brand, hdr.firstChild);
     }
     if (pill) {
       pill.innerHTML =
-        '<span class="v-addr-t">15–30 мин · мок</span><span class="v-addr-a">' + ICO.pin + "<span>" + esc(curAddr()) + "</span>" + ICO.chev + "</span>";
+        '<span class="v-addr-a">' + ICO.pin + "<span>" + esc(curAddr()) + "</span>" +
+        '<span class="v-addr-m" aria-hidden="true">· 15–30 мин · мок</span>' + ICO.chev + "</span>";
     }
     const toggle = document.querySelector(".theme-toggle");
     const tools = hdr.querySelector(".tools");

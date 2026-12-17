@@ -58,7 +58,7 @@
   }
   function paintAddr() {
     const a = curAddr();
-    document.querySelectorAll(".v-addr-a span").forEach(function (el) { el.textContent = shortAddr(a); });
+    document.querySelectorAll(".v-addr-a span:not(.v-addr-m)").forEach(function (el) { el.textContent = shortAddr(a); });
     document.querySelectorAll("[data-addr-text]").forEach(function (el) { el.textContent = a; });
   }
   function addrList() {
