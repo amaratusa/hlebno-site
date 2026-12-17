@@ -40,12 +40,51 @@
   function promoClosed() {
     try { return localStorage.getItem(PROMO_KEY) === "1"; } catch (e) { return false; }
   }
-  function paintPromo() {
+  /* Плавающая стеклянная плашка корзины над нижней капсулой: сумма и прогресс до бесплатной доставки (порог — как в корзине). */
+  const cartbar = document.createElement("a");
+  cartbar.className = "cartbar";
+  cartbar.href = "cart.html";
+  cartbar.hidden = true;
+  cartbar.setAttribute("aria-label", "Корзина");
+  document.body.insertBefore(cartbar, tabbar);
+  function rub(n) {
+    return window.HLEBNO && window.HLEBNO.money ? window.HLEBNO.money(n) : n + " ₽";
+  }
+  function paintCartbar() {
+    const C = window.HlebnoCart;
+    if (!C) return;
     const name = pageName(location.pathname + location.search).split("?")[0];
-    const show = !promoClosed() && PROMO_HIDDEN_ON.indexOf(name) < 0;
+    const sum = C.subtotal();
+    const show = C.count() > 0 && sum > 0 && PROMO_HIDDEN_ON.indexOf(name) < 0;
+    cartbar.hidden = !show;
+    document.body.classList.toggle("has-cartbar", show);
+    if (!show) return;
+    const goal = C.FREE_AT || 2000;
+    const left = Math.max(0, goal - sum);
+    const pct = Math.min(100, Math.round((sum / goal) * 100));
+    const n = C.count();
+    cartbar.innerHTML =
+      '<span class="cartbar-top"><b class="cartbar-sum">' + rub(sum) + '</b><span class="cartbar-n">' + n + " " + plural(n) + "</span>" +
+      '<span class="cartbar-go">В корзину<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></span>' +
+      '<span class="cartbar-note">' + (left > 0 ? "Ещё " + rub(left) + " до бесплатной доставки" : "Бесплатная доставка ✓") + "</span>" +
+      '<span class="cartbar-track" aria-hidden="true"><i style="width:" + pct + "%"></i></span>';
+  }
+  function plural(n) {
+    const a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return "товар";
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return "товара";
+    return "товаров";
+  }
+  function paintPromo() {
+    const C = window.HlebnoCart;
+    const name = pageName(location.pathname + location.search).split("?")[0];
+    const empty = !C || C.count() < 1;
+    const show = empty && !promoClosed() && PROMO_HIDDEN_ON.indexOf(name) < 0;
     promo.hidden = !show;
     document.body.classList.toggle("has-promo", show);
+    paintCartbar();
   }
+  window.addEventListener("hlebno:cart", function () { paintPromo(); });
   promo.querySelector(".promo-close").addEventListener("click", function () {
     try { localStorage.setItem(PROMO_KEY, "1"); } catch (e) { /* без хранилища плашка закроется до перезагрузки */ }
     promo.hidden = true;
@@ -532,6 +571,7 @@
       if (window.HlebnoCarouselBoot) window.HlebnoCarouselBoot();
       else jobs.push(loadScript("js/carousel.js"));
     }
+    if (document.body.classList.contains("home") && !window.HlebnoHome) jobs.push(loadScript("js/home.js"));
     const cab = document.querySelector("[data-cabinet], [data-order-page]");
     if (cab) {
       if (window.HlebnoCabinet && window.HlebnoCabinet.mount) window.HlebnoCabinet.mount();
@@ -539,6 +579,7 @@
     }
     return Promise.all(jobs).then(function () {
       if (window.HlebnoPages && window.HlebnoPages.mount) window.HlebnoPages.mount();
+      if (window.HlebnoHome) window.HlebnoHome.mount();
       if (window.HlebnoQuick) window.HlebnoQuick.paint();
       ensureScroll();
       paintAccountLinks();
@@ -953,9 +994,12 @@
     const id = el.getAttribute("data-quick");
     const q = C.qty(id);
     const wide = el.classList.contains("quick-row");
+    const fab = el.classList.contains("quick-fab");
     if (q < 1) {
       el.classList.remove("is-on");
-      el.innerHTML = wide
+      el.innerHTML = fab
+        ? '<button type="button" class="quick-plus" data-qinc aria-label="Добавить в корзину"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
+        : wide
         ? '<button type="button" class="quick-add" data-qinc>В корзину</button>'
         : '<button type="button" class="quick-plus" data-qinc aria-label="Добавить в корзину">+</button>';
     } else {

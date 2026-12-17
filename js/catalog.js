@@ -377,6 +377,81 @@
     return '<span class="now">' + money(p.p) + "</span>" + (discount(id) ? ' <s class="old">' + money(p.old) + "</s>" : "");
   }
 
-  w.HLEBNO = { discount: discount, badgesHTML: badgesHTML, priceHTML: priceHTML, P: P, ORDER: ORDER, MENU_CATS: MENU_CATS, findCat: findCat, catIds: catIds, positions: positions, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
+  /* Карточка товара в стиле витрины: фото, метки, избранное, круглая кнопка корзины. */
+  const FAV_KEY = "hlebno-favs-v1";
+  /* Мок-рейтинги: демонстрационные значения, отзывов на сайте пока нет. */
+  const RATING = {
+    roggenmischbrot: "4.9", bauernbrot: "4.8", laugenbrezel: "4.7", pumpernickel: "4.6", dinkelbrot: "4.8",
+    sourdough: "4.9", focaccia: "4.8", "croissant-pistachio": "4.9", croissant: "4.7", "cinnamon-roll": "4.8",
+    "berry-tart": "4.9", bruschetta: "4.6", breakfast: "4.7", salad: "4.6", cheese: "4.8",
+    "trout-smoked": "4.8", "shrimp-grilled": "4.7", "salmon-gravlax": "4.9", gift: "5.0", drink: "4.5",
+  };
+  const HEART =
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>';
+  function favList() {
+    try {
+      const v = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function isFav(id) {
+    return favList().indexOf(id) >= 0;
+  }
+  function toggleFav(id) {
+    const list = favList();
+    const i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1);
+    else list.push(id);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) { /* без хранилища избранное живёт до перезагрузки */ }
+    return i < 0;
+  }
+  function escAttr(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  }
+  function cardHTML(id) {
+    const p = P[id];
+    if (!p) return "";
+    const out = p.st === "out";
+    const href = "product.html?id=" + id;
+    const fav = isFav(id);
+    let note = "";
+    if (p.st === "out") note = " · нет в наличии";
+    else if (p.st === "low") note = " · осталось мало";
+    else if (p.st === "pre") note = " · предзаказ";
+    return (
+      '<article class="card pc' + (out ? " is-out" : "") + '" data-cat="' + escAttr(p.cat) + '" data-id="' + id + '">' +
+      '<div class="ph-wrap"><a class="ph" href="' + href + '" tabindex="-1" aria-hidden="true">' +
+      badgesHTML(id) +
+      '<img src="' + img(id) + '" alt="" loading="lazy"></a>' +
+      '<button type="button" class="fav' + (fav ? " is-on" : "") + '" data-fav="' + id + '" aria-pressed="' + (fav ? "true" : "false") +
+      '" aria-label="Избранное: ' + escAttr(p.t) + '">' + HEART + "</button>" +
+      (out ? '<span class="pc-out">Нет в наличии</span>' : '<div class="quick quick-fab" data-quick="' + id + '"></div>') +
+      "</div>" +
+      '<div class="pc-price"><span class="now">' + money(p.p) + "</span>" +
+      (discount(id) ? '<s class="old">' + money(p.old) + "</s>" : "") +
+      (p.examplePrice ? '<span class="example">пример</span>' : "") +
+      "</div>" +
+      '<h3 class="pc-name"><a href="' + href + '">' + p.t + "</a></h3>" +
+      '<p class="pc-meta"><span>' + escAttr(p.u) + note + '</span><span class="pc-rate" title="Мок-рейтинг"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9Z"/></svg>' +
+      (RATING[id] || "4.8") + "</span></p>" +
+      "</article>"
+    );
+  }
+  document.addEventListener("click", function (e) {
+    const b = e.target.closest && e.target.closest("[data-fav]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = b.getAttribute("data-fav");
+    const on = toggleFav(id);
+    document.querySelectorAll('[data-fav="' + id + '"]').forEach(function (el) {
+      el.classList.toggle("is-on", on);
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  });
+
+  w.HLEBNO = { cardHTML: cardHTML, isFav: isFav, rating: RATING, discount: discount, badgesHTML: badgesHTML, priceHTML: priceHTML, P: P, ORDER: ORDER, MENU_CATS: MENU_CATS, findCat: findCat, catIds: catIds, positions: positions, ST_LABEL: ST_LABEL, ST_PAGE: ST_PAGE, money: money, img: img };
   w.HLEBNO_PRODUCTS = PRODUCTS;
 })(window);

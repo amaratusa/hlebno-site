@@ -17,46 +17,6 @@
   /* —— menu: bento of categories, or a category product grid —— */
   const menuRoot = document.querySelector("[data-menu]");
   if (menuRoot) {
-    function cardHTML(id) {
-      const p = H.P[id];
-      if (!p) return "";
-      const out = p.st === "out";
-      const badge = H.badgesHTML(id);
-      const price = H.priceHTML(id) + (p.examplePrice ? ' <span class="example">пример</span>' : "");
-      let w = p.u;
-      if (p.st === "out") w += " · нет в наличии";
-      else if (p.st === "low") w += " · осталось мало";
-      else if (p.st === "pre") w += " · предзаказ";
-      return (
-        '<article class="card" data-cat="' +
-        p.cat +
-        '" data-id="' +
-        id +
-        '"><div class="ph-wrap"><a class="ph" href="product.html?id=' +
-        id +
-        '">' +
-        badge +
-        '<img src="' +
-        H.img(id) +
-        '" alt="' +
-        (p.alt || p.t) +
-        '"></a>' +
-        "</div><h3><a href=\"product.html?id=" +
-        id +
-        '">' +
-        p.t +
-        '</a></h3><p class="sub">' +
-        p.s +
-        '</p><div class="meta"><span class="w">' +
-        w +
-        "</span><span>" +
-        price +
-        "</span></div>" +
-        (out ? "" : '<div class="quick quick-row" data-quick="' + id + '"></div>') +
-        "</article>"
-      );
-    }
-
     function tileHTML(c) {
       const n = H.catIds(c.name).length;
       return (
@@ -131,7 +91,7 @@
           '<div class="wrap"><p class="lead find-count">' +
           (ids.length ? "Найдено: " + ids.length : "Ничего не нашли по запросу «" + esc(inp.value.trim()) + "»") +
           "</p>" +
-          (ids.length ? '<div class="grid">' + ids.map(cardHTML).join("") + "</div>" : "") +
+          (ids.length ? '<div class="grid">' + ids.map(H.cardHTML).join("") + "</div>" : "") +
           "</div>";
         if (window.HlebnoQuick) window.HlebnoQuick.paint();
       }
@@ -198,7 +158,7 @@
     function renderCat(cat) {
       document.title = cat.name + " — ХЛЕБНО";
       const ids = H.catIds(cat.name);
-      const cards = ids.map(cardHTML).join("");
+      const cards = ids.map(H.cardHTML).join("");
       menuRoot.innerHTML =
         findBarHTML() +
         '<div data-find-base><section class="page"><div class="wrap"><p class="menu-back"><a href="catalog.html">← Каталог</a></p><h1>' +

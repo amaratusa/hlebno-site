@@ -61,6 +61,7 @@
     return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
   function snowWanted() {
+    return false; /* редизайн, этап 1: снежинки убраны */
     if (snowOff()) return false;
     const home = document.body && document.body.classList.contains("home");
     const open = document.body && document.body.classList.contains("nav-open");
@@ -247,6 +248,7 @@
   }
 
   function showIceWordmark() {
+    return; /* редизайн, этап 1: ледяной логотип вне палитры, оставляем текстовый */
     if (snowOff()) return;
     const logos = document.querySelectorAll(".hdr-in > .logo, .drawer-top > .logo");
     if (!logos.length) return;
