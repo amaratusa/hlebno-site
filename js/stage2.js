@@ -1,0 +1,683 @@
+/* Редизайн, этап 2: шторка адреса, экран поиска, раздел «Уже готово», быстрый просмотр товара шторкой. */
+(function (w) {
+  const H = w.HLEBNO;
+  const C = w.HlebnoCart;
+  if (!H || !C) return;
+
+  const ADDR_KEY = "hlebno-addr"; /* sessionStorage: тот же ключ читает оформление заказа */
+  const ADDRS_KEY = "hlebno-addrs-v1"; /* localStorage: сохранённые адреса */
+  const HIST_KEY = "hlebno-search-hist-v1";
+  const DEMO_ADDR = "ул. Примерная, 10, Приморский район";
+  const MOCK_ADDRS = [
+    { t: "ул. Примерная, 10, Приморский район", note: "Дом, кв. 12 · мок" },
+    { t: "Комендантский пр., 25, Приморский район", note: "Работа · мок" },
+    { t: "ул. Савушкина, 112, Приморский район", note: "Мок" },
+    { t: "Невский проспект, 1", note: "Недоступен" },
+  ];
+  const MOCK_HIST = ["Хлеб", "Круассан", "Фокачча", "Сыр"];
+
+  const ICO = {
+    pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>',
+    star: '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9Z"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function norm(s) {
+    return String(s || "").toLowerCase().replace(/ё/g, "е").trim();
+  }
+  function lsGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function lsSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) { /* без хранилища живёт до перезагрузки */ }
+  }
+  function available(t) {
+    return C.isPrimorsky ? C.isPrimorsky(t) : /приморск/.test(norm(t));
+  }
+  function shortAddr(t) {
+    return String(t || "").replace(/,?\s*Приморский район\s*$/i, "");
+  }
+  function curAddr() {
+    try {
+      const s = sessionStorage.getItem(ADDR_KEY);
+      if (s != null && s.trim()) return s;
+    } catch (e) { /* мок */ }
+    return DEMO_ADDR;
+  }
+  function setAddr(t) {
+    try { sessionStorage.setItem(ADDR_KEY, t); } catch (e) { /* мок */ }
+    paintAddr();
+    w.dispatchEvent(new CustomEvent("hlebno:addr", { detail: t }));
+  }
+  function paintAddr() {
+    const a = curAddr();
+    document.querySelectorAll(".v-addr-a span").forEach(function (el) { el.textContent = shortAddr(a); });
+    document.querySelectorAll("[data-addr-text]").forEach(function (el) { el.textContent = a; });
+  }
+  function addrList() {
+    let extra = [];
+    try {
+      const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
+      if (Array.isArray(v)) extra = v.filter(function (x) { return typeof x === "string" && x.trim(); });
+    } catch (e) { /* пусто */ }
+    const list = MOCK_ADDRS.map(function (x) { return { t: x.t, note: x.note }; });
+    extra.forEach(function (t) {
+      if (!list.some(function (x) { return norm(x.t) === norm(t); })) list.push({ t: t, note: "Добавлен вами" });
+    });
+    const cur = curAddr();
+    if (!list.some(function (x) { return norm(x.t) === norm(cur); })) list.unshift({ t: cur, note: "Текущий адрес" });
+    return list;
+  }
+  function addAddr(t) {
+    let extra = [];
+    try {
+      const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
+      if (Array.isArray(v)) extra = v;
+    } catch (e) { /* пусто */ }
+    if (!extra.some(function (x) { return norm(x) === norm(t); }) && !MOCK_ADDRS.some(function (x) { return norm(x.t) === norm(t); })) extra.push(t);
+    lsSet(ADDRS_KEY, JSON.stringify(extra));
+  }
+
+  /* ——— Блокировка прокрутки фона (общая для шторок и поиска) ——— */
+  const locks = {};
+  let lockY = 0;
+  let mobY = 0;
+  function lock(name) {
+    if (locks[name]) return;
+    const any = Object.keys(locks).length > 0;
+    locks[name] = true;
+    if (any) return;
+    lockY = w.scrollY || w.pageYOffset || 0;
+    const ms = document.querySelector(".mob-scroll");
+    mobY = ms ? ms.scrollTop : 0;
+    document.body.classList.add("s2-lock");
+    document.body.style.top = "-" + lockY + "px";
+  }
+  function unlock(name) {
+    if (!locks[name]) return;
+    delete locks[name];
+    if (Object.keys(locks).length) return;
+    if (document.body.classList.contains("sheet-open")) return; /* шторка корзины сама вернёт прокрутку */
+    document.body.classList.remove("s2-lock");
+    document.body.style.top = "";
+    w.scrollTo(0, lockY);
+    const ms = document.querySelector(".mob-scroll");
+    if (ms) ms.scrollTop = mobY;
+  }
+
+  /* ——— Общая шторка снизу со свайпом ——— */
+  const reduced = w.matchMedia("(prefers-reduced-motion: reduce)");
+  function makeSheet(cls, labelId, inner) {
+    const root = document.createElement("div");
+    root.className = "s2-root " + cls;
+    root.hidden = true;
+    root.innerHTML =
+      '<div class="s2-backdrop" data-s2-dismiss></div>' +
+      '<div class="s2-sheet" role="dialog" aria-modal="true" aria-labelledby="' + labelId + '" tabindex="-1">' + inner + "</div>";
+    document.body.appendChild(root);
+    const sheet = root.querySelector(".s2-sheet");
+    const api = { root: root, sheet: sheet, open: false, prev: null, onClose: null };
+    let dragging = false, startY = 0, startT = 0, dy = 0, lockName = cls;
+
+    function setOff(y) {
+      sheet.style.transform = "translate(-50%, " + Math.max(0, y) + "px)";
+      root.querySelector(".s2-backdrop").style.opacity = String(Math.max(0, 1 - y / 420));
+    }
+    function clearOff() {
+      sheet.style.transform = "";
+      root.querySelector(".s2-backdrop").style.opacity = "";
+    }
+    function finish() {
+      api.open = false;
+      root.hidden = true;
+      root.classList.remove("is-open", "is-closing", "is-dragging");
+      clearOff();
+      unlock(lockName);
+      if (api.prev && api.prev.focus) { try { api.prev.focus({ preventScroll: true }); } catch (e) { /* ok */ } }
+      if (api.onClose) api.onClose();
+    }
+    api.close = function () {
+      if (!api.open) return;
+      api.open = false;
+      dragging = false;
+      root.classList.remove("is-dragging");
+      clearOff();
+      if (reduced.matches) { finish(); return; }
+      root.classList.remove("is-open");
+      root.classList.add("is-closing");
+      let done = false;
+      function end() {
+        if (done) return;
+        done = true;
+        sheet.removeEventListener("transitionend", end);
+        finish();
+      }
+      sheet.addEventListener("transitionend", end);
+      setTimeout(end, 520);
+    };
+    api.show = function () {
+      api.prev = document.activeElement;
+      root.hidden = false;
+      lock(lockName);
+      api.open = true;
+      root.classList.remove("is-open", "is-closing");
+      clearOff();
+      void sheet.offsetWidth;
+      requestAnimationFrame(function () {
+        root.classList.add("is-open");
+      });
+    };
+    root.addEventListener("click", function (e) {
+      if (e.target.closest("[data-s2-dismiss]")) {
+        e.preventDefault();
+        api.close();
+      }
+    });
+    root.querySelectorAll("[data-s2-drag]").forEach(function (el) {
+      el.addEventListener("pointerdown", function (e) {
+        if (e.button != null && e.button !== 0) return;
+        if (e.target.closest("button, a, input")) return;
+        dragging = true;
+        startY = e.clientY;
+        startT = Date.now();
+        dy = 0;
+        root.classList.add("is-dragging");
+        try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
+      });
+      el.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        dy = Math.max(0, e.clientY - startY);
+        setOff(dy);
+      });
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        root.classList.remove("is-dragging");
+        const v = dy / Math.max(1, Date.now() - startT);
+        const tall = sheet.getBoundingClientRect().height || 400;
+        if (dy > Math.min(120, tall * 0.2) || (v > 0.6 && dy > 24)) api.close();
+        else clearOff();
+      }
+      el.addEventListener("pointerup", endDrag);
+      el.addEventListener("pointercancel", endDrag);
+    });
+    /* Свайп вниз по содержимому, когда оно прокручено к началу (touch). */
+    let tStart = null, tDy = 0, tScroll = null;
+    sheet.addEventListener("touchstart", function (e) {
+      const sc = e.target.closest("[data-s2-scroll]");
+      tScroll = sc;
+      tStart = sc && sc.scrollTop <= 0 && !e.target.closest("[data-s2-drag]") ? e.touches[0].clientY : null;
+      tDy = 0;
+    }, { passive: true });
+    sheet.addEventListener("touchmove", function (e) {
+      if (tStart == null) return;
+      tDy = e.touches[0].clientY - tStart;
+      if (tDy > 0 && tScroll && tScroll.scrollTop <= 0) {
+        root.classList.add("is-dragging");
+        setOff(tDy);
+        if (e.cancelable) e.preventDefault();
+      }
+    }, { passive: false });
+    sheet.addEventListener("touchend", function () {
+      if (tStart == null) return;
+      tStart = null;
+      root.classList.remove("is-dragging");
+      if (tDy > 90) api.close();
+      else clearOff();
+    });
+    return api;
+  }
+
+  /* ——— 1. Шторка адреса ——— */
+  let addrSheet = null;
+  function renderAddr() {
+    const cur = norm(curAddr());
+    const list = addrList();
+    addrSheet.root.querySelector("[data-addr-list]").innerHTML = list.map(function (a, i) {
+      const ok = available(a.t);
+      const on = ok && norm(a.t) === cur;
+      return (
+        '<li><button type="button" class="s2-addr' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '" role="radio" aria-checked="' + (on ? "true" : "false") + '"' +
+        (ok ? ' data-addr-pick="' + i + '"' : ' disabled aria-disabled="true"') + ">" +
+        '<span class="s2-radio" aria-hidden="true"></span><span class="s2-addr-txt"><b>' + esc(a.t) + "</b>" +
+        "<small>" + (ok ? esc(a.note) : "Недоступен · вне зоны доставки") + "</small></span></button></li>"
+      );
+    }).join("");
+    addrSheet.list = list;
+  }
+  function openAddr() {
+    if (!addrSheet) {
+      addrSheet = makeSheet(
+        "s2-addr-root",
+        "s2-addr-title",
+        '<div class="s2-handle-wrap" data-s2-drag><div class="s2-handle"></div></div>' +
+          '<div class="s2-bar" data-s2-drag><h2 id="s2-addr-title">Выберите адрес доставки</h2>' +
+          '<button type="button" class="s2-x" aria-label="Закрыть" data-s2-dismiss>×</button></div>' +
+          '<div class="s2-body" data-s2-scroll><ul class="s2-addr-list" role="radiogroup" aria-label="Сохранённые адреса" data-addr-list></ul>' +
+          '<p class="s2-note">Адреса демонстрационные (мок). Доставка только по Приморскому району.</p></div>' +
+          '<div class="s2-foot"><div class="s2-new" data-new hidden>' +
+          '<input type="text" data-new-in placeholder="Улица, дом, квартира" aria-label="Новый адрес доставки" autocomplete="street-address">' +
+          '<button type="button" class="s2-new-ok" data-new-ok>Сохранить</button></div>' +
+          '<button type="button" class="s2-cta" data-addr-add>Добавить новый адрес</button></div>'
+      );
+      addrSheet.root.addEventListener("click", function (e) {
+        const pick = e.target.closest("[data-addr-pick]");
+        if (pick) {
+          const a = addrSheet.list[Number(pick.getAttribute("data-addr-pick"))];
+          if (a) setAddr(a.t);
+          renderAddr();
+          setTimeout(function () { addrSheet.close(); }, 180);
+          return;
+        }
+        if (e.target.closest("[data-addr-add]")) {
+          const box = addrSheet.root.querySelector("[data-new]");
+          box.hidden = false;
+          e.target.closest("[data-addr-add]").hidden = true;
+          box.querySelector("input").focus();
+          return;
+        }
+        if (e.target.closest("[data-new-ok]")) saveNew();
+      });
+      addrSheet.root.querySelector("[data-new-in]").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); saveNew(); }
+      });
+      addrSheet.onClose = function () {
+        addrSheet.root.querySelector("[data-new]").hidden = true;
+        addrSheet.root.querySelector("[data-addr-add]").hidden = false;
+        addrSheet.root.querySelector("[data-new-in]").value = "";
+      };
+    }
+    renderAddr();
+    addrSheet.show();
+  }
+  function saveNew() {
+    const inp = addrSheet.root.querySelector("[data-new-in]");
+    const v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    addAddr(v);
+    if (available(v)) setAddr(v);
+    inp.value = "";
+    addrSheet.root.querySelector("[data-new]").hidden = true;
+    addrSheet.root.querySelector("[data-addr-add]").hidden = false;
+    renderAddr();
+  }
+
+  /* ——— 4. Быстрый просмотр товара ——— */
+  const NUTR = { /* КБЖУ на 100 г — мок */
+    "Хлеб": [230, 7.5, 1.6, 45],
+    "Выпечка": [340, 7, 17, 40],
+    "Сладкое": [360, 5.5, 18, 44],
+    "Завтраки": [140, 5, 4.5, 20],
+    "К столу": [180, 6, 9, 18],
+    "Сыры": [330, 22, 26, 1],
+    "Рыба и морепродукты": [190, 20, 12, 0.5],
+    "Подарки": [300, 7, 10, 45],
+    "Напитки": [35, 0.2, 0, 8.5],
+  };
+  let pv = null;
+  let pvId = null;
+  function fmt(n) {
+    return String(n).replace(".", ",");
+  }
+  function renderPv() {
+    const id = pvId;
+    const p = H.P[id];
+    if (!p) return;
+    const out = p.st === "out";
+    const nut = NUTR[p.cat] || [250, 7, 8, 38];
+    const fav = H.isFav(id);
+    const gal = [H.img(id)].concat(Array.isArray(p.images) ? p.images : []);
+    const body = pv.root.querySelector("[data-s2-scroll]");
+    body.innerHTML =
+      '<div class="pv-gal' + (gal.length > 1 ? " is-multi" : "") + '">' +
+      gal.map(function (src) { return '<div class="pv-ph"><img src="' + src + '" alt="' + esc(p.alt || p.t) + '"></div>'; }).join("") +
+      "</div>" +
+      (gal.length > 1 ? '<div class="pv-dots" aria-hidden="true">' + gal.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + "</div>" : "") +
+      '<div class="pv-top">' + (H.badgesHTML(id) || "<span></span>") +
+      '<button type="button" class="fav pv-fav' + (fav ? " is-on" : "") + '" data-fav="' + id + '" aria-pressed="' + (fav ? "true" : "false") + '" aria-label="Избранное: ' + esc(p.t) + '">' + ICO.heart + "</button></div>" +
+      '<div class="pv-info">' +
+      "<h2 id=\"s2-pv-title\">" + esc(p.t) + "</h2>" +
+      '<p class="pv-meta"><span>' + esc(p.u) + (p.nameDe ? " · " + esc(p.nameDe) : "") + "</span>" +
+      '<span class="pv-rate" title="Мок-рейтинг">' + ICO.star + (H.rating[id] || "4.8") + "</span></p>" +
+      '<p class="pv-sub">' + esc(p.s) + "</p>" +
+      '<p class="pv-story">' + esc(p.story || "") + "</p>" +
+      '<div class="pv-block"><h3>Состав</h3><p>' + esc(p.compound || "Состав уточняется. Демо") + "</p></div>" +
+      '<div class="pv-block"><h3>КБЖУ на 100 г <small>мок</small></h3><div class="pv-nut">' +
+      [["ккал", nut[0]], ["белки", nut[1]], ["жиры", nut[2]], ["углеводы", nut[3]]].map(function (x) {
+        return "<div><b>" + fmt(x[1]) + "</b><span>" + x[0] + "</span></div>";
+      }).join("") + "</div></div>" +
+      '<div class="pv-block"><h3>Хранение</h3><p>В бумажном пакете до суток, перед подачей прогреть в духовке 5–7 минут при 180 °C. Демо</p></div>' +
+      '<p class="pv-stock">' + esc(H.ST_PAGE[p.st] || "") + "</p>" +
+      "</div>";
+    body.scrollTop = 0;
+    paintPvFoot(out);
+  }
+  function paintPvFoot() {
+    if (!pv || !pvId) return;
+    const id = pvId;
+    const p = H.P[id];
+    const out = p.st === "out";
+    const foot = pv.root.querySelector(".s2-foot");
+    foot.innerHTML =
+      '<div class="pv-price"><span class="now">' + H.money(p.p) + "</span>" +
+      (H.discount(id) ? '<s class="old">' + H.money(p.old) + "</s>" : "") +
+      (p.examplePrice ? '<span class="example">пример</span>' : "") + "</div>" +
+      (out ? '<span class="s2-cta pv-add is-off" aria-disabled="true">Нет в наличии</span>' : '<div class="quick quick-row pv-quick" data-quick="' + id + '"></div>');
+    if (w.HlebnoQuick) w.HlebnoQuick.paint();
+  }
+  function openPv(id) {
+    if (!H.P[id]) return;
+    if (!pv) {
+      pv = makeSheet(
+        "s2-pv-root",
+        "s2-pv-title",
+        '<div class="pv-head" data-s2-drag><div class="s2-handle"></div>' +
+          '<button type="button" class="s2-x pv-x" aria-label="Закрыть" data-s2-dismiss>×</button></div>' +
+          '<div class="s2-body pv-body" data-s2-scroll></div>' +
+          '<div class="s2-foot pv-foot"></div>'
+      );
+    }
+    pvId = id;
+    renderPv();
+    pv.show();
+  }
+  w.addEventListener("hlebno:cart", function () { if (pv && pv.open) paintPvFoot(); });
+
+  /* ——— 2. Экран поиска ——— */
+  let so = null;
+  function hist() {
+    const raw = lsGet(HIST_KEY);
+    if (raw == null) return MOCK_HIST.slice();
+    try {
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function saveHist(q) {
+    q = String(q || "").trim();
+    if (q.length < 2) return;
+    const list = hist().filter(function (x) { return norm(x) !== norm(q); });
+    list.unshift(q);
+    lsSet(HIST_KEY, JSON.stringify(list.slice(0, 8)));
+  }
+  function saleIds() {
+    return H.ORDER.filter(function (id) { return H.P[id] && H.discount(id) && H.P[id].st !== "out"; });
+  }
+  function renderSearch() {
+    const inp = so.querySelector("[data-so-in]");
+    const box = so.querySelector("[data-so-body]");
+    const q = norm(inp.value);
+    so.querySelector("[data-so-x]").hidden = !inp.value;
+    if (!q) {
+      const h = hist();
+      box.innerHTML =
+        (h.length
+          ? '<section class="so-sec"><div class="so-head"><h2>История</h2><button type="button" class="so-clear" data-so-clear>Очистить</button></div>' +
+            '<div class="so-hist">' + h.map(function (x) { return '<button type="button" class="so-chip" data-so-chip="' + esc(x) + '">' + ICO.clock + "<span>" + esc(x) + "</span></button>"; }).join("") + "</div></section>"
+          : "") +
+        '<section class="so-sec"><div class="so-head"><h2>Это выгодно</h2></div>' +
+        '<div class="rail so-rail">' + saleIds().map(H.cardHTML).join("") + "</div></section>" +
+        '<p class="s2-note">История хранится в этом браузере. Скидки — мок.</p>';
+    } else {
+      const ids = H.ORDER.filter(function (id) {
+        const p = H.P[id];
+        return p && norm([p.t, p.nameDe, p.s, p.cat, p.story, p.compound].join(" ")).indexOf(q) >= 0;
+      });
+      box.innerHTML =
+        '<p class="lead find-count so-count">' + (ids.length ? "Найдено: " + ids.length : "Ничего не нашли по запросу «" + esc(inp.value.trim()) + "»") + "</p>" +
+        (ids.length ? '<div class="grid v-grid">' + ids.map(H.cardHTML).join("") + "</div>" : '<p class="so-empty">Попробуйте другое слово: «хлеб», «круассан» или «сыр».</p>');
+    }
+    if (w.HlebnoQuick) w.HlebnoQuick.paint();
+  }
+  function openSearch(initial) {
+    if (!so) {
+      so = document.createElement("div");
+      so.className = "s2-search";
+      so.hidden = true;
+      so.setAttribute("role", "dialog");
+      so.setAttribute("aria-modal", "true");
+      so.setAttribute("aria-label", "Поиск");
+      so.innerHTML =
+        '<div class="so-top"><button type="button" class="so-back" data-so-close aria-label="Назад">' + ICO.back + "</button>" +
+        '<label class="v-search so-field">' + ICO.search +
+        '<input type="search" data-so-in placeholder="Искать хлеб и выпечку" aria-label="Поиск по каталогу" autocomplete="off" enterkeyhint="search">' +
+        '<button type="button" class="v-search-x" data-so-x aria-label="Очистить" hidden>×</button></label></div>' +
+        '<div class="so-body" data-so-body></div>';
+      document.body.appendChild(so);
+      const inp = so.querySelector("[data-so-in]");
+      inp.addEventListener("input", renderSearch);
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); saveHist(inp.value); inp.blur(); }
+      });
+      so.addEventListener("click", function (e) {
+        if (e.target.closest("[data-so-close]")) { closeSearch(); return; }
+        const chip = e.target.closest("[data-so-chip]");
+        if (chip) {
+          inp.value = chip.getAttribute("data-so-chip");
+          renderSearch();
+          inp.focus();
+          return;
+        }
+        if (e.target.closest("[data-so-clear]")) {
+          lsSet(HIST_KEY, "[]");
+          renderSearch();
+          return;
+        }
+        if (e.target.closest("[data-so-x]")) {
+          inp.value = "";
+          renderSearch();
+          inp.focus();
+        }
+      });
+    }
+    const inp = so.querySelector("[data-so-in]");
+    inp.value = initial || "";
+    so.hidden = false;
+    lock("search");
+    document.body.classList.add("s2-search-open");
+    renderSearch();
+    so.querySelector("[data-so-body]").scrollTop = 0;
+    requestAnimationFrame(function () {
+      so.classList.add("is-open");
+      try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+    });
+  }
+  function closeSearch() {
+    if (!so || so.hidden) return;
+    saveHist(so.querySelector("[data-so-in]").value);
+    so.classList.remove("is-open");
+    so.hidden = true;
+    document.body.classList.remove("s2-search-open");
+    unlock("search");
+  }
+  function searchOpen() {
+    return !!(so && !so.hidden);
+  }
+
+  /* ——— 3. Раздел «Уже готово» ——— */
+  const READY_GROUPS = [
+    { name: "Свежая выпечка", sub: "Круассаны, фокачча, брецель", ids: ["croissant", "focaccia", "croissant-pistachio", "laugenbrezel"], img: "focaccia", cat: "bakery" },
+    { name: "Завтраки и сэндвичи", sub: "Гранола, брускетты", ids: ["breakfast", "bruschetta"], img: "breakfast", cat: "breakfast" },
+  ];
+  const READY_SUBS = [
+    { name: "Выпечка", img: "croissant", cat: "bakery" },
+    { name: "Завтраки", img: "breakfast", cat: "breakfast" },
+    { name: "К столу", img: "bruschetta", cat: "table" },
+    { name: "Сладкое", img: "cinnamon-roll", cat: "sweets" },
+    { name: "Рыба", img: "salmon-gravlax", cat: "seafood" },
+    { name: "Сыры", img: "cheese", cat: "cheese" },
+  ];
+  function idsOf(cats) {
+    return H.ORDER.filter(function (id) { return H.P[id] && cats.indexOf(H.P[id].cat) >= 0; });
+  }
+  function readyHTML() {
+    const pct = H.discount("croissant-pistachio");
+    return (
+      '<section class="page rdy"><div class="wrap">' +
+      '<h1 class="rdy-h">Уже готово</h1><p class="lead rdy-lead">Выпечка, завтраки и блюда «К столу» — можно брать сразу. Демо</p>' +
+      '<div class="rdy-banners">' +
+      '<a class="rdy-banner" href="product.html?id=croissant-pistachio"><span class="rdy-banner-txt"><span class="rdy-k">Акция · мок</span><b>Фисташковый круассан' + (pct ? " −" + pct + "%" : "") + '</b><span>Слоёный, с фисташковым кремом</span></span><img src="' + H.img("croissant-pistachio") + '" alt="" aria-hidden="true"></a>' +
+      '<a class="rdy-banner alt" href="catalog.html?cat=table"><span class="rdy-banner-txt"><span class="rdy-k">К столу</span><b>Брускетты и боулы</b><span>Готовые блюда на компанию</span></span><img src="' + H.img("salad") + '" alt="" aria-hidden="true"></a>' +
+      "</div>" +
+      '<div class="rdy-groups">' +
+      READY_GROUPS.map(function (g) {
+        return '<a class="rdy-group" href="catalog.html?cat=' + g.cat + '"><span class="rdy-group-txt"><b>' + g.name + "</b><small>" + g.sub + " · " + H.positions(g.ids.length) + '</small></span><img src="' + H.img(g.img) + '" alt="" aria-hidden="true"></a>';
+      }).join("") +
+      "</div>" +
+      '<h2 class="sec-h rdy-sec">Подкатегории</h2>' +
+      '<div class="rdy-subs">' +
+      READY_SUBS.map(function (s) {
+        const n = H.catIds(H.findCat(s.cat) ? H.findCat(s.cat).name : "").length;
+        return '<a class="rdy-sub" href="catalog.html?cat=' + s.cat + '"><b>' + s.name + "</b><small>" + H.positions(n) + '</small><img src="' + H.img(s.img) + '" alt="" aria-hidden="true" loading="lazy"></a>';
+      }).join("") +
+      "</div>" +
+      '<h2 class="sec-h rdy-sec">Готово к подаче</h2>' +
+      '<div class="grid v-grid">' + idsOf(["Выпечка", "Завтраки", "К столу", "Сладкое"]).map(H.cardHTML).join("") + "</div>" +
+      '<p class="demo v-demo">Демо-версия: подборки, акции и КБЖУ — мок-данные.</p>' +
+      "</div></section>"
+    );
+  }
+  function isReadyPage() {
+    return new URLSearchParams(location.search).get("section") === "ready";
+  }
+  function enhanceCatalog() {
+    const menuRoot = document.querySelector("[data-menu]");
+    if (!menuRoot) return;
+    const params = new URLSearchParams(location.search);
+    if (isReadyPage()) {
+      document.title = "Уже готово — ХЛЕБНО";
+      const bar = menuRoot.querySelector("[data-find]");
+      const base = menuRoot.querySelector("[data-find-base]");
+      if (base) base.innerHTML = readyHTML();
+      else if (!bar) menuRoot.innerHTML = readyHTML();
+      if (w.HlebnoQuick) w.HlebnoQuick.paint();
+      return;
+    }
+    if (params.get("cat")) {
+      const back = menuRoot.querySelector(".menu-back");
+      if (back && !menuRoot.querySelector("[data-rdy-link]")) {
+        back.insertAdjacentHTML("beforeend", ' <span aria-hidden="true">·</span> <a href="catalog.html?section=ready" data-rdy-link>Уже готово</a>');
+      }
+      return;
+    }
+    const stack = menuRoot.querySelector("[data-bento]");
+    if (stack && !menuRoot.querySelector(".rdy-entry")) {
+      stack.insertAdjacentHTML(
+        "beforebegin",
+        '<a class="rdy-entry" href="catalog.html?section=ready"><span class="rdy-entry-txt"><span class="rdy-k">Раздел</span><b>Уже готово</b><small>Выпечка, завтраки, блюда к столу</small></span>' +
+          '<img src="' + H.img("croissant") + '" alt="" aria-hidden="true"><span class="rdy-entry-go" aria-hidden="true">' + ICO.chev + "</span></a>"
+      );
+    }
+  }
+  function enhanceHome() {
+    const strip = document.querySelector(".cat-strip");
+    if (!strip || strip.querySelector("[data-rdy-chip]")) return;
+    const sale = strip.querySelector(".cat-chip.is-sale");
+    const chip = document.createElement("a");
+    chip.className = "cat-chip rdy-chip";
+    chip.href = "catalog.html?section=ready";
+    chip.setAttribute("data-rdy-chip", "");
+    chip.innerHTML = '<span class="cat-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19h14"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 13.5V11"/><path d="M9 7.5c0-1 .8-1.4.8-2.5M14.2 7.5c0-1 .8-1.4.8-2.5"/></svg></span><span class="cat-name">Уже готово</span>';
+    if (sale && sale.nextSibling) strip.insertBefore(chip, sale.nextSibling);
+    else strip.insertBefore(chip, strip.firstChild);
+  }
+  function enhance() {
+    enhanceCatalog();
+    enhanceHome();
+    paintAddr();
+    /* Поля поиска открывают отдельный экран поиска. */
+    document.querySelectorAll("[data-v-in], [data-find-in]").forEach(function (inp) {
+      inp.setAttribute("readonly", "readonly");
+      inp.setAttribute("inputmode", "none");
+    });
+    const inlineRes = document.querySelector("[data-v-res], [data-find-res]");
+    if (inlineRes && !inlineRes.hidden) { inlineRes.hidden = true; inlineRes.innerHTML = ""; }
+    const base = document.querySelector("[data-v-base], [data-find-base]");
+    if (base) base.hidden = false;
+  }
+  if (w.HlebnoPages && w.HlebnoPages.mount) {
+    const orig = w.HlebnoPages.mount;
+    w.HlebnoPages.mount = function () { orig.apply(this, arguments); enhance(); };
+  }
+  if (w.HlebnoHome && w.HlebnoHome.mount) {
+    const origH = w.HlebnoHome.mount;
+    w.HlebnoHome.mount = function () { origH.apply(this, arguments); enhance(); };
+  }
+
+  /* ——— Делегированные события ——— */
+  function isSearchField(t) {
+    return t.closest && t.closest(".v-search, .m-search") && !t.closest(".s2-search") && (t.closest("[data-v-in], [data-find-in]") || t.closest(".v-search, .m-search"));
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (isSearchField(e.target) && !e.target.closest("[data-v-x], [data-find-x]")) {
+      e.preventDefault();
+      openSearch("");
+    }
+  }, true);
+  document.addEventListener("focusin", function (e) {
+    const t = e.target;
+    if ((t.matches && t.matches("[data-v-in], [data-find-in]"))) {
+      t.blur();
+      if (!searchOpen()) openSearch("");
+    }
+  });
+  document.addEventListener("click", function (e) {
+    const t = e.target;
+    if (!t.closest) return;
+    if (isSearchField(t) && !t.closest("[data-v-x], [data-find-x]")) {
+      e.preventDefault();
+      if (!searchOpen()) openSearch("");
+      return;
+    }
+    const addrTrig = t.closest(".v-addr, [data-addr-btn], [data-addr-edit]");
+    if (addrTrig) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAddr();
+      return;
+    }
+    if (t.closest("[data-quick], [data-fav]")) return;
+    const a = t.closest('a[href*="product.html?id="]');
+    if (!a) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (a.closest(".sheet-root") || a.hasAttribute("data-sheet-nav")) return;
+    if (document.body.hasAttribute("data-pdp") || document.querySelector("[data-pdp]")) return;
+    const id = new URL(a.getAttribute("href"), location.href).searchParams.get("id");
+    if (!id || !H.P[id]) return;
+    e.preventDefault();
+    if (searchOpen()) saveHist(so.querySelector("[data-so-in]").value);
+    openPv(id);
+  }, true);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (pv && pv.open) { pv.close(); e.preventDefault(); return; }
+    if (addrSheet && addrSheet.open) { addrSheet.close(); e.preventDefault(); return; }
+    if (searchOpen()) { closeSearch(); e.preventDefault(); }
+  });
+
+  /* home.js подключается после этого файла, а при переходах без перезагрузки — позже: следим за появлением ленты. */
+  if (w.MutationObserver) {
+    let queued = false;
+    new MutationObserver(function () {
+      if (queued) return;
+      queued = true;
+      setTimeout(function () {
+        queued = false;
+        if ((document.querySelector(".cat-strip") && !document.querySelector("[data-rdy-chip]")) ||
+            (document.querySelector("[data-bento]") && !document.querySelector(".rdy-entry")) ||
+            (isReadyPage() && document.querySelector("[data-menu]") && !document.querySelector(".rdy"))) enhance();
+      }, 0);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  w.HlebnoStage2 = { openAddr: openAddr, openSearch: openSearch, closeSearch: closeSearch, openPv: openPv, enhance: enhance };
+  enhance();
+})(window);
