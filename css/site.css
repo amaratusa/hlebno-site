@@ -1350,3 +1350,6 @@ html,body{overflow-x:clip}
 @media (max-width:768px){.tabbar{background:linear-gradient(180deg,var(--glass-sheen) 0,rgba(255,255,255,0) 46%),var(--glass-bg-strong)}}
 .hdr{background:var(--bg)}
 .drawer{background:var(--bg)}
+/* Плашка акции плотная, без размытия: в WebKit сквозь неё читался заголовок раздела. */
+.promo{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root:not([data-theme="dark"]) .promo{background:var(--card)}
