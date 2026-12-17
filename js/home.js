@@ -159,11 +159,11 @@
     if (w.HlebnoQuick) w.HlebnoQuick.paint();
   }
 
-  /* Мобильная шапка главной: слева крупное «ладно.» и под ним подпись адреса, справа пусто — строка адреса занимает всю ширину. */
+  /* Мобильная шапка главной и каталога: слева крупное «ладно.» и под ним подпись адреса, справа пусто — строка адреса занимает всю ширину. */
   function mountHeader() {
     const hdr = document.querySelector("header.hdr .hdr-in");
     if (!hdr) return;
-    const home = document.body.classList.contains("home");
+    const home = document.body.classList.contains("home") || !!document.querySelector("[data-menu]");
     let brand = hdr.querySelector(".v-brand");
     let pill = hdr.querySelector(".v-addr");
     if (home && !brand) {
@@ -190,11 +190,14 @@
 
   /* Верхний поиск прячется при прокрутке вниз и появляется при прокрутке вверх. */
   function mountSearchHide() {
-    if (!document.body.classList.contains("home")) return;
-    const wrap = document.querySelector(".v-search-wrap");
+    const home = document.body.classList.contains("home");
+    const wrap = home ? document.querySelector(".v-search-wrap") : (document.querySelector("[data-menu]") ? document.querySelector("[data-find]") : null);
     if (!wrap || wrap.hasAttribute("data-scroll-hide")) return;
     wrap.setAttribute("data-scroll-hide", "");
-    let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    const ms = document.querySelector(".mob-scroll");
+    const scroller = ms && ms.contains(wrap) && getComputedStyle(ms).overflowY !== "visible" ? ms : null;
+    const pos = function () { return scroller ? scroller.scrollTop : (window.scrollY || window.pageYOffset || 0); };
+    let lastY = Math.max(0, pos());
     let ticking = false;
     function busy() {
       const b = document.body.classList;
@@ -205,7 +208,7 @@
     function show() { wrap.classList.remove("is-search-hidden"); }
     function update() {
       ticking = false;
-      const raw = window.scrollY || window.pageYOffset || 0;
+      const raw = pos();
       if (raw < 0) { show(); lastY = 0; return; } /* резиновая прокрутка iOS */
       const y = raw;
       const dy = y - lastY;
@@ -214,11 +217,13 @@
       else if (dy < -6) { show(); lastY = y; }
       /* мелкие сдвиги копим, lastY не меняем */
     }
-    window.addEventListener("scroll", function () {
+    const onScroll = function () {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(update);
-    }, { passive: true });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    if (scroller) scroller.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("focusin", function (e) { if (wrap.contains(e.target)) show(); });
   }
   function mount() {
