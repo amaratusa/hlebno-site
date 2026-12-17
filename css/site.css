@@ -1782,3 +1782,63 @@ body.home .v-search-wrap.is-search-hidden{transform:translateY(calc(-100% - 1px)
 .pv-dots button{width:6px;height:6px;padding:0;border:0;border-radius:999px;background:rgba(244,239,230,.38);cursor:pointer;transition:width .2s,background .2s}
 .pv-dots button.on{width:16px;background:var(--terra)}
 @media (max-width:760px){.pdp-media{border-radius:20px}}
+
+/* ——— Каталог: студийные плитки категорий на всю плитку, единый фон ——— */
+.bento-tile,
+:root[data-theme="dark"] .bento-tile{background:#6f645c;border-radius:20px;box-shadow:none}
+.bento-tile img,
+.bento-tile.wide img,
+.bento-tile.tall img,
+.bento-tile.full img{
+  position:absolute;inset:0;left:0;top:0;right:0;bottom:0;
+  width:100%;height:100%;object-fit:cover;object-position:50% 50%;
+  border-radius:0;-webkit-mask-image:none;mask-image:none;
+}
+.bento-tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(244,239,230,.08);pointer-events:none;z-index:3}
+.bento-tile .bento-label,
+.bento-tile.sq .bento-label,
+.bento-tile.wide .bento-label,
+.bento-tile.full .bento-label{
+  top:0;bottom:auto;left:0;right:0;z-index:2;
+  max-width:100%;padding:12px 12px 22px;
+  background:radial-gradient(120% 110% at 0 0,rgba(38,30,26,.46) 0%,rgba(38,30,26,.22) 45%,rgba(38,30,26,0) 75%);
+}
+.bento-label b{color:#F4EFE6;text-shadow:0 1px 2px rgba(30,22,18,.45);font-size:clamp(14px,1.5vw,18px)}
+.bento-label small{color:rgba(244,239,230,.82);opacity:1}
+.bento-tile[data-cat="bread"] img{object-position:80% 50%}
+.bento-tile.tall img{object-position:100% 60%}
+.bento-tile.wide img,.bento-tile.full img{object-position:100% 55%}
+@media (hover:hover) and (pointer:fine){.bento-tile:hover img{transform:scale(1.03)}}
+
+/* «Уже готово» — студийный баннер на всю ширину */
+.rdy-entry,
+:root[data-theme="dark"] .rdy-entry{
+  display:block;min-height:0;aspect-ratio:2.3/1;padding:14px 16px;margin:4px 0 12px;
+  border-radius:20px;background:#6f645c;box-shadow:none;color:#F4EFE6;
+}
+.rdy-entry img{
+  position:absolute;inset:0;right:0;bottom:0;width:100%;height:100%;max-width:none;
+  aspect-ratio:auto;object-fit:cover;object-position:100% 78%;border-radius:0;transform:none;z-index:0;
+}
+.rdy-entry::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(244,239,230,.08);pointer-events:none;z-index:3}
+.rdy-entry::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(90% 110% at 0 0,rgba(38,30,26,.46) 0%,rgba(38,30,26,.2) 45%,rgba(38,30,26,0) 75%)}
+.rdy-entry-txt,
+.rdy-entry .rdy-entry-txt{position:relative;z-index:2;max-width:70%}
+.rdy-entry b{color:#F4EFE6;text-shadow:0 1px 2px rgba(30,22,18,.45)}
+.rdy-entry .rdy-k,.rdy-entry small{color:#F4EFE6}
+@media (max-width:760px){
+  .bento-tile,.rdy-entry{border-radius:18px}
+  .bento-tile .bento-label{padding:10px 10px 18px}
+  .bento-label b{font-size:13.5px}
+  .bento-tile.wide .bento-label b{font-size:13px}
+  .rdy-entry{aspect-ratio:2.2/1;padding:12px 14px}
+}
+@media (min-width:761px){
+  .rdy-entry,:root[data-theme="dark"] .rdy-entry{aspect-ratio:2.3/1;padding:20px 24px}
+  .rdy-entry b{font-size:28px}
+  .rdy-entry small{font-size:15px}
+}
+@media (max-width:760px){
+  .rdy-entry .rdy-entry-txt{max-width:44%}
+  .rdy-entry small{line-height:1.25}
+}

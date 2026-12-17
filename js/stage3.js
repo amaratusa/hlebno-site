@@ -61,7 +61,6 @@
   }
   /* Перерисовать блоки «Вы смотрели» на текущей странице без перезагрузки. */
   function refreshViewed() {
-    if (w.HlebnoHome && w.HlebnoHome.paintViewed) w.HlebnoHome.paintViewed();
     if (document.querySelector("[data-cart]") && document.querySelector(".s3-viewed")) renderCart();
   }
   w.addEventListener("pageshow", function (e) { if (e.persisted) refreshViewed(); });

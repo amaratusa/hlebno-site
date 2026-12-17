@@ -73,35 +73,6 @@
     return '<section class="v-sec"><h2 class="sec-h">' + title + '</h2><div class="grid v-grid">' + ids.map(H.cardHTML).join("") + "</div></section>";
   }
 
-  /* «Вы смотрели»: та же история, что в корзине (localStorage hlebno-viewed-v1), последние 8, последний просмотренный — первый. */
-  const VIEW_KEY = "hlebno-viewed-v1";
-  function viewedIds() {
-    let v = [];
-    try { v = JSON.parse(localStorage.getItem(VIEW_KEY) || "[]"); } catch (e) { v = []; }
-    return Array.isArray(v) ? v.filter(exists).slice(0, 8) : [];
-  }
-  function viewedHTML() {
-    const ids = viewedIds();
-    if (!ids.length) return "";
-    return railHTML("Вы смотрели", "Товары, которые вы открывали", ids, "").replace('<section class="rail-sec"', '<section class="rail-sec" data-home-viewed');
-  }
-  function paintViewed() {
-    const base = document.querySelector("main.home-main [data-v-base]");
-    if (!base || !document.body.classList.contains("home")) return;
-    const cur = base.querySelector("[data-home-viewed]");
-    const html = viewedHTML();
-    if (cur) {
-      if (html) {
-        cur.outerHTML = html;
-      } else cur.remove();
-    } else if (html) {
-      const anchor = base.querySelector(".promo-hero");
-      if (anchor) anchor.insertAdjacentHTML("afterend", html);
-      else base.insertAdjacentHTML("afterbegin", html);
-    }
-    if (w.HlebnoQuick) w.HlebnoQuick.paint();
-  }
-
   function showcaseHTML() {
     const pct = H.discount("focaccia");
     const chips = CATS.map(function (c) {
@@ -122,7 +93,6 @@
       "<span>Тёплая, из печи. До 31 декабря</span>" +
       '<span class="promo-hero-btn">Смотреть</span></span>' +
       '<img src="' + H.img("focaccia") + '" alt="" aria-hidden="true"></a>' +
-      viewedHTML() +
       railHTML("Тёплый хлеб из печи", "Мок-подборка из каталога", RAIL_A, "catalog.html?cat=bread") +
       gridHTML("Выпечка и сладкое", GRID_1) +
       (saleIds.length ? '<div id="sale">' + railHTML("Скидки недели", "Цены уже со скидкой", saleIds, "") + "</div>" : "") +
@@ -261,7 +231,7 @@
     mountShowcase();
     mountSearchHide();
   }
-  w.HlebnoHome = { mount: mount, paintViewed: paintViewed };
+  w.HlebnoHome = { mount: mount };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountHeader);
   else mountHeader();
   mountShowcase();

@@ -618,7 +618,7 @@
       stack.insertAdjacentHTML(
         "beforebegin",
         '<a class="rdy-entry" href="catalog.html?section=ready"><span class="rdy-entry-txt"><span class="rdy-k">Раздел</span><b>Уже готово</b><small>Выпечка, завтраки, блюда к столу</small></span>' +
-          '<img src="' + H.img("croissant") + '" alt="" aria-hidden="true"><span class="rdy-entry-go" aria-hidden="true">' + ICO.chev + "</span></a>"
+          '<img src="img/cat-tiles/ready.webp" alt="" aria-hidden="true"></a>'
       );
     }
   }

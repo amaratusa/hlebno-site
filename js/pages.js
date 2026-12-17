@@ -22,6 +22,8 @@
       return (
         '<a class="bento-tile ' +
         c.span +
+        '" data-cat="' +
+        c.slug +
         '" href="catalog.html?cat=' +
         c.slug +
         '"><img src="' +
