@@ -159,7 +159,7 @@
     if (w.HlebnoQuick) w.HlebnoQuick.paint();
   }
 
-  /* Мобильная шапка главной: слева крупное «ладно.» и под ним подпись адреса, справа переключатель темы. */
+  /* Мобильная шапка главной: слева крупное «ладно.» и под ним подпись адреса, справа пусто — строка адреса занимает всю ширину. */
   function mountHeader() {
     const hdr = document.querySelector("header.hdr .hdr-in");
     if (!hdr) return;
@@ -185,13 +185,6 @@
       pill.innerHTML =
         '<span class="v-addr-a">' + ICO.pin + "<span>" + esc(curAddr()) + "</span>" +
         '<span class="v-addr-m" aria-hidden="true">· 15–30 мин · мок</span>' + ICO.chev + "</span>";
-    }
-    const toggle = document.querySelector(".theme-toggle");
-    const tools = hdr.querySelector(".tools");
-    const left = hdr.querySelector(".hdr-left");
-    if (toggle && tools && left) {
-      if (home && toggle.parentElement !== tools) tools.appendChild(toggle);
-      if (!home && toggle.parentElement !== left) left.appendChild(toggle);
     }
   }
 
