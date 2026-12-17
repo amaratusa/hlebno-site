@@ -1735,3 +1735,11 @@ body.home .v-search-wrap{
 /* Прокрутка вниз — поиск уезжает под верхнюю шапку; прокрутка вверх — выезжает обратно. */
 body.home .v-search-wrap.is-search-hidden{transform:translateY(calc(-100% - 1px));opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){body.home .v-search-wrap{transition:none}}
+
+/* Быстрые категории на главной: фото товаров на весь скруглённый квадрат вместо SVG-иконок. */
+.vitrina .cat-ico{position:relative;overflow:hidden;padding:0;background:var(--raised)}
+.vitrina .cat-ico img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.vitrina .cat-chip.is-sale .cat-ico{background:var(--raised);box-shadow:inset 0 0 0 2px var(--terra)}
+.vitrina .cat-chip.is-sale .cat-ico img{object-position:center 45%}
+.vitrina .cat-chip.is-sale .cat-ico::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--terra);pointer-events:none}
+.cat-sale-badge{position:absolute;right:3px;bottom:3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--terra);color:#FFFDF9;font-size:12px;font-weight:700;line-height:1;box-shadow:0 0 0 1.5px var(--bg)}

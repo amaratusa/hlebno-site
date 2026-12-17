@@ -584,7 +584,7 @@
     chip.className = "cat-chip rdy-chip";
     chip.href = "catalog.html?section=ready";
     chip.setAttribute("data-rdy-chip", "");
-    chip.innerHTML = '<span class="cat-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19h14"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 13.5V11"/><path d="M9 7.5c0-1 .8-1.4.8-2.5M14.2 7.5c0-1 .8-1.4.8-2.5"/></svg></span><span class="cat-name">Уже готово</span>';
+    chip.innerHTML = '<span class="cat-ico"><img src="img/croissant.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></span><span class="cat-name">Уже готово</span>';
     if (sale && sale.nextSibling) strip.insertBefore(chip, sale.nextSibling);
     else strip.insertBefore(chip, strip.firstChild);
   }

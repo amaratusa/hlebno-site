@@ -23,16 +23,16 @@
   };
 
   const CATS = [
-    { slug: "sale", name: "Скидки", ico: "tag", sale: true },
-    { slug: "bread", name: "Хлеб", ico: "bread" },
-    { slug: "bakery", name: "Выпечка", ico: "croissant" },
-    { slug: "sweets", name: "Сладкое", ico: "cake" },
-    { slug: "breakfast", name: "Завтраки", ico: "cup" },
-    { slug: "table", name: "К столу", ico: "plate" },
-    { slug: "seafood", name: "Рыба", ico: "fish" },
-    { slug: "cheese", name: "Сыры", ico: "cheese" },
-    { slug: "gifts", name: "Подарки", ico: "gift" },
-    { slug: "drinks", name: "Напитки", ico: "drink" },
+    { slug: "sale", name: "Скидки", img: "img/focaccia.jpg", sale: true },
+    { slug: "bread", name: "Хлеб", img: "img/cat-bread.webp" },
+    { slug: "bakery", name: "Выпечка", img: "img/cat-bakery.webp" },
+    { slug: "sweets", name: "Сладкое", img: "img/cat-sweets.webp" },
+    { slug: "breakfast", name: "Завтраки", img: "img/cat-breakfast.webp" },
+    { slug: "table", name: "К столу", img: "img/cat-table.webp" },
+    { slug: "seafood", name: "Рыба", img: "img/cat-seafood.webp" },
+    { slug: "cheese", name: "Сыры", img: "img/cat-cheese.webp" },
+    { slug: "gifts", name: "Подарки", img: "img/cat-gifts.webp" },
+    { slug: "drinks", name: "Напитки", img: "img/cat-drinks.webp" },
   ];
 
   /* Мок-подборки витрины: только существующие товары каталога. */
@@ -79,7 +79,7 @@
       const href = c.sale ? "#sale" : "catalog.html?cat=" + c.slug;
       return (
         '<a class="cat-chip' + (c.sale ? " is-sale" : "") + '" href="' + href + '"' + (c.sale ? ' data-sale-jump' : "") + ">" +
-        '<span class="cat-ico">' + ICO[c.ico] + '</span><span class="cat-name">' + c.name + "</span></a>"
+        '<span class="cat-ico"><img src="' + c.img + '" alt="" aria-hidden="true" loading="lazy" decoding="async">' + (c.sale ? '<span class="cat-sale-badge" aria-hidden="true">%</span>' : "") + '</span><span class="cat-name">' + c.name + "</span></a>"
       );
     }).join("");
     const saleIds = H.ORDER.filter(function (id) {
