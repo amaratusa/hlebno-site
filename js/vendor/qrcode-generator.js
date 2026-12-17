@@ -1,4 +1,4 @@
-/* Vendored locally for the ХЛЕБНО prototype. Not loaded from a CDN at runtime.
+/* Vendored locally for the ладно. prototype. Not loaded from a CDN at runtime.
  *
  * QR Code Generator for JavaScript
  * Copyright (c) 2009 Kazuhiko Arase

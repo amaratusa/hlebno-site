@@ -552,7 +552,7 @@
     if (!menuRoot) return;
     const params = new URLSearchParams(location.search);
     if (isReadyPage()) {
-      document.title = "Уже готово — ХЛЕБНО";
+      document.title = "Уже готово — ладно.";
       const bar = menuRoot.querySelector("[data-find]");
       const base = menuRoot.querySelector("[data-find-base]");
       if (base) base.innerHTML = readyHTML();

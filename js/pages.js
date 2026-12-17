@@ -136,7 +136,7 @@
     }
 
     function renderBento() {
-      document.title = "ХЛЕБНО — Каталог";
+      document.title = "ладно. — Каталог";
       let tiles = "";
       let full = "";
       H.MENU_CATS.forEach(function (c) {
@@ -156,7 +156,7 @@
     }
 
     function renderCat(cat) {
-      document.title = cat.name + " — ХЛЕБНО";
+      document.title = cat.name + " — ладно.";
       const ids = H.catIds(cat.name);
       const cards = ids.map(H.cardHTML).join("");
       menuRoot.innerHTML =
@@ -183,7 +183,7 @@
       }
       const cat = H.findCat(q);
       if (!cat) {
-        document.title = "Нет такой категории — ХЛЕБНО";
+        document.title = "Нет такой категории — ладно.";
         menuRoot.innerHTML =
           '<section class="err404 wrap"><h1>Нет такой категории</h1><p class="lead" style="margin:8px auto 28px">Вернитесь в каталог и выберите раздел.</p><a class="btn" href="catalog.html">В каталог</a></section>';
       } else {
@@ -202,7 +202,7 @@
       pdp.innerHTML =
         '<section class="err404 wrap"><h1>Нет такой позиции</h1><p class="lead" style="margin:8px auto 28px">Возможно, её ещё не испекли.</p><a class="btn" href="catalog.html">В каталог</a></section>';
     } else {
-      document.title = p.t + " — ХЛЕБНО";
+      document.title = p.t + " — ладно.";
       let qty = 1;
       const out = p.st === "out";
       let badge = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : (p.b || "");

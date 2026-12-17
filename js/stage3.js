@@ -130,7 +130,7 @@
         "<b>Заказ " + esc(active.code || active.id) + "</b><span>В работе · открыть</span></a>";
     } else {
       firstCard = '<a class="s3-pcard" href="catalog.html"><span class="s3-pico">' + ICO.gift + "</span>" +
-        "<b>Первый заказ</b><span>−15% по промокоду ХЛЕБНО · мок</span></a>";
+        "<b>Первый заказ</b><span>−15% по промокоду ладно. · мок</span></a>";
     }
     const bonusCard = '<button type="button" class="s3-pcard s3-pcard-bonus"' + (user ? " data-s3-qr" : "") + ">" +
       '<span class="s3-pico"><svg viewBox="0 0 40 26" width="34" height="22" aria-hidden="true"><rect x="1" y="1" width="38" height="24" rx="5" fill="currentColor" opacity=".18"/><rect x="1.5" y="1.5" width="37" height="23" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 18c4-7 9-9 14-6s8 1 14-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>' +

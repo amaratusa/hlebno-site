@@ -1,4 +1,4 @@
-/* Демо-система карт лояльности ХЛЕБНО. Нет связи с кассой iiko: QR и баланс
+/* Демо-система карт лояльности ладно.. Нет связи с кассой iiko: QR и баланс
    только для прототипа. Списание в оформлении заказа тоже демо (1 бонус = 1 ₽). */
 (function (w) {
   const KEY = "hlebno-loyalty-v1";
@@ -198,7 +198,7 @@
     return (
       '<button type="button" class="' + cls + '" data-loy-open aria-label="' + escapeHtml(label) + '">' +
       bg +
-      '<span class="loy-card-logo">ХЛЕБНО</span>' +
+      '<span class="loy-card-logo">ладно.</span>' +
       '<span class="loy-card-demo">Демо</span>' +
       '<span class="loy-card-pct">' + level.pct + "%</span>" +
       '<span class="loy-card-level">' + escapeHtml(level.name) + "</span>" +
@@ -288,7 +288,7 @@
           cellSize: 8,
           margin: 2,
           scalable: true,
-          alt: "Демо QR карты лояльности ХЛЕБНО",
+          alt: "Демо QR карты лояльности ладно.",
         });
       } catch (e) {
         svg = "";

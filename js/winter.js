@@ -253,7 +253,7 @@
     const logos = document.querySelectorAll(".hdr-in > .logo, .drawer-top > .logo");
     if (!logos.length) return;
     const image = new Image(720, 146);
-    image.alt = "ХЛЕБНО";
+    image.alt = "ладно.";
     image.className = "winter-wordmark";
     image.onload = function () {
       logos.forEach(function (logo) { logo.replaceChildren(image.cloneNode()); });

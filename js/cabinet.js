@@ -279,7 +279,7 @@
       chevron() +
       "</a>" +
       '<section class="cab-sec" id="hlebno-club">' +
-      '<a class="cab-sec-head" href="#hlebno-club"><h2>Хлебно клуб</h2>' + chevron() + "</a>" +
+      '<a class="cab-sec-head" href="#hlebno-club"><h2>ладно. клуб</h2>' + chevron() + "</a>" +
       '<div class="cab-tiles">' +
       '<div class="cab-tile"><b>' + pct + "% бонусами</b><span class=\"cab-pill\">" +
       escapeHtml(H && H.money ? H.money(bonus) : String(bonus) + " ₽") +

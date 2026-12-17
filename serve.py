@@ -65,5 +65,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.chdir(ROOT)
-    print(f"ХЛЕБНО proto: http://127.0.0.1:{PORT}/", flush=True)
+    print(f"ладно. proto: http://127.0.0.1:{PORT}/", flush=True)
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
