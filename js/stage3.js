@@ -57,7 +57,15 @@
     if (!id || !H.P[id]) return;
     const list = [id].concat(viewed().filter(function (x) { return x !== id; })).slice(0, 12);
     lsSet(VIEW_KEY, JSON.stringify(list));
+    refreshViewed();
   }
+  /* Перерисовать блоки «Вы смотрели» на текущей странице без перезагрузки. */
+  function refreshViewed() {
+    if (w.HlebnoHome && w.HlebnoHome.paintViewed) w.HlebnoHome.paintViewed();
+    if (document.querySelector("[data-cart]") && document.querySelector(".s3-viewed")) renderCart();
+  }
+  w.addEventListener("pageshow", function (e) { if (e.persisted) refreshViewed(); });
+  w.addEventListener("storage", function (e) { if (e.key === VIEW_KEY) refreshViewed(); });
   function hookPv() {
     const S2 = w.HlebnoStage2;
     if (!S2 || !S2.openPv || S2.__s3view) return;
@@ -609,5 +617,5 @@
     w.HlebnoCabinet.__s3 = true;
   }
   mount();
-  w.HlebnoStage3 = { mount: mount, renderCart: renderCart, renderCheckout: renderCheckout, renderProfile: renderProfile };
+  w.HlebnoStage3 = { remember: remember, refreshViewed: refreshViewed, mount: mount, renderCart: renderCart, renderCheckout: renderCheckout, renderProfile: renderProfile };
 })(window);

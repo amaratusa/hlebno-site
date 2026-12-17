@@ -431,6 +431,8 @@
     pvId = id;
     renderPv();
     pv.show();
+    /* Открытие шторки быстрого просмотра = просмотр товара: пишем в «Вы смотрели». */
+    if (w.HlebnoStage3 && w.HlebnoStage3.remember) w.HlebnoStage3.remember(id);
   }
   w.addEventListener("hlebno:cart", function () { if (pv && pv.open) paintPvFoot(); });
 
