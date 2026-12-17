@@ -61,13 +61,21 @@
     if (!show) return;
     const goal = C.FREE_AT || 2000;
     const left = Math.max(0, goal - sum);
-    const pct = Math.min(100, Math.round((sum / goal) * 100));
+    const pct = Math.min(100, Math.max(0, (sum / goal) * 100));
     const n = C.count();
-    cartbar.innerHTML =
-      '<span class="cartbar-top"><b class="cartbar-sum">' + rub(sum) + '</b><span class="cartbar-n">' + n + " " + plural(n) + "</span>" +
-      '<span class="cartbar-go">В корзину<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></span>' +
-      '<span class="cartbar-note">' + (left > 0 ? "Ещё " + rub(left) + " до бесплатной доставки" : "Бесплатная доставка ✓") + "</span>" +
-      '<span class="cartbar-track" aria-hidden="true"><i style="width:" + pct + "%"></i></span>';
+    /* Разметку строим один раз, дальше обновляем текст и ширину полосы на месте,
+       чтобы полоса плавно анимировалась при +/−, а не пересоздавалась. */
+    if (!cartbar.querySelector(".cartbar-track")) {
+      cartbar.innerHTML =
+        '<span class="cartbar-top"><b class="cartbar-sum"></b><span class="cartbar-n"></span>' +
+        '<span class="cartbar-go">В корзину<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></span>' +
+        '<span class="cartbar-note"></span>' +
+        '<span class="cartbar-track" aria-hidden="true"><i style="width:0%"></i></span>';
+    }
+    cartbar.querySelector(".cartbar-sum").textContent = rub(sum);
+    cartbar.querySelector(".cartbar-n").textContent = n + " " + plural(n);
+    cartbar.querySelector(".cartbar-note").textContent = left > 0 ? "Ещё " + rub(left) + " до бесплатной доставки" : "Бесплатная доставка ✓";
+    cartbar.querySelector(".cartbar-track i").style.width = pct.toFixed(2) + "%";
   }
   function plural(n) {
     const a = n % 10, b = n % 100;

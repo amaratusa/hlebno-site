@@ -1325,8 +1325,9 @@ body.home main.home-main{display:block;overflow:visible;min-height:0}
   .cartbar-n{font-size:12px;color:var(--soft)}
   .cartbar-go{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--terra)}
   .cartbar-note{font-size:12px;line-height:1.2;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cartbar-track{display:block;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
-  .cartbar-track i{display:block;height:100%;border-radius:3px;background:var(--terra);transition:width .3s ease}
+  .cartbar-track{display:block;height:3px;border-radius:3px;background:rgba(56,42,36,.12);overflow:hidden}
+  :root[data-theme="dark"] .cartbar-track{background:rgba(244,239,230,.18)}
+  .cartbar-track i{display:block;height:100%;border-radius:3px;background:#C34D25;transition:width .35s ease}
   body.has-cartbar .mob-scroll{padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) + var(--cartbar-h) + 20px + env(safe-area-inset-bottom,0px))}
   body.home.has-cartbar{padding-bottom:calc(var(--tabbar-h) + var(--tabbar-gap) + var(--cartbar-h) + 20px + env(safe-area-inset-bottom,0px))}
   body.nav-open .cartbar,body.sheet-open .cartbar,body.cab-sheet-open .cartbar,body.loy-qr-open .cartbar{display:none}
