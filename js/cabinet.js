@@ -57,11 +57,16 @@
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg>';
   }
   function stageIcons() {
+    const a = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
     return [
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2 3 3 5 3 7a3 3 0 1 1-6 0c0-2 1-4 3-7Z"/><path d="M8 17c.6 2 2 3 4 3s3.4-1 4-3"/></svg>',
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M5 18H3v-5l3-5h9l4 5v5h-2"/><path d="M3 13h16"/></svg>',
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13 10 18 19 7"/></svg>',
+      /* Принят — пакет */
+      a + '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+      /* Печём — пламя */
+      a + '<path d="M12 2.5c.6 3 3.2 4.4 4.4 6.6a6 6 0 0 1 .6 2.9 5 5 0 0 1-10 0c0-1.6.6-2.8 1.5-3.9.3 1 .9 1.7 1.7 2 .1-2.6.6-5.1 1.8-7.6Z"/><path d="M12 21.5a2.4 2.4 0 0 1-2.2-3.3c.4-.9 1.3-1.4 2.2-2.7.9 1.3 1.8 1.8 2.2 2.7a2.4 2.4 0 0 1-2.2 3.3Z"/></svg>',
+      /* В пути — машинка */
+      a + '<path d="M3 16.5V12l1.8-4.6A2 2 0 0 1 6.7 6h7.1a2 2 0 0 1 1.6.8L18 10.5h1.2a1.8 1.8 0 0 1 1.8 1.8v4.2h-2"/><path d="M3 16.5h2"/><path d="M9 16.5h6"/><path d="M4.8 10.5h10.9"/><circle cx="7" cy="16.8" r="2"/><circle cx="17" cy="16.8" r="2"/></svg>',
+      /* Доставлен — галочка */
+      a + '<path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     ];
   }
   function imgSrc(id) {
@@ -161,10 +166,11 @@
       let cls = "cab-step-i";
       if (i < stage) cls += " is-done";
       else if (i === stage) cls += " is-on";
-      const icon = i === 3 && stage >= 3 ? icoCheck().replace("width=\"22\"", "width=\"18\"").replace("height=\"22\"", "height=\"18\"") : icons[i];
+      const icon = icons[i];
       html +=
         '<li class="' + cls + '"><span class="cab-step-dot" aria-hidden="true">' + icon +
-        '</span><span class="visually-hidden">' + escapeHtml(name) + (i === stage ? ", текущий" : "") + "</span></li>";
+        '</span><span class="cab-step-name" aria-hidden="true">' + escapeHtml(name) + "</span>" +
+        '<span class="visually-hidden">' + escapeHtml(name) + (i === stage ? ", текущий" : i < stage ? ", пройден" : "") + "</span></li>";
     });
     return html + "</ol>";
   }
