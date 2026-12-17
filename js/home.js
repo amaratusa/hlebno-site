@@ -192,12 +192,48 @@
       if (!home && toggle.parentElement !== left) left.appendChild(toggle);
     }
   }
+
+  /* Верхний поиск прячется при прокрутке вниз и появляется при прокрутке вверх. */
+  function mountSearchHide() {
+    if (!document.body.classList.contains("home")) return;
+    const wrap = document.querySelector(".v-search-wrap");
+    if (!wrap || wrap.hasAttribute("data-scroll-hide")) return;
+    wrap.setAttribute("data-scroll-hide", "");
+    let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    let ticking = false;
+    function busy() {
+      const b = document.body.classList;
+      if (b.contains("s2-search-open") || b.contains("s2-lock") || b.contains("sheet-open") || b.contains("nav-open") || b.contains("cab-sheet-open")) return true;
+      const a = document.activeElement;
+      return !!(a && wrap.contains(a));
+    }
+    function show() { wrap.classList.remove("is-search-hidden"); }
+    function update() {
+      ticking = false;
+      const raw = window.scrollY || window.pageYOffset || 0;
+      if (raw < 0) { show(); lastY = 0; return; } /* резиновая прокрутка iOS */
+      const y = raw;
+      const dy = y - lastY;
+      if (busy() || y <= 12) { show(); lastY = y; return; }
+      if (dy > 6 && y > 24) { wrap.classList.add("is-search-hidden"); lastY = y; }
+      else if (dy < -6) { show(); lastY = y; }
+      /* мелкие сдвиги копим, lastY не меняем */
+    }
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    document.addEventListener("focusin", function (e) { if (wrap.contains(e.target)) show(); });
+  }
   function mount() {
     mountHeader();
     mountShowcase();
+    mountSearchHide();
   }
   w.HlebnoHome = { mount: mount };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountHeader);
   else mountHeader();
   mountShowcase();
+  mountSearchHide();
 })(window);
