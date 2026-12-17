@@ -90,7 +90,7 @@
       '<img src="img/banner-ny-ladno.webp" alt="" aria-hidden="true" decoding="async">' +
       '<span class="ny-hero-txt"><span class="ny-hero-k">ладно. · с наступающим</span>' +
       "<b>Пусть в этом году всё сложится — ладно.</b>" +
-      "<span>Спокойных утр, близких рядом и поводов улыбаться каждый день.</span></span></div>" +
+      "<span>Пусть рядом будут близкие, а в доме — тепло и уют.</span></span></div>" +
       railHTML("Тёплый хлеб из печи", "Мок-подборка из каталога", RAIL_A, "catalog.html?cat=bread") +
       gridHTML("Выпечка и сладкое", GRID_1) +
       (saleIds.length ? '<div id="sale">' + railHTML("Скидки недели", "Цены уже со скидкой", saleIds, "") + "</div>" : "") +
