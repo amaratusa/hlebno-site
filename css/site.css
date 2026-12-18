@@ -2098,30 +2098,45 @@ body.home .v-search-wrap.is-search-hidden{transform:translateY(calc(-100% - 1px)
 
 /* ===== Жидкое стекло millkivey/liquid-glass 1.4.1 (MIT; лупа — по мотивам AndroidLiquidGlass, Apache-2.0) =====
    Нижние вкладки: data-glass="tabs". Старое значение --glass-blur:22px из нашей палитры библиотека читает
-   как «матовость», поэтому на её элементах переопределяем переменные библиотеки. */
+   как «матовость», поэтому на её элементах переопределяем переменные библиотеки.
+   Стекло лёгкое и прозрачное: только тонкая тёмная дымка (--glass-tint), без своей подложки,
+   чтобы светлые фото товаров просвечивали и в Chromium, и в Safari/WebKit. */
 @media (max-width:768px){
   .tabbar[data-glass]{
     --glass-blur:1.5px;
-    --glass-tint:rgba(45,33,28,.78);
+    --glass-tint:rgba(38,28,24,.36);
     --glass-drop-kind:loupe;   /* капля-лупа, как в демо библиотеки для нижних вкладок */
     --glass-accent:#E8744A;
     --glass-tone:dark;
+    --glass-pill:rgba(255,255,255,.16);
     background:transparent;
     -webkit-backdrop-filter:none;backdrop-filter:none;
     box-shadow:none;
     isolation:isolate;
   }
-  .tabbar[data-glass] a,.tabbar[data-glass] button{background:transparent;box-shadow:none}
-  /* Safari/Firefox не преломляют фон под элементом — библиотека даёт там матовое стекло;
-     чуть больше матовости, чтобы подписи вкладок читались поверх карточек. */
-  html:not(.lg-live) .tabbar[data-glass]{--glass-blur:6px;--glass-tint:rgba(45,33,28,.84);background:rgba(45,33,28,.5)}
+  .tabbar[data-glass] a,.tabbar[data-glass] button{
+    background:transparent;box-shadow:none;
+    /* Подписи и иконки читаются и поверх белого фона карточки под прозрачным стеклом. */
+    text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.4);
+  }
+  .tabbar[data-glass] svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(0,0,0,.35))}
   .promo[data-glass]{
     --glass-blur:2px;
-    --glass-tint:rgba(45,33,28,.66);
+    --glass-tint:rgba(38,28,24,.32);
     background:transparent;
     -webkit-backdrop-filter:none;backdrop-filter:none;
     box-shadow:none;
     isolation:isolate;
   }
-  html:not(.lg-live) .promo[data-glass]{--glass-blur:6px;--glass-tint:rgba(45,33,28,.8);background:rgba(45,33,28,.45)}
+  .promo[data-glass] .promo-link span{text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 10px rgba(0,0,0,.45)}
+  .promo[data-glass] .promo-close{color:rgba(244,239,230,.88)}
+  .promo[data-glass] .promo-close svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))}
+  /* Safari/Firefox не преломляют фон под элементом — библиотека даёт там матовое стекло и сама
+     поднимает размытие минимум до 8px. Ставим 10px с насыщенностью 1.8: фон мягкий, но цветной,
+     а подписи товаров под стеклом не спорят с подписями вкладок. */
+  html:not(.lg-live) .tabbar[data-glass] > .lg-pane > .lg-view,
+  html:not(.lg-live) .promo[data-glass] > .lg-pane > .lg-view{
+    -webkit-backdrop-filter:blur(10px) saturate(1.8)!important;
+    backdrop-filter:blur(10px) saturate(1.8)!important;
+  }
 }
