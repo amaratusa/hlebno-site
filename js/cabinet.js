@@ -258,9 +258,43 @@
     );
   }
 
+  /* Автообновление статуса: перерисовка не должна сбивать прокрутку, открытый чек и прокрутку фото */
+  function captureUiState(root) {
+    const photos = root.querySelector(".cab-photos");
+    const stars = document.activeElement && root.contains(document.activeElement) && document.activeElement.closest("[data-stars]")
+      ? document.activeElement.getAttribute("data-star") + "@" + document.activeElement.closest("[data-stars]").getAttribute("data-stars")
+      : null;
+    return {
+      y: window.scrollY,
+      receipt: !!root.querySelector("[data-receipt]:not([hidden])"),
+      photos: photos ? photos.scrollLeft : 0,
+      stars: stars,
+    };
+  }
+  function restoreUiState(root, st) {
+    if (!st) return;
+    if (st.receipt) {
+      const sheet = root.querySelector("[data-receipt]");
+      if (sheet) {
+        sheet.removeAttribute("hidden");
+        document.body.classList.add("cab-sheet-open");
+      }
+    }
+    const photos = root.querySelector(".cab-photos");
+    if (photos && st.photos) photos.scrollLeft = st.photos;
+    if (st.stars) {
+      const parts = st.stars.split("@");
+      const row = root.querySelector('[data-stars="' + parts[1] + '"]');
+      const btn = row && row.querySelector('[data-star="' + parts[0] + '"]');
+      if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }
+    if (Math.abs(window.scrollY - st.y) > 1) window.scrollTo(0, st.y);
+  }
+
   function paintProfile(root) {
     const user = C.auth();
     if (!user) return;
+    const uiState = captureUiState(root);
     C.ensureDemoOrders();
     if (C.settleLoyalty) C.settleLoyalty();
     const view = L && L.state ? L.state(user) : null;
@@ -302,11 +336,13 @@
       "</section></div>";
     bindStars(root);
     bindRepeats(root);
+    restoreUiState(root, uiState);
   }
 
   function paintOrder(root) {
     const user = C.auth();
     if (!user) return;
+    const uiState = captureUiState(root);
     C.ensureDemoOrders();
     if (C.settleLoyalty) C.settleLoyalty();
     const params = new URLSearchParams(location.search);
@@ -371,7 +407,6 @@
       loyLine +
       "</section>" +
       '<div class="cab-actions">' +
-      (order.live ? '<button type="button" class="cab-btn-ghost" data-refresh-order="' + escapeHtml(String(order.osNumber || order.id)) + '">Обновить статус</button>' : '') +
       '<button type="button" class="cab-btn-ghost" data-open-receipt>Чек</button>' +
       '<a class="cab-btn-ghost" href="contacts.html">Связаться с нами</a>' +
       "</div>" +
@@ -382,17 +417,7 @@
     bindStars(root);
     bindRepeats(root);
     bindReceipt(root);
-    const refBtn = root.querySelector("[data-refresh-order]");
-    if (refBtn && window.HlebnoOS) {
-      refBtn.addEventListener("click", function () {
-        const num = refBtn.getAttribute("data-refresh-order");
-        refBtn.disabled = true;
-        refBtn.textContent = "Обновляем…";
-        window.HlebnoOS.refreshOrder(num, { token: order.trackingToken || "" }).then(function () {
-          paintOrder(root);
-        });
-      });
-    }
+    restoreUiState(root, uiState);
   }
 
   function bindRepeats(root) {
@@ -435,7 +460,7 @@
   }
   if (!window.__hlebnoCabAuth) {
     window.__hlebnoCabAuth = true;
-    window.addEventListener("hlebno:orders", function () { const pr = document.querySelector("[data-profile]"); if (pr) paintProfile(pr); const or = document.querySelector("[data-order]"); if (or) paintOrder(or); });
+    window.addEventListener("hlebno:orders", function () { const pr = document.querySelector("[data-cabinet]"); if (pr && C.auth()) paintProfile(pr); const or = document.querySelector("[data-order-page]"); if (or && C.auth()) paintOrder(or); });
   window.addEventListener("hlebno:auth", function () {
       const profileRoot = document.querySelector("[data-cabinet]");
       if (profileRoot && C.auth()) paintProfile(profileRoot);

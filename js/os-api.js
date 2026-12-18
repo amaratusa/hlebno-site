@@ -142,7 +142,7 @@
     w.dispatchEvent(new CustomEvent("hlebno:orders"));
   }
 
-  function upsertSingleOrder(osOrder) {
+  function upsertSingleOrder(osOrder, opts) {
     const mapped = mapOsOrder(osOrder);
     if (!mapped) return null;
     const auth = loadJson(AUTH_KEY, null);
@@ -156,7 +156,11 @@
     else list.unshift(mapped);
     bags[uid] = list;
     saveJson(ORDERS_BAGS_KEY, bags);
-    try { sessionStorage.setItem(LAST_KEY, JSON.stringify(mapped)); } catch (e) { /* ignore */ }
+    try {
+      const last = JSON.parse(sessionStorage.getItem(LAST_KEY) || "null");
+      const sameLast = last && (String(last.osId || last.id) === String(mapped.osId || mapped.id) || String(last.id) === String(mapped.id));
+      if (!(opts && opts.keepLast) || sameLast || !last) sessionStorage.setItem(LAST_KEY, JSON.stringify(mapped));
+    } catch (e) { /* ignore */ }
     w.dispatchEvent(new CustomEvent("hlebno:orders"));
     return mapped;
   }
@@ -274,6 +278,195 @@
     }
   }
 
+
+  /* —— Автообновление статуса заказов (без кнопки «Обновить статус») ——
+     На страницах со статусом заказа (кабинет/заказы profile.html, страница заказа order.html,
+     «Заказ принят» success.html) раз в 8 с тихо запрашиваем ладно. OS, пока есть хотя бы один
+     активный заказ. DOM перерисовывается только если статус или данные реально изменились. */
+  const POLL_MS = 8000;
+  const POLL_TIMEOUT_MS = 7000;
+  let pollTimer = null;
+  let pollInFlight = false;
+  let pollEnabled = false;
+
+  function isOrderStatusPage() {
+    return !!(
+      document.querySelector("[data-cabinet]") ||
+      document.querySelector("[data-order-page]") ||
+      document.querySelector("[data-success]")
+    );
+  }
+  function isFinalOrder(o) {
+    if (!o) return true;
+    const s = o.osStatus || o.status || "";
+    return s === "DONE" || s === "CANCELLED" || !!o.cancelled;
+  }
+  function readLast() {
+    try { return JSON.parse(sessionStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; }
+  }
+  function currentUserId() {
+    const a = loadJson(AUTH_KEY, null);
+    return a && a.id ? a.id : "";
+  }
+  /* Заказы, статус которых показан на текущей странице */
+  function watchedOrders() {
+    const uid = currentUserId();
+    const bags = loadJson(ORDERS_BAGS_KEY, {});
+    const list = uid && Array.isArray(bags[uid]) ? bags[uid].slice() : [];
+    if (document.querySelector("[data-success]")) {
+      const last = readLast();
+      if (last && !list.some(function (x) { return String(x.osId || x.id) === String(last.osId || last.id); })) list.push(last);
+      return list.filter(function (o) { return o && o.live; });
+    }
+    if (document.querySelector("[data-order-page]")) {
+      const want = String(new URLSearchParams(location.search).get("id") || "");
+      const one = list.find(function (x) { return String(x.id) === want || String(x.code || "") === want; });
+      if (one) return one.live ? [one] : [];
+      const last = readLast();
+      if (last && last.live && (String(last.id) === want || String(last.code || "") === want)) return [last];
+      return [];
+    }
+    return list.filter(function (o) { return o && o.live; });
+  }
+  function hasActiveWatched() {
+    return watchedOrders().some(function (o) { return !isFinalOrder(o); });
+  }
+  function orderSig(o) {
+    if (!o) return "";
+    return [o.osId || o.id, o.osStatus || "", o.osStatusLabel || "", o.stage, o.cancelled ? 1 : 0,
+      o.bonusCredited ? 1 : 0, o.bonusEarn || 0, o.doneAt || "", o.total || 0].join(":");
+  }
+  function listSig(list) {
+    return (list || []).map(orderSig).sort().join("|");
+  }
+  function userSig(u) {
+    if (!u) return "";
+    const m = mapOsUser(u);
+    return [m.bonusBalance, m.totalSpent, JSON.stringify(m.tier || null), m.name, m.phone].join(":");
+  }
+
+  async function pollFetch(path, auth) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const t = ctrl ? setTimeout(function () { ctrl.abort(); }, POLL_TIMEOUT_MS) : null;
+    try {
+      const headers = { "Content-Type": "application/json" };
+      const tok = getToken();
+      if (auth && tok) headers.Authorization = "Bearer " + tok;
+      const res = await fetch(API_BASE + path, {
+        method: "GET", headers: headers, mode: "cors", cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      const data = await res.json().catch(function () { return {}; });
+      if (!res.ok) { const err = new Error("poll " + res.status); err.status = res.status; throw err; }
+      return data;
+    } finally {
+      if (t) clearTimeout(t);
+    }
+  }
+
+  function stopOrderPolling() {
+    pollEnabled = false;
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+  function armOrderPolling() {
+    pollEnabled = true;
+    if (!pollTimer && document.visibilityState !== "hidden") {
+      pollTimer = setInterval(function () { pollOrdersOnce(); }, POLL_MS);
+    }
+  }
+
+  function applyPolledList(uid, osOrders, user) {
+    const bags = loadJson(ORDERS_BAGS_KEY, {});
+    const cur = Array.isArray(bags[uid]) ? bags[uid] : [];
+    const next = osOrders.map(mapOsOrder);
+    const changed = listSig(cur) !== listSig(next);
+    if (changed) {
+      bags[uid] = next;
+      saveJson(ORDERS_BAGS_KEY, bags);
+      try {
+        const last = readLast();
+        if (last) {
+          const m = next.find(function (x) {
+            return String(x.osId || x.id) === String(last.osId || last.id) || String(x.id) === String(last.id);
+          });
+          if (m && orderSig(m) !== orderSig(last)) sessionStorage.setItem(LAST_KEY, JSON.stringify(m));
+        }
+      } catch (e) { /* ignore */ }
+    }
+    const userChanged = !!user && userSig(loadJson(AUTH_KEY, null)) !== userSig(user);
+    if (userChanged) applyUserState(user);
+    if (changed) w.dispatchEvent(new CustomEvent("hlebno:orders"));
+    return changed;
+  }
+
+  async function pollOrdersOnce() {
+    if (!pollEnabled || pollInFlight) return;
+    if (document.visibilityState === "hidden") return;
+    const tok = getToken();
+    const uid = currentUserId();
+    if (tok && !uid) { stopOrderPolling(); return; }
+    if (!hasActiveWatched()) { stopOrderPolling(); return; }
+    pollInFlight = true;
+    try {
+      if (tok && uid) {
+        const data = await pollFetch("/orders", true);
+        if (!getToken()) { stopOrderPolling(); return; }
+        if (data && Array.isArray(data.orders)) applyPolledList(uid, data.orders, data.user);
+      } else {
+        /* Гость на «Заказ принят»: один заказ по trackingToken */
+        const last = readLast();
+        if (!last || !last.trackingToken) { stopOrderPolling(); return; }
+        const data = await pollFetch("/orders/" + encodeURIComponent(String(last.osNumber || last.id)) +
+          "?token=" + encodeURIComponent(last.trackingToken), false);
+        if (data && data.order) {
+          const mapped = mapOsOrder(data.order);
+          if (orderSig(mapped) !== orderSig(last)) upsertSingleOrder(data.order, { keepLast: true });
+        }
+      }
+    } catch (e) {
+      /* Сервер временно недоступен — молча пробуем на следующем тике */
+      if (e && e.status === 401 && tok) { stopOrderPolling(); return; }
+    } finally {
+      pollInFlight = false;
+    }
+    if (pollEnabled && !hasActiveWatched()) stopOrderPolling();
+  }
+
+  function startOrderPolling() {
+    if (!isOrderStatusPage()) return;
+    if (!hasActiveWatched()) return;
+    armOrderPolling();
+  }
+  function resumeOrderPolling() {
+    if (!isOrderStatusPage()) return;
+    if (document.visibilityState === "hidden") return;
+    if (!hasActiveWatched()) { stopOrderPolling(); return; }
+    armOrderPolling();
+    pollOrdersOnce();
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!isOrderStatusPage()) return;
+    if (document.visibilityState === "hidden") {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    } else {
+      resumeOrderPolling();
+    }
+  });
+  w.addEventListener("focus", function () {
+    if (pollEnabled || hasActiveWatched()) resumeOrderPolling();
+  });
+  w.addEventListener("pageshow", function (e) {
+    if (e.persisted) resumeOrderPolling();
+  });
+  /* Выход из аккаунта / вход — пересчитать, нужен ли опрос */
+  w.addEventListener("hlebno:auth", function () {
+    if (!isOrderStatusPage()) return;
+    if (!currentUserId() && !document.querySelector("[data-success]")) stopOrderPolling();
+  });
+  w.addEventListener("storage", function (e) {
+    if (e.key === AUTH_KEY && !e.newValue) stopOrderPolling();
+  });
+
   w.HlebnoOS = {
     API_BASE: API_BASE,
     getToken: getToken,
@@ -284,10 +477,17 @@
     logout: logout,
     createOrder: createOrder,
     refreshOrder: refreshOrder,
+    startOrderPolling: startOrderPolling,
+    stopOrderPolling: stopOrderPolling,
+    pollOrdersOnce: pollOrdersOnce,
     isCatalogLoaded: function () { return catalogLoaded; },
   };
 
   /* Автоматическая синхронизация витрины и сессии при загрузке любой страницы */
   fetchCatalog();
-  if (getToken()) syncSession();
+  if (getToken()) {
+    Promise.resolve(syncSession()).catch(function () { return null; }).then(startOrderPolling);
+  } else {
+    startOrderPolling();
+  }
 })(window);
