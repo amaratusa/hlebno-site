@@ -529,9 +529,14 @@
       '<section class="s3-card s3-sec"><h2 class="s3-h2">Баллы и бонусы</h2>' + bonusBlock + "</section>" +
       '<section class="s3-card s3-sec s3-order"><h2 class="s3-h2">Ваш заказ · ' + t.n + " " + plural(t.n, "товар", "товара", "товаров") + "</h2>" +
       lines.map(function (l) {
-        return '<div class="s3-orow"><span>' + esc(l.product.t) + " × " + l.qty + "</span><span>" + money(l.sum) + "</span></div>";
+        const pr = l.product;
+        const d = pr.old && pr.old > pr.p ? Math.round((1 - pr.p / pr.old) * 100) : 0;
+        return '<div class="s3-orow s3-oline"><span class="s3-oname">' + esc(pr.t) + " × " + l.qty +
+          (d ? ' <span class="s3-odisc">−' + d + "%</span>" : "") + "</span>" +
+          '<span class="s3-oprice">' + (d ? "<s>" + money(pr.old * l.qty) + "</s>" : "") + "<b>" + money(l.sum) + "</b></span></div>";
       }).join("") +
-      '<div class="s3-orow s3-sep"><span>Товары</span><span>' + money(t.sub) + "</span></div>" +
+      '<div class="s3-orow s3-sep"><span>Товары</span><span>' + money(t.save > 0 ? t.sub + t.save : t.sub) + "</span></div>" +
+      (t.save > 0 ? '<div class="s3-orow s3-save"><span>Скидка</span><span>−' + money(t.save) + "</span></div>" : "") +
       '<div class="s3-orow"><span>' + (o.pickup ? "Самовывоз" : "Доставка") + "</span><span>" + (o.pickup ? "Бесплатно" : feeTxt(t.fee)) + "</span></div>" +
       (t.tip ? '<div class="s3-orow"><span>Чаевые курьеру</span><span>' + money(t.tip) + "</span></div>" : "") +
       (t.redeem ? '<div class="s3-orow s3-save"><span>Списано бонусами</span><span>−' + money(t.redeem) + "</span></div>" : "") +

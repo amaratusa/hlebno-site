@@ -1693,6 +1693,14 @@ body.s2-lock .promo,body.s2-lock .cartbar,body.s2-search-open .promo,body.s2-sea
 .s3-seg button{border:0;border-radius:999px;background:none;min-height:38px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
 .s3-seg button.is-on{background:var(--terra);color:#FFFDF9}
 .s3-seg button:disabled{opacity:.45;cursor:default}
+/* Скидки в блоке «Ваш заказ» на оформлении: бейдж −N%, зачёркнутая старая сумма */
+.s3-oline{align-items:baseline}
+.s3-oline .s3-oname{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.s3-odisc{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:rgba(195,77,37,.12);color:var(--terra);font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;vertical-align:1px}
+:root[data-theme="dark"] .s3-odisc{background:rgba(195,77,37,.28)}
+.s3-oprice{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.s3-oprice s{font-size:12px;color:var(--soft);text-decoration:line-through}
+.s3-oprice b{font-weight:600;color:var(--ink)}
 .s3-orow.s3-sep{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
 .s3-orow.s3-total{font-weight:700;font-size:16px;color:var(--ink)}
 .s3-warn{padding:10px 14px;border-radius:16px;background:var(--err-bg);color:var(--terra);font-size:13px}
