@@ -28,7 +28,8 @@
 
   /* Плашка с акцией над нижней капсулой (только телефон). Закрытие запоминаем в localStorage. */
   const PROMO_KEY = "hlebno-promo-focaccia-v1";
-  const PROMO_HIDDEN_ON = ["cart", "checkout", "success"];
+  /* Плашку акции не показываем в корзине, после заказа и на страницах форм/кабинета — там она мешает вводу. */
+  const PROMO_HIDDEN_ON = ["cart", "checkout", "success", "register", "login", "forgot", "profile", "settings", "orders"];
   const promoPct = window.HLEBNO && window.HLEBNO.discount ? window.HLEBNO.discount("focaccia") : 20;
   const promo = document.createElement("div");
   promo.className = "promo";
@@ -688,6 +689,66 @@
     while (scroller.firstChild) parent.insertBefore(scroller.firstChild, scroller);
     scroller.remove();
   }
+
+  /* Клавиатура iOS: при фокусе в поле ввода фиксированные .tabbar и .promo всплывают поверх поля.
+     Пока поле в фокусе (или visualViewport сжат клавиатурой), ставим body.kbd-open — css прячет их через display:none. */
+  (function keyboardGuard() {
+    const NON_TEXT = /^(checkbox|radio|button|submit|reset|range|color|file|hidden|image)$/i;
+    function isTextField(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const tag = el.tagName;
+      if (tag === "TEXTAREA" || tag === "SELECT") return true;
+      if (el.isContentEditable || el.getAttribute("contenteditable") === "true") return true;
+      if (tag !== "INPUT") return false;
+      return !NON_TEXT.test(el.getAttribute("type") || "text");
+    }
+    const vv = window.visualViewport;
+    function vvShrunk() {
+      if (!vv) return false;
+      if (vv.scale && Math.abs(vv.scale - 1) > 0.05) return false; /* pinch-zoom — не клавиатура */
+      return window.innerHeight - vv.height > 150;
+    }
+    let closeTimer = 0;
+    function openKbd() {
+      clearTimeout(closeTimer);
+      closeTimer = 0;
+      document.body.classList.add("kbd-open");
+    }
+    function closeKbd() {
+      if (!document.body.classList.contains("kbd-open")) return;
+      document.body.classList.remove("kbd-open");
+      /* Панель снова видима — перерисовываем активную вкладку и даём liquid-glass перемерить каплю. */
+      paintTabs();
+      window.dispatchEvent(new Event("resize"));
+      requestAnimationFrame(function () { paintTabs(); });
+    }
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(function () {
+        closeTimer = 0;
+        if (isTextField(document.activeElement)) return;
+        if (vvShrunk()) return; /* клавиатура ещё на экране */
+        closeKbd();
+      }, 120);
+    }
+    document.addEventListener("focusin", function (e) {
+      if (isTextField(e.target)) openKbd();
+      else if (document.body.classList.contains("kbd-open")) scheduleClose();
+    });
+    document.addEventListener("focusout", function (e) {
+      if (!isTextField(e.target)) return;
+      scheduleClose();
+    });
+    if (vv) {
+      vv.addEventListener("resize", function () {
+        if (vvShrunk()) {
+          if (isTextField(document.activeElement)) openKbd();
+        } else if (!isTextField(document.activeElement)) {
+          scheduleClose();
+        }
+      });
+    }
+  })();
 
   snapshotHere();
   history.replaceState({ hlebno: 1 }, "", location.pathname + location.search);

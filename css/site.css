@@ -2180,3 +2180,11 @@ body.home .v-search-wrap.is-search-hidden{transform:translateY(calc(-100% - 1px)
 
 .sheet-swipe,.sheet-swipe *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sheet-foot .row.total.sheet-pay{margin-top:0;padding-top:2px;border-top:0}
+
+/* Клавиатура iOS открыта (body.kbd-open ставит js/ui.js при фокусе в поле ввода):
+   нижняя панель и плашка акции всплывают поверх поля — убираем их полностью, пока клавиатура на экране. */
+@media (max-width:768px){
+  body.kbd-open .tabbar,
+  body.kbd-open .promo,
+  body.kbd-open .cartbar{display:none !important}
+}
