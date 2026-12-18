@@ -647,6 +647,32 @@
         const user = C.auth();
         const nameVal = (root.querySelector("[name=name]") || {}).value || (user ? user.name : "") || "";
         const phoneVal = (root.querySelector("[name=phone]") || {}).value || (user ? user.phone : "") || "";
+        if (window.HlebnoOS) {
+          const L = window.HlebnoLoyalty;
+          const useBon = !!(L && L.wanted && L.wanted() && user);
+          const payText = payBtn ? payBtn.textContent.toLowerCase() : "";
+          const payKey = payText.indexOf("сбп") >= 0 ? "sbp" : payText.indexOf("налич") >= 0 ? "cash" : "card";
+          window.HlebnoOS.createOrder({
+            items: C.lines().map(function (l) { return { slug: l.id, qty: l.qty }; }),
+            method: method,
+            address: method === "delivery" ? address : "",
+            name: nameVal || "Покупатель",
+            phone: phoneVal || "+79990000000",
+            email: user && user.email ? user.email : "",
+            comment: [timeBtn ? timeBtn.textContent : "", comment].filter(Boolean).join(". "),
+            paymentMethod: payKey,
+            useBonuses: useBon,
+          }).then(function (res) {
+            if (!res.ok) {
+              alert(res.error || "Не удалось оформить заказ");
+              return;
+            }
+            if (L && L.setWanted) L.setWanted(false);
+            C.clear();
+            location.href = "success.html";
+          });
+          return;
+        }
         C.placeOrder({
           items: C.lines().map(function (l) {
             return { id: l.id, qty: l.qty, price: l.product.p, title: l.product.t };
@@ -930,6 +956,19 @@
             showErr(emailForm, "Введите пароль");
             return;
           }
+          if (window.HlebnoOS) {
+            const btn = emailForm.querySelector("button[type=submit]");
+            if (btn) btn.disabled = true;
+            window.HlebnoOS.login({ login: email, password: password }).then(function (res) {
+              if (btn) btn.disabled = false;
+              if (!res.ok) {
+                showErr(emailForm, res.error || "Неверная почта или пароль");
+                return;
+              }
+              location.href = authNext();
+            });
+            return;
+          }
           const res = C.loginByEmail(email, password);
           if (!res.ok) {
             showErr(emailForm, "Неверная почта или пароль");
@@ -972,8 +1011,8 @@
           showErr(regForm, "Введите почту в формате name@example.com");
           return;
         }
-        if (password.length < 8) {
-          showErr(regForm, "Пароль должен быть не короче 8 символов");
+        if (password.length < 6) {
+          showErr(regForm, "Пароль должен быть не короче 6 символов");
           return;
         }
         if (password !== repeat) {
@@ -982,6 +1021,20 @@
         }
         if (!consent || !consent.checked) {
           showErr(regForm, "Чтобы создать аккаунт, нужно согласие на обработку персональных данных");
+          return;
+        }
+        if (window.HlebnoOS) {
+          const btn = regForm.querySelector("button[type=submit]");
+          if (btn) btn.disabled = true;
+          showErr(regForm, "");
+          window.HlebnoOS.register({ name: name, phone: phone, email: email, password: password }).then(function (res) {
+            if (btn) btn.disabled = false;
+            if (!res.ok) {
+              showErr(regForm, res.error || "Не удалось зарегистрироваться");
+              return;
+            }
+            location.href = "profile.html";
+          });
           return;
         }
         if (C.findByPhone(phone)) {

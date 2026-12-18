@@ -293,11 +293,11 @@
       '<div class="cab-tile"><b>' + moneySuper(saved) + "</b><span>сэкономили за год · демо</span></div>" +
       "</div>" +
       '<div class="cab-club-card">' + clubCard + "</div>" +
-      '<p class="demo">Демо. QR на кассе не списывает бонусы.</p>' +
+      '<p class="demo">Баланс и уровень синхронизируются с ладно. OS (QA).</p>' +
       "</section>" +
       '<section class="cab-sec" id="orders">' +
       "<h2>Заказы</h2>" +
-      '<p class="demo">История хранится в этом браузере. Демо</p>' +
+      '<p class="demo">Заказы и статусы синхронизируются с ладно. OS (QA).</p>' +
       '<div class="cab-orders">' + ordersBlock + "</div>" +
       "</section></div>";
     bindStars(root);
@@ -339,7 +339,7 @@
         bits.push((order.bonusCredited || delivered ? "Начислено +" : "Начислим +") + order.bonusEarn +
           (order.bonusCredited || delivered ? "" : " после доставки"));
       }
-      loyLine = '<div class="cab-loy">' + mini + "<p>" + bits.join(" · ") + " · демо</p></div>";
+      loyLine = '<div class="cab-loy">' + mini + "<p>" + bits.join(" · ") + (order.live ? "" : " · демо") + "</p></div>";
     }
     const rateCard = delivered
       ? '<section class="cab-card cab-rate"><h2>Как вам заказ?</h2>' +
@@ -352,7 +352,7 @@
       '<a class="cab-back-ico" href="profile.html#orders" aria-label="Назад">' + backSvg() + "</a>" +
       "<h1>Заказ</h1>" +
       "</div>" +
-      '<p class="cab-status">' + escapeHtml(names[stage]) + "</p>" +
+      '<p class="cab-status">' + escapeHtml(order.osStatusLabel || names[stage]) + "</p>" +
       stepperHTML(stage) +
       eta +
       rateCard +
@@ -371,6 +371,7 @@
       loyLine +
       "</section>" +
       '<div class="cab-actions">' +
+      (order.live ? '<button type="button" class="cab-btn-ghost" data-refresh-order="' + escapeHtml(String(order.osNumber || order.id)) + '">Обновить статус</button>' : '') +
       '<button type="button" class="cab-btn-ghost" data-open-receipt>Чек</button>' +
       '<a class="cab-btn-ghost" href="contacts.html">Связаться с нами</a>' +
       "</div>" +
@@ -381,6 +382,17 @@
     bindStars(root);
     bindRepeats(root);
     bindReceipt(root);
+    const refBtn = root.querySelector("[data-refresh-order]");
+    if (refBtn && window.HlebnoOS) {
+      refBtn.addEventListener("click", function () {
+        const num = refBtn.getAttribute("data-refresh-order");
+        refBtn.disabled = true;
+        refBtn.textContent = "Обновляем…";
+        window.HlebnoOS.refreshOrder(num, { token: order.trackingToken || "" }).then(function () {
+          paintOrder(root);
+        });
+      });
+    }
   }
 
   function bindRepeats(root) {
@@ -423,7 +435,8 @@
   }
   if (!window.__hlebnoCabAuth) {
     window.__hlebnoCabAuth = true;
-    window.addEventListener("hlebno:auth", function () {
+    window.addEventListener("hlebno:orders", function () { const pr = document.querySelector("[data-profile]"); if (pr) paintProfile(pr); const or = document.querySelector("[data-order]"); if (or) paintOrder(or); });
+  window.addEventListener("hlebno:auth", function () {
       const profileRoot = document.querySelector("[data-cabinet]");
       if (profileRoot && C.auth()) paintProfile(profileRoot);
     });

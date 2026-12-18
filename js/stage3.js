@@ -549,6 +549,7 @@
 
   let placing = false;
   function placeOrder() {
+    if (placing) return;
     const t = totals();
     const o = t.o;
     const addr = curAddr();
@@ -559,13 +560,55 @@
     Object.keys(before).forEach(function (k) { if (!isSel(k)) rest[k] = before[k]; });
     const user = C.auth();
     const payName = (PAYS.filter(function (p) { return p.id === o.pay; })[0] || PAYS[0]).t;
+    const commentStr = [
+      o.pickup ? "Самовывоз" : (o.speed === "fast" ? "Быстрая 20–35 мин" : o.slot),
+      o.door && !o.pickup ? "Оставить у двери" : "",
+      o.bag ? "В пакете" : "Без пакета",
+      o.tip ? "Чаевые курьеру " + o.tip + " ₽" : "",
+    ].filter(Boolean).join(". ");
+
+    if (w.HlebnoOS) {
+      const L = w.HlebnoLoyalty;
+      const useBon = !!(L && L.wanted && L.wanted() && user);
+      const payKey = o.pay === "sbp" ? "sbp" : o.pay === "cash" ? "cash" : "card";
+      const btn = document.querySelector("[data-s3-paynow]");
+      const prevText = btn ? btn.textContent : "";
+      placing = true;
+      if (btn) { btn.textContent = "Отправляем заказ…"; btn.setAttribute("aria-disabled", "true"); }
+      w.HlebnoOS.createOrder({
+        items: lines.map(function (l) { return { slug: l.id, qty: l.qty }; }),
+        method: o.pickup ? "pickup" : "delivery",
+        address: o.pickup ? "" : addr,
+        name: (user && user.name) || "Покупатель сайта",
+        phone: (user && user.phone) || "+79990000000",
+        email: (user && user.email) || "",
+        comment: commentStr,
+        paymentMethod: payKey,
+        useBonuses: useBon,
+      }).then(function (res) {
+        if (!res.ok) {
+          placing = false;
+          if (btn) { btn.textContent = prevText; btn.removeAttribute("aria-disabled"); }
+          alert(res.error || "Не удалось оформить заказ");
+          return;
+        }
+        if (L && L.setWanted) L.setWanted(false);
+        lines.forEach(function (l) { C.setQty(l.id, 0); });
+        Object.keys(rest).forEach(function (k) { C.setQty(k, rest[k]); });
+        setOff([]);
+        try { sessionStorage.removeItem(UPSELL_KEY); } catch (e) { /* ignore */ }
+        location.href = "success.html";
+      });
+      return;
+    }
+
     C.placeOrder({
       items: lines.map(function (l) { return { id: l.id, qty: l.qty, price: l.product.p, title: l.product.t }; }),
       method: o.pickup ? "pickup" : "delivery",
       address: o.pickup ? "" : addr,
       time: o.pickup ? "" : o.speed === "fast" ? "Быстрая 20–35 мин" : o.slot,
-      pay: payName + " · демо",
-      comment: [o.door && !o.pickup ? "Оставить у двери" : "", o.bag ? "В пакете" : "Без пакета", o.tip ? "Чаевые курьеру " + o.tip + " ₽" : ""].filter(Boolean).join(". "),
+      pay: payName,
+      comment: commentStr,
       sub: t.sub,
       fee: t.fee,
       tip: t.tip,
@@ -576,8 +619,6 @@
       demo: true,
     });
     placing = true;
-    /* Неотмеченные позиции остаются в корзине. */
-    /* placeOrder очищает всю корзину: возвращаем неотмеченные позиции. */
     lines.forEach(function (l) { C.setQty(l.id, 0); });
     Object.keys(rest).forEach(function (k) { C.setQty(k, rest[k]); });
     setOff([]);

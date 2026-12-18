@@ -836,7 +836,7 @@
       bonus =
         '<div class="sheet-bonus is-guest">' +
         '<div class="sheet-bonus-txt"><b>Бонусы</b>' +
-        (earn > 0 ? '<span>+' + earn + " после доставки · демо</span>" : "<span>после входа · демо</span>") +
+        (earn > 0 ? '<span>+' + earn + " после доставки</span>" : "<span>после входа</span>") +
         "</div>" +
         '<a class="sheet-bonus-login" href="login.html?next=checkout.html" data-sheet-nav>Войти</a>' +
         "</div>";
@@ -1197,75 +1197,4 @@
     close: close,
     isOpen: function () { return open; },
   };
-})();
-
-
-/* Быстрое добавление с карточки: «+» превращается в степпер, шторка не открывается */
-(function () {
-  const C = window.HlebnoCart;
-  if (!C) return;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  function paint(el) {
-    const id = el.getAttribute("data-quick");
-    const q = C.qty(id);
-    const wide = el.classList.contains("quick-row");
-    const fab = el.classList.contains("quick-fab");
-    if (q < 1) {
-      el.classList.remove("is-on");
-      el.innerHTML = fab
-        ? '<button type="button" class="quick-plus" data-qinc aria-label="Добавить в корзину"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
-        : wide
-        ? '<button type="button" class="quick-add" data-qinc>В корзину</button>'
-        : '<button type="button" class="quick-plus" data-qinc aria-label="Добавить в корзину">+</button>';
-    } else {
-      el.classList.add("is-on");
-      el.innerHTML =
-        '<button type="button" data-qdec aria-label="Убрать">−</button><b>' +
-        q +
-        '</b><button type="button" data-qinc aria-label="Добавить">+</button>';
-    }
-  }
-
-  function paintAll() {
-    document.querySelectorAll("[data-quick]").forEach(paint);
-  }
-
-  function pop(el) {
-    if (reduced.matches) return;
-    el.classList.remove("is-pop");
-    void el.offsetWidth;
-    el.classList.add("is-pop");
-  }
-
-  document.addEventListener(
-    "click",
-    function (e) {
-      const root = e.target.closest("[data-quick]");
-      if (!root) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const id = root.getAttribute("data-quick");
-      if (e.target.closest("[data-qdec]")) {
-        C.setQty(id, C.qty(id) - 1);
-        return;
-      }
-      if (e.target.closest("[data-qinc]") || !root.classList.contains("is-on")) {
-        if (C.add(id, 1)) pop(root);
-      }
-    },
-    true
-  );
-
-  document.addEventListener(
-    "pointerdown",
-    function (e) {
-      if (e.target.closest("[data-quick]")) e.stopPropagation();
-    },
-    true
-  );
-
-  window.addEventListener("hlebno:cart", paintAll);
-  window.HlebnoQuick = { paint: paintAll };
-  paintAll();
 })();

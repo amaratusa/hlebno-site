@@ -491,6 +491,9 @@
   function ensureDemoOrders() {
     var user = auth();
     if (!user) return [];
+    if (user.osSynced || (w.HlebnoOS && w.HlebnoOS.getToken && w.HlebnoOS.getToken())) {
+      return orders();
+    }
     var bags = orderBags();
     var id = sessionId();
     var list = Array.isArray(bags[id]) ? bags[id] : [];
