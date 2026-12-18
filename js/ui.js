@@ -3,6 +3,9 @@
 
   const tabbar = document.createElement("nav");
   tabbar.className = "tabbar";
+  tabbar.setAttribute("data-glass", "tabs");
+  /* Chromium преломляет живую страницу (как определяет сама библиотека), Safari/Firefox — матовое стекло: помечаем движок для css/site.css. */
+  if (/Chrom(e|ium)\//.test(navigator.userAgent) && window.CSS && CSS.supports && CSS.supports("backdrop-filter", "url(#a)")) document.documentElement.classList.add("lg-live");
   tabbar.setAttribute("aria-label", "Разделы");
   tabbar.innerHTML =
     '<a href="index.html" data-tab="home" data-nav>' +
@@ -29,6 +32,7 @@
   const promoPct = window.HLEBNO && window.HLEBNO.discount ? window.HLEBNO.discount("focaccia") : 20;
   const promo = document.createElement("div");
   promo.className = "promo";
+  promo.setAttribute("data-glass", "");
   promo.setAttribute("role", "note");
   promo.hidden = true;
   promo.innerHTML =
@@ -497,6 +501,18 @@
     });
     const menuBtn = tabbar.querySelector("[data-tab-menu]");
     if (menuBtn) menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    /* millkivey/liquid-glass после нажатия сам ставит aria-current на нажатую кнопку.
+       «Меню» — не страница: при открытом бургере капля стоит на «Меню», после закрытия — возвращается на текущий раздел. */
+    if (menuBtn) {
+      if (open) {
+        menuBtn.setAttribute("aria-current", "page");
+        tabbar.querySelectorAll("a[aria-current]").forEach(function (el) { el.removeAttribute("aria-current"); });
+      } else if (menuBtn.hasAttribute("aria-current")) {
+        menuBtn.removeAttribute("aria-current");
+        const back = tabbar.querySelector('a[data-tab="' + current + '"]');
+        if (back) back.setAttribute("aria-current", "page");
+      }
+    }
     if (burger) burger.setAttribute("aria-expanded", open ? "true" : "false");
     paintPromo();
   }
@@ -630,6 +646,9 @@
     if (menu) {
       if (document.body.classList.contains("nav-open")) closeNav({ focus: true });
       else openNav();
+      /* Библиотека отмечает нажатую вкладку в следующем кадре — после неё ещё раз синхронизируем каплю. */
+      requestAnimationFrame(function () { requestAnimationFrame(paintTabs); });
+      setTimeout(paintTabs, 60);
       return;
     }
     const a = e.target.closest("a[data-nav]");

@@ -11,7 +11,7 @@
   if (!w.ResizeObserver) return;
 
   var NS = "http://www.w3.org/2000/svg";
-  var SELECTOR = ".tabbar,.sheet,.cab-sheet";
+  var SELECTOR = ".sheet,.cab-sheet"; /* нижние вкладки теперь рисует millkivey/liquid-glass */
   var SCALE = 26;
   var seq = 0;
   var holder = null;

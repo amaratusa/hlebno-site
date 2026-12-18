@@ -2095,3 +2095,33 @@ body.home .v-search-wrap.is-search-hidden{transform:translateY(calc(-100% - 1px)
   .rdy-group{aspect-ratio:auto;height:280px}
   .rdy-group img{object-position:50% 55%}
 }
+
+/* ===== Жидкое стекло millkivey/liquid-glass 1.4.1 (MIT; лупа — по мотивам AndroidLiquidGlass, Apache-2.0) =====
+   Нижние вкладки: data-glass="tabs". Старое значение --glass-blur:22px из нашей палитры библиотека читает
+   как «матовость», поэтому на её элементах переопределяем переменные библиотеки. */
+@media (max-width:768px){
+  .tabbar[data-glass]{
+    --glass-blur:1.5px;
+    --glass-tint:rgba(45,33,28,.78);
+    --glass-drop-kind:loupe;   /* капля-лупа, как в демо библиотеки для нижних вкладок */
+    --glass-accent:#E8744A;
+    --glass-tone:dark;
+    background:transparent;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    box-shadow:none;
+    isolation:isolate;
+  }
+  .tabbar[data-glass] a,.tabbar[data-glass] button{background:transparent;box-shadow:none}
+  /* Safari/Firefox не преломляют фон под элементом — библиотека даёт там матовое стекло;
+     чуть больше матовости, чтобы подписи вкладок читались поверх карточек. */
+  html:not(.lg-live) .tabbar[data-glass]{--glass-blur:6px;--glass-tint:rgba(45,33,28,.84);background:rgba(45,33,28,.5)}
+  .promo[data-glass]{
+    --glass-blur:2px;
+    --glass-tint:rgba(45,33,28,.66);
+    background:transparent;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    box-shadow:none;
+    isolation:isolate;
+  }
+  html:not(.lg-live) .promo[data-glass]{--glass-blur:6px;--glass-tint:rgba(45,33,28,.8);background:rgba(45,33,28,.45)}
+}
