@@ -159,6 +159,7 @@
     const menuBtn = document.querySelector("[data-tab-menu]");
     if (menuBtn) menuBtn.setAttribute("aria-expanded", "true");
     paintTabs();
+    paintAccountCard();
     const close = drawer.querySelector(".drawer-close");
     if (close) close.focus();
   }
@@ -467,6 +468,9 @@
     });
   });
 
+  window.addEventListener("hlebno:orders", function () {
+    paintAccountCard();
+  });
   window.addEventListener("hlebno:auth", function () {
     paintAccountLinks();
     paintAccountCard();
