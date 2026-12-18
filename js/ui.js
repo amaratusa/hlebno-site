@@ -740,14 +740,12 @@
   function hintText() {
     const q = C.quote("delivery", "ул. Примерная, 10, Приморский район");
     if (!C.lines().length) return "";
+    // Короткая подсказка в одну строку; когда минимум 700 ₽ набран — строку не показываем
+    // (стоимость доставки считается на оформлении).
     if (q.note === "min") {
-      return "До минимальной суммы доставки не хватает " + H.money(C.MIN_DEL - q.sub) + ". Доставка от " + H.money(C.MIN_DEL) + ".";
+      return "До доставки ещё " + H.money(C.MIN_DEL - q.sub) + " (от " + H.money(C.MIN_DEL) + ")";
     }
-    if (q.note === "fee") {
-      return "Доставка " + H.money(C.FEE) + ". До бесплатной — ещё " + H.money(C.FREE_AT - q.sub) + ".";
-    }
-    if (q.note === "free") return "Доставка бесплатно — заказ от 2\u00a0000\u00a0₽.";
-    return "Доставка 349\u00a0₽ до 2\u00a0000\u00a0₽, бесплатно от 2\u00a0000\u00a0₽. Минимум для доставки 700\u00a0₽.";
+    return "";
   }
 
   function render() {
@@ -763,6 +761,9 @@
     let rows = "";
     lines.forEach(function (l) {
       rows +=
+        '<div class="sheet-swipe" data-swipe="' + l.id + '">' +
+        '<button type="button" class="sheet-swipe-del" data-sheet-remove="' + l.id + '" tabindex="-1" aria-hidden="true">' +
+        TRASH_ICO + '<span>Удалить</span></button>' +
         '<div class="sheet-line">' +
         '<a href="product.html?id=' +
         l.id +
@@ -793,12 +794,13 @@
         ":" +
         (l.qty + 1) +
         '">+</button></div>' +
-        '<button type="button" class="sheet-remove" data-sheet-remove="' +
-        l.id +
-        '">Удалить</button></div>' +
+        "</div>" +
         '<div class="pr">' +
         H.money(l.sum) +
-        "</div></div>";
+        '<button type="button" class="sheet-remove sheet-remove-ico" data-sheet-remove="' +
+        l.id +
+        '" aria-label="Удалить ' + String(l.product.t).replace(/"/g, "&quot;") + '">' + TRASH_ICO + "</button>" +
+        "</div></div></div>";
     });
     bodyEl.innerHTML = rows;
     const sub = C.subtotal();
@@ -811,17 +813,73 @@
     const apply = L && L.applyHTML ? L.applyHTML(user, payable, { next: "checkout.html" }) : null;
     const qL = apply ? apply.q : null;
     const paid = qL ? qL.paid : sub;
-    const rowsSum = L && L.sumRowsHTML
-      ? L.sumRowsHTML({ sub: sub, redeem: qL ? qL.redeem : 0, paid: paid, earn: qL ? qL.earn : 0, doubled: qL && qL.doubled })
-      : '<div class="row"><span>Сумма</span><span>' + H.money(sub) + "</span></div>";
-    footEl.innerHTML =
-      (apply ? apply.html : "") +
-      rowsSum +
-      (C.savings && C.savings() > 0 ? '<p class="save-note">Скидка по акции уже учтена: −' + H.money(C.savings()) + "</p>" : "") +
-      '<p class="sheet-hint">' +
-      hintText() +
-      "</p>" +
-      '<a class="btn" style="width:100%;margin-top:12px" href="checkout.html" data-sheet-nav>Оформить заказ</a>';
+    footEl.innerHTML = compactFootHTML(apply, qL, sub, paid, hintText());
+  }
+
+  const TRASH_ICO =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
+
+  function pluralBonus(n) {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return "бонусов";
+    if (b === 1) return "бонус";
+    if (b >= 2 && b <= 4) return "бонуса";
+    return "бонусов";
+  }
+
+  /* Компактный нижний блок шторки: бонусы в одну строку, без дублей в итогах */
+  function compactFootHTML(apply, qL, sub, paid, hint) {
+    const L = window.HlebnoLoyalty;
+    let bonus = "";
+    const earn = qL ? qL.earn : 0;
+    if (apply && qL && qL.guest) {
+      bonus =
+        '<div class="sheet-bonus is-guest">' +
+        '<div class="sheet-bonus-txt"><b>Бонусы</b>' +
+        (earn > 0 ? '<span>+' + earn + " после доставки · демо</span>" : "<span>после входа · демо</span>") +
+        "</div>" +
+        '<a class="sheet-bonus-login" href="login.html?next=checkout.html" data-sheet-nav>Войти</a>' +
+        "</div>";
+    } else if (apply && qL) {
+      const id = "sheet-redeem";
+      const on = !!(qL.wanted && qL.canRedeem);
+      const sub2 = qL.canRedeem
+        ? "до " + H.money(qL.maxRedeem)
+        : (qL.bonus || 0) < 1 ? "нет бонусов" : "недоступно";
+      bonus =
+        '<div class="sheet-bonus">' +
+        '<div class="sheet-bonus-txt"><b>Списать бонусы</b><span>' + sub2 +
+        (qL.bonus > 0 ? " · на карте " + qL.bonus : "") + "</span></div>" +
+        '<label class="loy-sw' + (on ? " is-on" : "") + (qL.canRedeem ? "" : " is-off") + '">' +
+        '<input id="' + id + '" type="checkbox" data-loy-redeem role="switch" aria-label="Списать бонусы"' +
+        (on ? " checked" : "") + (qL.canRedeem ? "" : " disabled") + "><i></i></label>" +
+        "</div>";
+    }
+    const redeem = qL ? qL.redeem : 0;
+    const diff = Math.round((sub - paid) * 100) / 100;
+    let breakdown = "";
+    if (redeem > 0 || Math.abs(diff) > 0.001) {
+      const parts = ["Товары " + H.money(sub)];
+      if (redeem > 0) parts.push("Бонусы −" + H.money(redeem));
+      const other = Math.round((diff - redeem) * 100) / 100;
+      if (other > 0.001) parts.push("Скидка −" + H.money(other));
+      else if (other < -0.001) parts.push("Доставка " + H.money(-other));
+      breakdown = '<p class="sheet-break">' + parts.join(" · ") + "</p>";
+    }
+    const showEarn = !!(apply && qL && !qL.guest && earn > 0);
+    const savings = C.savings && C.savings() > 0
+      ? '<p class="save-note sheet-save">Скидка по акции уже учтена: −' + H.money(C.savings()) + "</p>"
+      : "";
+    return (
+      bonus +
+      breakdown +
+      '<div class="row total sheet-pay"><span>К оплате' +
+      (showEarn ? '<small class="sheet-earn">+' + earn + " " + pluralBonus(earn) + " после доставки</small>" : "") +
+      "</span><span>" + H.money(paid) + "</span></div>" +
+      savings +
+      (hint ? '<p class="sheet-hint">' + hint + "</p>" : "") +
+      '<a class="btn sheet-cta" href="checkout.html" data-sheet-nav>Оформить заказ</a>'
+    );
   }
 
   function setOffset(dy) {
@@ -943,7 +1001,138 @@
   window.addEventListener("pointerup", onDragEnd);
   window.addEventListener("pointercancel", onDragEnd);
 
+  /* Свайп влево по товару в шторке — удаление как в iOS */
+  const SWIPE_OPEN = 88;
+  let sw = null;
+  let suppressClick = false;
+
+  function swipeFront(row) { return row.querySelector(".sheet-line"); }
+  function setSwipeX(row, x, animate) {
+    const front = swipeFront(row);
+    if (!front) return;
+    front.style.transition = animate ? "" : "none";
+    front.style.transform = x ? "translateX(" + x + "px)" : "";
+  }
+  function closeSwipe(row, animate) {
+    if (!row) return;
+    row.classList.remove("is-open", "is-swiping");
+    setSwipeX(row, 0, animate !== false);
+    const del = row.querySelector(".sheet-swipe-del");
+    if (del) { del.setAttribute("aria-hidden", "true"); del.tabIndex = -1; }
+  }
+  function closeAllSwipes(except) {
+    bodyEl.querySelectorAll(".sheet-swipe.is-open").forEach(function (row) {
+      if (row !== except) closeSwipe(row);
+    });
+  }
+  function openSwipe(row) {
+    closeAllSwipes(row);
+    row.classList.add("is-open");
+    setSwipeX(row, -SWIPE_OPEN, true);
+    const del = row.querySelector(".sheet-swipe-del");
+    if (del) { del.removeAttribute("aria-hidden"); del.tabIndex = 0; }
+  }
+  function removeWithSwipe(row, id) {
+    row.classList.add("is-removing");
+    setSwipeX(row, -row.getBoundingClientRect().width, true);
+    const h = row.getBoundingClientRect().height;
+    row.style.height = h + "px";
+    setTimeout(function () {
+      row.style.height = "0px";
+      row.style.opacity = "0";
+    }, 140);
+    setTimeout(function () {
+      C.setQty(id, 0);
+      render();
+    }, reduced.matches ? 0 : 360);
+  }
+
+  bodyEl.addEventListener("pointerdown", function (e) {
+    suppressClick = false;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const row = e.target.closest(".sheet-swipe");
+    if (!row || e.target.closest(".sheet-swipe-del")) return;
+    if (e.target.closest(".qty") && e.pointerType === "mouse") return;
+    sw = {
+      row: row,
+      id: e.pointerId,
+      x0: e.clientX,
+      y0: e.clientY,
+      base: row.classList.contains("is-open") ? -SWIPE_OPEN : 0,
+      dir: null,
+      dx: 0,
+      moved: false,
+    };
+  });
+  bodyEl.addEventListener("pointermove", function (e) {
+    if (!sw || e.pointerId !== sw.id) return;
+    const dx = e.clientX - sw.x0;
+    const dy = e.clientY - sw.y0;
+    if (!sw.dir) {
+      if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        // вертикальная прокрутка списка — не мешаем
+        sw = null;
+        return;
+      }
+      sw.dir = "h";
+      closeAllSwipes(sw.row);
+      sw.row.classList.add("is-swiping");
+      try { sw.row.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    sw.moved = true;
+    let x = sw.base + dx;
+    if (x > 0) x = x * 0.25; // мягкое сопротивление вправо
+    const wmax = sw.row.getBoundingClientRect().width;
+    if (x < -wmax) x = -wmax;
+    sw.dx = x;
+    setSwipeX(sw.row, x, false);
+    sw.row.classList.toggle("is-deep", -x > Math.max(150, wmax * 0.45));
+  });
+  function endSwipe(e, cancel) {
+    if (!sw || e.pointerId !== sw.id) return;
+    const cur = sw;
+    sw = null;
+    if (cur.dir !== "h") {
+      if (cur.row.classList.contains("is-open") && !cancel && Math.abs(e.clientX - cur.x0) < 6 && Math.abs(e.clientY - cur.y0) < 6) {
+        // тап по открытой карточке закрывает её
+        closeSwipe(cur.row);
+        suppressClick = true;
+      }
+      return;
+    }
+    suppressClick = true;
+    cur.row.classList.remove("is-swiping", "is-deep");
+    const wmax = cur.row.getBoundingClientRect().width;
+    const x = cur.dx;
+    if (!cancel && -x > Math.max(150, wmax * 0.45)) {
+      removeWithSwipe(cur.row, cur.row.getAttribute("data-swipe"));
+    } else if (!cancel && -x > 50) {
+      openSwipe(cur.row);
+    } else {
+      closeSwipe(cur.row);
+    }
+  }
+  bodyEl.addEventListener("pointerup", function (e) { endSwipe(e, false); });
+  bodyEl.addEventListener("pointercancel", function (e) { endSwipe(e, true); });
+
   root.addEventListener("click", function (e) {
+    if (suppressClick) {
+      suppressClick = false;
+      if (!e.target.closest(".sheet-swipe-del")) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+    }
+    const openRow = bodyEl.querySelector(".sheet-swipe.is-open");
+    if (openRow && !e.target.closest(".sheet-swipe-del")) {
+      closeAllSwipes();
+      if (openRow.contains(e.target)) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (e.target.closest("[data-sheet-dismiss]")) {
       e.preventDefault();
       close();
