@@ -531,7 +531,7 @@
       lines.map(function (l) {
         const pr = l.product;
         const d = pr.old && pr.old > pr.p ? Math.round((1 - pr.p / pr.old) * 100) : 0;
-        return '<div class="s3-orow s3-oline"><span class="s3-oname">' + esc(pr.t) + " × " + l.qty +
+        return '<div class="s3-orow s3-oline"><span class="s3-oname">' + esc(pr.t) + ' <span class="s3-oqty">× ' + l.qty + "</span>" +
           (d ? ' <span class="s3-odisc">−' + d + "%</span>" : "") + "</span>" +
           '<span class="s3-oprice">' + (d ? "<s>" + money(pr.old * l.qty) + "</s>" : "") + "<b>" + money(l.sum) + "</b></span></div>";
       }).join("") +

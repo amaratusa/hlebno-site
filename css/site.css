@@ -1696,6 +1696,7 @@ body.s2-lock .promo,body.s2-lock .cartbar,body.s2-search-open .promo,body.s2-sea
 /* Скидки в блоке «Ваш заказ» на оформлении: бейдж −N%, зачёркнутая старая сумма */
 .s3-oline{align-items:baseline}
 .s3-oline .s3-oname{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.s3-oqty{white-space:nowrap}
 .s3-odisc{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:rgba(195,77,37,.12);color:var(--terra);font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;vertical-align:1px}
 :root[data-theme="dark"] .s3-odisc{background:rgba(195,77,37,.28)}
 .s3-oprice{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
