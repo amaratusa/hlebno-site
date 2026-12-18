@@ -569,7 +569,7 @@
 
     if (w.HlebnoOS) {
       const L = w.HlebnoLoyalty;
-      const useBon = !!(L && L.wanted && L.wanted() && user);
+      const useBon = !!(L && L.redeemWanted && L.redeemWanted() && user);
       const payKey = o.pay === "sbp" ? "sbp" : o.pay === "cash" ? "cash" : "card";
       const btn = document.querySelector("[data-s3-paynow]");
       const prevText = btn ? btn.textContent : "";
@@ -592,7 +592,7 @@
           alert(res.error || "Не удалось оформить заказ");
           return;
         }
-        if (L && L.setWanted) L.setWanted(false);
+        if (L && L.setRedeemWanted) L.setRedeemWanted(false);
         lines.forEach(function (l) { C.setQty(l.id, 0); });
         Object.keys(rest).forEach(function (k) { C.setQty(k, rest[k]); });
         setOff([]);

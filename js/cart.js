@@ -277,6 +277,7 @@
   function auth() {
     const s = load(AUTH_KEY, null);
     if (!s || !s.id) return null;
+    if (s.osSynced) return s;
     return publicUser(findAccount(function (a) { return a.id === s.id; }));
   }
   function setSession(id) {

@@ -3,6 +3,7 @@
   const API_BASE = "https://hlebno-os-qa.vercel.app/api/v1/site";
   const TOKEN_KEY = "hlebno-os-token-v1";
   const AUTH_KEY = "hlebno-auth-v1";
+  const ACCOUNTS_KEY = "hlebno-accounts-v1";
   const ORDERS_BAGS_KEY = "hlebno-orders-by-user-v1";
   const LAST_KEY = "hlebno-last-order";
   const LOYALTY_KEY = "hlebno-loyalty-v1";
@@ -111,6 +112,12 @@
   function applyUserState(u) {
     if (!u) return;
     const mapped = mapOsUser(u);
+    const accs = loadJson(ACCOUNTS_KEY, []);
+    const list = Array.isArray(accs) ? accs : [];
+    const idx = list.findIndex(function (a) { return a && a.id === mapped.id; });
+    if (idx >= 0) list[idx] = Object.assign({}, list[idx], mapped);
+    else list.push(mapped);
+    saveJson(ACCOUNTS_KEY, list);
     saveJson(AUTH_KEY, mapped);
     const allLoy = loadJson(LOYALTY_KEY, {});
     const last4 = String(mapped.cardNumber || mapped.id).slice(-4);

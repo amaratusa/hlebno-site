@@ -649,7 +649,7 @@
         const phoneVal = (root.querySelector("[name=phone]") || {}).value || (user ? user.phone : "") || "";
         if (window.HlebnoOS) {
           const L = window.HlebnoLoyalty;
-          const useBon = !!(L && L.wanted && L.wanted() && user);
+          const useBon = !!(L && L.redeemWanted && L.redeemWanted() && user);
           const payText = payBtn ? payBtn.textContent.toLowerCase() : "";
           const payKey = payText.indexOf("сбп") >= 0 ? "sbp" : payText.indexOf("налич") >= 0 ? "cash" : "card";
           window.HlebnoOS.createOrder({
@@ -667,7 +667,7 @@
               alert(res.error || "Не удалось оформить заказ");
               return;
             }
-            if (L && L.setWanted) L.setWanted(false);
+            if (L && L.setRedeemWanted) L.setRedeemWanted(false);
             C.clear();
             location.href = "success.html";
           });
