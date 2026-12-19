@@ -58,7 +58,7 @@
         '<input class="m-addr-in" data-addr-in type="text" autocomplete="street-address" aria-label="Адрес доставки" hidden>' +
         '<button type="button" class="m-addr-edit" data-addr-edit>Изменить</button>' +
         "</div>" +
-        '<label class="m-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+        '<label class="m-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
         '<input type="search" data-find-in placeholder="Поиск по каталогу" aria-label="Поиск по названию" autocomplete="off" enterkeyhint="search">' +
         '<button type="button" class="m-search-x" data-find-x aria-label="Очистить поиск" hidden>×</button></label>' +
         "</div>"

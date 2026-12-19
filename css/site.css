@@ -5495,3 +5495,15 @@ body.lg-theme.home .v-search-wrap{background:#160F0D;padding-top:2px;padding-bot
 body.lg-theme.home .v-search-wrap.is-search-hidden{box-shadow:none}
 
 body.home .vitrina{padding-top:0}
+/* Каталог = Главная: одна плотная шапка #160F0D и та же полоса поиска (координаты, высота, скругление, фон, шрифт), без линии под шапкой и без свечения за поиском. */
+body.lg-theme.catalog .hdr{background:#160F0D;box-shadow:none;border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.lg-theme.catalog .m-search{height:46px;padding:0 6px 0 14px;gap:8px;border-radius:999px;background:rgba(34,24,20,.78)}
+body.lg-theme.catalog .m-search input{font-size:16px;border-radius:0}
+@media (max-width:768px){
+  body.catalog.lg-theme .m-find{background:#160F0D;padding:2px 16px 10px;box-shadow:0 10px 16px -6px rgba(22,15,13,.9)}
+  body.catalog.lg-theme .m-find.is-search-hidden{box-shadow:none}
+}
+@media (min-width:769px){
+  body.catalog.lg-theme .m-find{width:auto;max-width:none;margin:0;padding:2px calc((100% - min(1120px,100% - 96px))/2) 10px;background:#160F0D;box-shadow:0 10px 16px -6px rgba(22,15,13,.9)}
+  body.catalog.lg-theme .m-search{max-width:none;width:100%}
+}
