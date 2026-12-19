@@ -2360,3 +2360,408 @@ body.auth-page .ft-in{border-top-color:rgba(244,239,230,.1)}
   .auth-hero{text-align:center;padding:0 0 26px}
   .auth-sub{margin:10px auto 0}
 }
+
+/* ==========================================================================
+   Liquid Glass + тёплое свечение — База и Этап 1: Главная, Каталог, Шторка (19.12.2026)
+   ========================================================================== */
+:root{
+  --lg-bg:#160F0D;
+  --lg-ink:#F4EFE6;
+  --lg-ink-70:rgba(244,239,230,.72);
+  --lg-ink-55:rgba(244,239,230,.55);
+  --lg-ink-38:rgba(244,239,230,.38);
+  --lg-surface:rgba(244,239,230,.065);
+  --lg-surface-hover:rgba(244,239,230,.105);
+  --lg-surface-strong:rgba(34,24,20,.72);
+  --lg-sheet-bg:rgba(24,17,14,.86);
+  --lg-border:rgba(244,239,230,.14);
+  --lg-border-strong:rgba(244,239,230,.20);
+  --lg-highlight:inset 0 1px 0 rgba(255,255,255,.13);
+  --lg-shadow:0 12px 32px rgba(0,0,0,.34);
+  --lg-accent:#C34D25;
+  --lg-accent-light:#E27A52;
+}
+
+body.lg-theme{
+  background-color:var(--lg-bg);
+  color:var(--lg-ink);
+  position:relative;
+  isolation:isolate;
+  --bg:#160F0D;
+  --ink:#F4EFE6;
+  --mute:rgba(244,239,230,.74);
+  --soft:rgba(244,239,230,.54);
+  --line:rgba(244,239,230,.14);
+  --card:rgba(244,239,230,.065);
+  --panel:rgba(34,24,20,.78);
+  --raised:rgba(244,239,230,.10);
+  --field:rgba(244,239,230,.07);
+  --hdr-bg:rgba(22,15,13,.66);
+}
+
+/* Тёплое боке (неинтерактивный фиксированный слой без горизонтального скролла) */
+body.lg-theme::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(460px 420px at 8% -4%, rgba(195,77,37,.24) 0%, rgba(195,77,37,.06) 48%, transparent 74%),
+    radial-gradient(420px 420px at 94% 26%, rgba(226,122,82,.18) 0%, rgba(226,122,82,.04) 50%, transparent 74%),
+    radial-gradient(520px 380px at 42% 96%, rgba(195,77,37,.14) 0%, transparent 72%);
+}
+body.lg-theme > main,
+body.lg-theme > .mob-scroll,
+body.lg-theme > footer{
+  position:relative;
+  z-index:1;
+}
+
+/* Шапка Liquid Glass */
+body.lg-theme .hdr{
+  background:rgba(22,15,13,.86);
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);
+  backdrop-filter:blur(22px) saturate(1.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 1px 0 rgba(244,239,230,.08);
+}
+body.lg-theme .v-logo{font-weight:800;letter-spacing:-.04em;color:var(--lg-ink)}
+body.lg-theme .v-addr{color:var(--lg-ink-70)}
+body.lg-theme .v-addr-a svg{color:var(--lg-accent-light)}
+body.lg-theme .v-addr-m{color:var(--lg-ink-55)}
+
+/* Стеклянный поиск — Главная и Каталог */
+body.lg-theme.home .v-search-wrap{
+  background:linear-gradient(180deg, rgba(22,15,13,.88) 0%, rgba(22,15,13,.64) 76%, rgba(22,15,13,0) 100%);
+}
+body.lg-theme .v-search,
+body.lg-theme .m-search{
+  background:rgba(244,239,230,.07);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+  border:1px solid var(--lg-border);
+  box-shadow:var(--lg-highlight);
+  color:var(--lg-ink-55);
+}
+body.lg-theme .v-search input,
+body.lg-theme .m-search input{color:var(--lg-ink)}
+body.lg-theme .v-search input::placeholder,
+body.lg-theme .m-search input::placeholder{color:var(--lg-ink-55)}
+body.lg-theme .v-search:focus-within,
+body.lg-theme .m-search:focus-within{
+  border-color:rgba(195,77,37,.65);
+  box-shadow:var(--lg-highlight),0 0 0 3px rgba(195,77,37,.18);
+}
+
+/* Главная: плитки категорий */
+body.lg-theme .vitrina .cat-ico{
+  background:rgba(244,239,230,.07);
+  border:1px solid rgba(244,239,230,.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 16px rgba(0,0,0,.28);
+}
+body.lg-theme .vitrina .cat-chip.is-sale .cat-ico{
+  border-color:rgba(195,77,37,.75);
+  box-shadow:0 0 0 1px rgba(195,77,37,.45),0 6px 18px rgba(195,77,37,.28);
+}
+body.lg-theme .vitrina .cat-chip.is-sale .cat-ico::after{box-shadow:none}
+body.lg-theme .cat-sale-badge{box-shadow:0 0 0 1.5px var(--lg-bg)}
+body.lg-theme .cat-name{color:rgba(244,239,230,.78)}
+body.lg-theme .cat-chip.is-sale .cat-name{color:var(--lg-accent-light);font-weight:600}
+
+/* Главная: новогодний баннер в стеклянной рамке */
+body.lg-theme .ny-hero{
+  border:1px solid rgba(244,239,230,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 36px rgba(0,0,0,.42),0 0 40px rgba(195,77,37,.12);
+}
+body.lg-theme .ny-hero::before{
+  background:linear-gradient(90deg, rgba(22,15,13,.88) 0%, rgba(22,15,13,.66) 52%, rgba(22,15,13,.14) 85%, rgba(22,15,13,0) 100%);
+}
+body.lg-theme .ny-hero-k{
+  background:rgba(195,77,37,.28);
+  border:1px solid rgba(226,122,82,.42);
+  box-shadow:none;
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+
+/* Главная: заголовки секций */
+body.lg-theme .rail-head h2,
+body.lg-theme .sec-h{color:var(--lg-ink)}
+body.lg-theme .rail-head p{color:var(--lg-ink-55)}
+body.lg-theme .rail-all{color:var(--lg-accent-light);font-weight:600}
+
+/* Карточки товаров Liquid Glass (Главная и Каталог) */
+body.lg-theme .card.pc{
+  background:var(--lg-surface);
+  -webkit-backdrop-filter:blur(20px);
+  backdrop-filter:blur(20px);
+  border:1px solid var(--lg-border);
+  border-radius:22px;
+  padding:8px 8px 12px;
+  box-shadow:var(--lg-highlight),0 10px 26px rgba(0,0,0,.28);
+  overflow:hidden;
+  transition:border-color .18s ease,background-color .18s ease;
+}
+@media (hover:hover) and (pointer:fine){
+  body.lg-theme .card.pc:hover{
+    background:var(--lg-surface-hover);
+    border-color:var(--lg-border-strong);
+  }
+}
+body.lg-theme .card.pc .ph{
+  border-radius:15px;
+  background:rgba(244,239,230,.08);
+}
+body.lg-theme .card.pc .bds{top:8px;left:8px;right:46px;gap:5px}
+body.lg-theme .card.pc .bd{
+  background:rgba(22,15,13,.62);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+  color:#F4EFE6;
+  border:1px solid rgba(244,239,230,.18);
+  box-shadow:none;
+  border-radius:999px;
+  padding:3px 8px;
+}
+body.lg-theme .card.pc .bd.sale{
+  background:rgba(195,77,37,.92);
+  border-color:rgba(255,224,206,.22);
+  color:#FFF8F2;
+  box-shadow:0 4px 10px rgba(195,77,37,.35);
+}
+body.lg-theme .card.pc .fav{
+  width:32px;height:32px;top:8px;right:8px;
+  background:rgba(22,15,13,.50);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(244,239,230,.18);
+  color:#F4EFE6;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+body.lg-theme .card.pc .fav.is-on{color:var(--lg-accent-light);border-color:rgba(226,122,82,.42)}
+body.lg-theme .card.pc .quick-fab{
+  min-width:36px;height:36px;right:8px;bottom:8px;
+  background:rgba(22,15,13,.56);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  border:1px solid rgba(244,239,230,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 4px 12px rgba(0,0,0,.32);
+  color:#F4EFE6;
+}
+body.lg-theme .card.pc .quick-fab button{width:36px;height:36px;flex:0 0 36px;color:inherit}
+body.lg-theme .card.pc .quick-fab .quick-plus{color:#F4EFE6}
+body.lg-theme .card.pc .quick-fab.is-on{
+  min-width:104px;padding:0 2px;
+  background:linear-gradient(180deg,#CF562D 0%,#B8451F 100%);
+  border-color:rgba(255,224,206,.18);
+  box-shadow:0 6px 16px rgba(195,77,37,.42),inset 0 1px 0 rgba(255,255,255,.22);
+  color:#FFF9F3;
+}
+body.lg-theme .card.pc .pc-out{
+  background:rgba(22,15,13,.72);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(244,239,230,.18);
+  color:rgba(244,239,230,.82);
+}
+body.lg-theme .card.pc .pc-price{padding:10px 4px 0;color:var(--lg-ink)}
+body.lg-theme .card.pc .pc-price .old{color:var(--lg-ink-38)}
+body.lg-theme .card.pc .pc-price .example{color:var(--lg-ink-38)}
+body.lg-theme .card.pc .pc-name{margin:4px 4px 0;color:var(--lg-ink)}
+body.lg-theme .card.pc .pc-meta{margin:4px 4px 0;color:var(--lg-ink-55)}
+body.lg-theme .card.pc .pc-rate{color:var(--lg-ink-70)}
+body.lg-theme .card.pc .pc-rate svg{color:var(--lg-accent-light)}
+
+/* Каталог Liquid Glass: заголовок, поиск, чипы категорий и сетка */
+body.catalog.lg-theme .m-find{
+  display:block;
+  background:transparent;
+  box-shadow:none;
+}
+@media (max-width:768px){
+  body.catalog.lg-theme .m-find{
+    background:linear-gradient(180deg, rgba(22,15,13,.88) 0%, rgba(22,15,13,.66) 76%, rgba(22,15,13,0) 100%);
+    padding:6px 16px 8px;
+  }
+  body.catalog.lg-theme .page.cat-page{padding-top:6px}
+}
+@media (min-width:769px){
+  body.catalog.lg-theme .m-find{
+    width:min(1120px,calc(100% - 96px));
+    margin:20px auto 0;
+    padding:0;
+  }
+  body.catalog.lg-theme .m-addr{display:none}
+  body.catalog.lg-theme .m-search{
+    display:flex;align-items:center;gap:10px;
+    height:46px;max-width:440px;padding:0 10px 0 16px;
+    border-radius:999px;
+  }
+  body.catalog.lg-theme .m-search input{
+    flex:1 1 auto;min-width:0;height:100%;padding:0;border:0;background:transparent;outline:none;font-size:15px;
+  }
+  body.catalog.lg-theme .m-search-x{
+    flex:0 0 auto;width:32px;height:32px;border-radius:50%;font-size:20px;line-height:1;color:var(--lg-ink-70);
+  }
+  body.catalog.lg-theme .page.cat-page{padding-top:20px}
+}
+
+.cat-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  margin-bottom:14px;
+}
+.cat-head h1{margin:0;font-size:clamp(24px,3.2vw,36px);letter-spacing:-.035em;color:var(--lg-ink)}
+.cat-count{font-size:13px;font-weight:500;color:var(--lg-ink-55);white-space:nowrap}
+
+.cat-chips{
+  display:flex;gap:8px;overflow-x:auto;
+  padding:2px 16px 14px;margin:0 -16px 4px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.cat-chips::-webkit-scrollbar{display:none}
+@media (min-width:769px){
+  .cat-chips{flex-wrap:wrap;overflow:visible;padding:0 0 20px;margin:0 0 4px;gap:10px}
+}
+.cat-pill{
+  flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;
+  height:36px;padding:0 15px;border-radius:999px;
+  font-size:13.5px;font-weight:500;line-height:1;white-space:nowrap;
+  color:var(--lg-ink-70);
+  background:rgba(244,239,230,.07);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  border:1px solid var(--lg-border);
+  box-shadow:var(--lg-highlight);
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+@media (hover:hover) and (pointer:fine){
+  .cat-pill:hover{background:rgba(244,239,230,.12);color:var(--lg-ink);border-color:var(--lg-border-strong)}
+}
+.cat-pill.is-on{
+  background:linear-gradient(180deg,#CF562D 0%,#B8451F 100%);
+  color:#FFF9F3;
+  font-weight:600;
+  border-color:rgba(255,224,206,.24);
+  box-shadow:0 6px 18px rgba(195,77,37,.42),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.cat-pill-ready{
+  border-color:rgba(226,122,82,.35);
+  color:var(--lg-accent-light);
+}
+
+body.catalog.lg-theme .grid.cat-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+@media (min-width:769px){
+  body.catalog.lg-theme .grid.cat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+}
+@media (min-width:1100px){
+  body.catalog.lg-theme .grid.cat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+}
+.cat-empty{grid-column:1 / -1;color:var(--lg-ink-55);padding:24px 0}
+
+/* Плашка корзины, промо и нижний таббар Liquid Glass */
+@media (max-width:768px){
+  body.lg-theme .cartbar{
+    background:rgba(24,17,14,.88);
+    -webkit-backdrop-filter:blur(24px) saturate(1.3);
+    backdrop-filter:blur(24px) saturate(1.3);
+    border:1px solid rgba(244,239,230,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 14px 34px rgba(0,0,0,.44);
+    height:auto;min-height:60px;padding:9px 12px 9px 14px;gap:5px;
+  }
+  body.lg-theme .cartbar-top{align-items:center}
+  body.lg-theme .cartbar-sum{color:var(--lg-ink)}
+  body.lg-theme .cartbar-n{color:var(--lg-ink-55)}
+  body.lg-theme .cartbar-note{color:var(--lg-ink-70)}
+  body.lg-theme .cartbar-go{
+    padding:5px 11px;border-radius:999px;
+    background:linear-gradient(180deg,#CF562D 0%,#B8451F 100%);
+    color:#FFF9F3;
+    box-shadow:0 4px 12px rgba(195,77,37,.38),inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  body.lg-theme .cartbar-track{background:rgba(244,239,230,.14)}
+
+  body.lg-theme .promo{
+    background:rgba(34,24,20,.82);
+    -webkit-backdrop-filter:blur(22px);
+    backdrop-filter:blur(22px);
+    border:1px solid rgba(244,239,230,.15);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.40);
+  }
+
+  body.lg-theme .tabbar[data-glass]{
+    --glass-tint:rgba(24,17,14,.74);
+    border:1px solid rgba(244,239,230,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 36px rgba(0,0,0,.52);
+  }
+  body.lg-theme .promo[data-glass]{
+    --glass-tint:rgba(24,17,14,.82);
+    border:1px solid rgba(244,239,230,.15);
+  }
+  body.lg-theme .tabbar:not([data-glass]){
+    background:rgba(24,17,14,.84);
+    -webkit-backdrop-filter:blur(26px) saturate(1.35);
+    backdrop-filter:blur(26px) saturate(1.35);
+    border:1px solid rgba(244,239,230,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 36px rgba(0,0,0,.50);
+  }
+  body.lg-theme .tabbar a,
+  body.lg-theme .tabbar button{color:var(--lg-ink-55)}
+  body.lg-theme .tabbar a.is-on,
+  body.lg-theme .tabbar button.is-on{
+    background:rgba(244,239,230,.13);
+    color:var(--lg-accent-light);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  }
+}
+
+/* Шторка корзины Liquid Glass */
+body.lg-theme .sheet-backdrop{
+  background:rgba(10,6,5,.58);
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+}
+body.lg-theme .sheet{
+  background:var(--lg-sheet-bg);
+  -webkit-backdrop-filter:blur(28px) saturate(1.25);
+  backdrop-filter:blur(28px) saturate(1.25);
+  border-top:1px solid rgba(244,239,230,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -16px 48px rgba(0,0,0,.55);
+  color:var(--lg-ink);
+}
+body.lg-theme .sheet-handle{background:rgba(244,239,230,.32);opacity:1}
+body.lg-theme .sheet-head{border-bottom-color:rgba(244,239,230,.10)}
+body.lg-theme .sheet-line{border-color:rgba(244,239,230,.10)}
+body.lg-theme .sheet-line img{border-radius:12px;box-shadow:0 0 0 1px rgba(244,239,230,.14)}
+body.lg-theme .sheet .qty{
+  background:rgba(244,239,230,.09);
+  border:1px solid rgba(244,239,230,.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+body.lg-theme .sheet-foot{border-top-color:rgba(244,239,230,.12)}
+body.lg-theme .sheet-foot .btn{
+  background:linear-gradient(180deg,#CF562D 0%,#B8451F 100%);
+  box-shadow:0 10px 24px rgba(195,77,37,.42),inset 0 1px 0 rgba(255,255,255,.22);
+}
+
+/* Бургер-меню Liquid Glass */
+body.lg-theme .drawer{
+  background:rgba(20,14,12,.96);
+  -webkit-backdrop-filter:blur(30px) saturate(1.2);
+  backdrop-filter:blur(30px) saturate(1.2);
+}
+body.lg-theme .drawer-account,
+body.lg-theme .drawer-cart{
+  background:rgba(244,239,230,.07);
+  border:1px solid rgba(244,239,230,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+/* Футер на страницах Liquid Glass */
+body.lg-theme .ft,
+body.lg-theme .ft-home{background:transparent}
+body.lg-theme .ft-in{border-top-color:rgba(244,239,230,.10)}

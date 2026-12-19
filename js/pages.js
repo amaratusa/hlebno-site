@@ -137,50 +137,90 @@
       });
     }
 
-    function renderBento() {
-      document.title = "ладно. — Каталог";
-      let tiles = "";
-      let full = "";
-      H.MENU_CATS.forEach(function (c) {
-        const html = tileHTML(c);
-        if (c.span === "full") full += html;
-        else tiles += html;
-      });
-      menuRoot.innerHTML =
-        findBarHTML() +
-        '<div data-find-base><section class="page"><div class="wrap"><h1>Каталог</h1><div class="bento-stack" data-bento><div class="bento">' +
-        tiles +
-        "</div>" +
-        full +
-        "</div></div></section></div>" +
-        '<section class="page find-res" data-find-res hidden></section>';
-      wireFind(H.ORDER.filter(function (id) { return !!H.P[id]; }));
+    function catalogChipsList() {
+      const priority = ["bread", "bakery", "sweets"];
+      const bySlug = {};
+      H.MENU_CATS.forEach(function (c) { bySlug[c.slug] = { slug: c.slug, name: c.name }; });
+      const list = [{ slug: "all", name: "Все" }];
+      priority.forEach(function (s) { if (bySlug[s]) { list.push(bySlug[s]); delete bySlug[s]; } });
+      list.push({ slug: "sale", name: "Скидки" });
+      H.MENU_CATS.forEach(function (c) { if (bySlug[c.slug]) list.push(bySlug[c.slug]); });
+      return list;
     }
 
-    function renderCat(cat) {
-      document.title = cat.name + " — ладно.";
-      const ids = H.catIds(cat.name);
+    function catalogIdsFor(slug) {
+      const all = H.ORDER.filter(function (id) { return !!H.P[id]; });
+      if (!slug || slug === "all") return all;
+      if (slug === "sale") return all.filter(function (id) { return !!H.discount(id) && H.P[id].st !== "out"; });
+      const cat = H.findCat(slug);
+      return cat ? H.catIds(cat.name) : [];
+    }
+
+    function renderCatalog(activeSlug) {
+      const slug = activeSlug || "all";
+      const catObj = slug !== "all" && slug !== "sale" ? H.findCat(slug) : null;
+      const titleText = slug === "all" ? "Каталог" : slug === "sale" ? "Скидки" : (catObj ? catObj.name : "Каталог");
+      document.title = slug === "all" ? "ладно. — Каталог" : titleText + " — ладно.";
+
+      const ids = catalogIdsFor(slug);
+      const chips = catalogChipsList().map(function (ch) {
+        const isOn = ch.slug === slug;
+        const href = ch.slug === "all" ? "catalog.html" : "catalog.html?cat=" + ch.slug;
+        return '<a class="cat-pill' + (isOn ? " is-on" : "") + '" href="' + href + '" data-cat-chip="' + ch.slug + '"' + (isOn ? ' aria-current="true"' : "") + '>' + ch.name + "</a>";
+      }).join("") + '<a class="cat-pill cat-pill-ready" href="catalog.html?section=ready">Уже готово</a>';
+
       const cards = ids.map(H.cardHTML).join("");
       menuRoot.innerHTML =
         findBarHTML() +
-        '<div data-find-base><section class="page"><div class="wrap"><p class="menu-back"><a href="catalog.html">← Каталог</a></p><h1>' +
-        cat.name +
-        '</h1><p class="lead">' +
-        H.positions(ids.length) +
-        "</p>" +
-        (cards
-          ? '<div class="grid" data-menu-grid>' + cards + "</div>"
-          : "<p>В этой категории пока нет позиций.</p>") +
-        "</div></section></div>" +
+        '<div data-find-base><section class="page cat-page"><div class="wrap">' +
+        '<div class="cat-head"><h1 data-cat-title>' + titleText + '</h1><span class="cat-count" data-cat-count>' + H.positions(ids.length) + "</span></div>" +
+        '<nav class="cat-chips" aria-label="Категории каталога">' + chips + "</nav>" +
+        '<div class="grid cat-grid" data-menu-grid>' +
+        (cards || '<p class="cat-empty">В этой категории пока нет позиций.</p>') +
+        "</div></div></section></div>" +
         '<section class="page find-res" data-find-res hidden></section>';
-      wireFind(ids);
+
+      wireFind(H.ORDER.filter(function (id) { return !!H.P[id]; }));
       if (window.HlebnoQuick) window.HlebnoQuick.paint();
+
+      const chipsNav = menuRoot.querySelector(".cat-chips");
+      if (chipsNav) {
+        chipsNav.addEventListener("click", function (e) {
+          const a = e.target.closest && e.target.closest("[data-cat-chip]");
+          if (!a) return;
+          e.preventDefault();
+          const nextSlug = a.getAttribute("data-cat-chip") || "all";
+          const nextIds = catalogIdsFor(nextSlug);
+          const nextCat = nextSlug !== "all" && nextSlug !== "sale" ? H.findCat(nextSlug) : null;
+          const nextTitle = nextSlug === "all" ? "Каталог" : nextSlug === "sale" ? "Скидки" : (nextCat ? nextCat.name : "Каталог");
+          chipsNav.querySelectorAll("[data-cat-chip]").forEach(function (el) {
+            const on = el.getAttribute("data-cat-chip") === nextSlug;
+            el.classList.toggle("is-on", on);
+            if (on) el.setAttribute("aria-current", "true");
+            else el.removeAttribute("aria-current");
+          });
+          const titleEl = menuRoot.querySelector("[data-cat-title]");
+          const countEl = menuRoot.querySelector("[data-cat-count]");
+          const gridEl = menuRoot.querySelector("[data-menu-grid]");
+          if (titleEl) titleEl.textContent = nextTitle;
+          if (countEl) countEl.textContent = H.positions(nextIds.length);
+          if (gridEl) gridEl.innerHTML = nextIds.length ? nextIds.map(H.cardHTML).join("") : '<p class="cat-empty">В этой категории пока нет позиций.</p>';
+          document.title = nextSlug === "all" ? "ладно. — Каталог" : nextTitle + " — ладно.";
+          try {
+            const url = nextSlug === "all" ? "catalog.html" : "catalog.html?cat=" + nextSlug;
+            history.replaceState(null, "", url);
+          } catch (err) {}
+          if (window.HlebnoQuick) window.HlebnoQuick.paint();
+        });
+      }
     }
 
     function paintMenu() {
-      const q = new URLSearchParams(location.search).get("cat");
-      if (!q) {
-        renderBento();
+      const sp = new URLSearchParams(location.search);
+      if (sp.get("section") === "ready") return;
+      const q = sp.get("cat");
+      if (!q || q === "all" || q === "sale") {
+        renderCatalog(q || "all");
         return;
       }
       const cat = H.findCat(q);
@@ -189,7 +229,7 @@
         menuRoot.innerHTML =
           '<section class="err404 wrap"><h1>Нет такой категории</h1><p class="lead" style="margin:8px auto 28px">Вернитесь в каталог и выберите раздел.</p><a class="btn" href="catalog.html">В каталог</a></section>';
       } else {
-        renderCat(cat);
+        renderCatalog(cat.slug);
       }
     }
     paintMenu();
