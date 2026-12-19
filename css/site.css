@@ -2197,3 +2197,13 @@ body.home .v-search-wrap.is-search-hidden{transform:translateY(calc(-100% - 1px)
   body.kbd-open .promo,
   body.kbd-open .cartbar{display:none !important}
 }
+
+/* iOS: без системной тап-подсветки и залипающего фона на счётчиках (19.12.2026) */
+a,button,[role="button"],summary,label,input,select,textarea{-webkit-tap-highlight-color:transparent}
+.quick,.qty{overflow:hidden}
+.quick button,.qty button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;background:transparent;transition:transform .12s ease,opacity .12s ease}
+.quick button:active,.qty button:active{transform:scale(.9);opacity:.75;background:transparent}
+.quick button:focus:not(:focus-visible),.qty button:focus:not(:focus-visible){outline:none}
+.sheet-remove-ico:hover{color:var(--soft);background:transparent}
+@media (hover:hover) and (pointer:fine){.sheet-remove-ico:hover{color:var(--ink);background:var(--raised)}}
+
