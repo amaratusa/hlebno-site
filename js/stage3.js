@@ -434,6 +434,9 @@
       tip: TIPS.indexOf(o.tip) >= 0 ? o.tip : 0,
       pay: PAYS.some(function (p) { return p.id === o.pay; }) ? o.pay : "sbp",
       slot: o.slot || "12:00–14:00",
+      name: typeof o.name === "string" ? o.name : "",
+      phone: typeof o.phone === "string" ? o.phone : "",
+      comment: typeof o.comment === "string" ? o.comment : "",
     };
   }
   function saveOpts(o) { ssSet(OPTS_KEY, JSON.stringify(o)); }
@@ -526,6 +529,11 @@
       PAYS.map(function (p) {
         return '<button type="button" class="s3-pay' + (o.pay === p.id ? " is-on" : "") + '" role="radio" aria-checked="' + (o.pay === p.id) + '" data-s3-pay="' + p.id + '"><span class="s3-pay-ico">' + p.ico + "</span><span>" + p.t + "</span></button>";
       }).join("") + "</div></section>" +
+      '<section class="s3-card s3-sec"><h2 class="s3-h2">Контакты и комментарий</h2>' +
+      '<div class="s3-fields"><div class="s3-field-row">' +
+      '<label class="s3-field"><span>Имя</span><input type="text" name="name" autocomplete="name" placeholder="Как к вам обращаться" data-s3-field="name" value="' + esc(o.name || (t.user && t.user.name) || "") + '"></label>' +
+      '<label class="s3-field"><span>Телефон</span><input type="tel" name="phone" autocomplete="tel" placeholder="+7 999 000-00-00" data-s3-field="phone" value="' + esc(o.phone || (t.user && t.user.phone ? (C.formatPhone ? C.formatPhone(t.user.phone) : t.user.phone) : "")) + '"></label>' +
+      '</div><label class="s3-field"><span>Комментарий курьеру</span><input type="text" name="comment" placeholder="Домофон, подъезд или пожелания" data-s3-field="comment" value="' + esc(o.comment || "") + '"></label></div></section>' +
       '<section class="s3-card s3-sec"><h2 class="s3-h2">Баллы и бонусы</h2>' + bonusBlock + "</section>" +
       '<section class="s3-card s3-sec s3-order"><h2 class="s3-h2">Ваш заказ · ' + t.n + " " + plural(t.n, "товар", "товара", "товаров") + "</h2>" +
       lines.map(function (l) {
@@ -570,6 +578,7 @@
       o.door && !o.pickup ? "Оставить у двери" : "",
       o.bag ? "В пакете" : "Без пакета",
       o.tip ? "Чаевые курьеру " + o.tip + " ₽" : "",
+      o.comment ? o.comment.trim() : "",
     ].filter(Boolean).join(". ");
 
     if (w.HlebnoOS) {
@@ -584,8 +593,8 @@
         items: lines.map(function (l) { return { slug: l.id, qty: l.qty }; }),
         method: o.pickup ? "pickup" : "delivery",
         address: o.pickup ? "" : addr,
-        name: (user && user.name) || "Покупатель сайта",
-        phone: (user && user.phone) || "+79990000000",
+        name: (o.name && o.name.trim()) || (user && user.name) || "Покупатель сайта",
+        phone: (o.phone && o.phone.trim()) || (user && user.phone) || "+79990000000",
         email: (user && user.email) || "",
         comment: commentStr,
         paymentMethod: payKey,
@@ -618,8 +627,8 @@
       fee: t.fee,
       tip: t.tip,
       total: t.sub + t.fee + t.tip,
-      name: user ? user.name || "" : "",
-      phone: user && user.phone ? user.phone : "",
+      name: (o.name && o.name.trim()) || (user ? user.name || "" : ""),
+      phone: (o.phone && o.phone.trim()) || (user && user.phone ? user.phone : ""),
       email: user && user.email ? user.email : "",
       demo: true,
     });
@@ -630,6 +639,16 @@
     try { sessionStorage.removeItem(UPSELL_KEY); } catch (e) { /* мок */ }
     location.href = "success.html";
   }
+
+  document.addEventListener("input", function (e) {
+    const f = e.target && e.target.closest ? e.target.closest("[data-s3-field]") : null;
+    if (!f) return;
+    const key = f.getAttribute("data-s3-field");
+    if (key !== "name" && key !== "phone" && key !== "comment") return;
+    const o = opts();
+    o[key] = f.value;
+    saveOpts(o);
+  });
 
   /* ——— Общие события ——— */
   document.addEventListener("click", function (e) {

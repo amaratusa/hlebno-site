@@ -328,61 +328,123 @@
       document.title = p.t + " — ладно.";
       let qty = 1;
       const out = p.st === "out";
-      let badge = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : (p.b || "");
-      if (H.discount(id) && !out) badge += (badge ? " · " : "") + "−" + H.discount(id) + "%";
+      const disc = !out ? H.discount(id) : 0;
+      const saveRub = disc && p.old ? Math.max(0, Math.round(p.old - p.p)) : 0;
+      const tagText = p.b === "NEW" ? "Новинка" : p.b === "ХИТ" ? "Хит" : p.b === "СЕЗОН" ? "Сезон" : (p.b || "Из печи");
+      const chips = String(p.compound || "")
+        .replace(/\.\s*Демо\.?$/i, "")
+        .replace(/\.$/, "")
+        .split(",")
+        .map(function (s) { return s.trim(); })
+        .filter(Boolean)
+        .slice(0, 6);
+      const favKey = "hlebno-favs-v1";
+      function getFavs() {
+        try {
+          const v = JSON.parse(localStorage.getItem(favKey) || "[]");
+          return Array.isArray(v) ? v : [];
+        } catch (e) { return []; }
+      }
+      let isFav = getFavs().indexOf(id) >= 0;
+      const catObj = H.findCat(p.cat);
+      const backHref = catObj ? "catalog.html?cat=" + catObj.slug : "catalog.html";
+      const relIds = H.ORDER.filter(function (x) {
+        return x !== id && H.P[x] && H.P[x].st !== "out" && H.P[x].cat === p.cat;
+      }).concat(
+        H.ORDER.filter(function (x) {
+          return x !== id && H.P[x] && H.P[x].st !== "out" && H.P[x].cat !== p.cat;
+        })
+      ).slice(0, 4);
+
+      const heartSvg =
+        '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+      const backSvg =
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+
       pdp.innerHTML = "";
       pdp.appendChild(
         el(
-          '<section class="page" style="padding-bottom:0"><div class="wrap">' +
-            '<p class="k" style="font-size:13px;color:var(--soft);margin-bottom:8px"><a href="catalog.html">Каталог</a> / ' +
-            (function () {
-              const c = H.findCat(p.cat);
-              return c
-                ? '<a href="catalog.html?cat=' + c.slug + '">' + p.cat + "</a>"
-                : p.cat;
-            })() +
+          '<section class="page pdp-sec"><div class="wrap">' +
+            '<p class="pdp-crumb"><a href="catalog.html">Каталог</a> / ' +
+            (catObj ? '<a href="catalog.html?cat=' + catObj.slug + '">' + escHTML(p.cat) + "</a>" : escHTML(p.cat)) +
             "</p>" +
             '<div class="pdp">' +
+            '<div class="pdp-hero">' +
             pdpMediaHTML(id, p) +
-            '<div>' +
-            (badge ? '<div class="k">' + badge + "</div>" : "") +
-            "<h1>" +
-            p.t +
-            "</h1>" +
-            '<p class="comp">' +
-            (p.nameDe ? p.nameDe + " · " : "") +
-            p.s +
-            " · " +
-            p.u +
-            "</p>" +
-            '<div class="price">' +
-            H.priceHTML(id) +
-            (p.examplePrice ? '<span class="example">пример цены</span>' : "") +
+            '<div class="pdp-float-nav">' +
+            '<a class="pdp-ico-btn" href="' + backHref + '" data-pdp-back aria-label="Назад">' + backSvg + "</a>" +
+            '<button type="button" class="pdp-ico-btn pdp-fav-btn' + (isFav ? " is-on" : "") + '" data-pdp-fav aria-pressed="' + (isFav ? "true" : "false") + '" aria-label="В избранное">' + heartSvg + "</button>" +
+            "</div></div>" +
+            '<div class="pdp-col">' +
+            '<div class="pdp-card">' +
+            '<div class="pdp-badges">' +
+            '<div class="pdp-badges-left">' +
+            (disc ? '<span class="pdp-badge is-sale">−' + disc + "%</span>" : "") +
+            (tagText ? '<span class="pdp-badge">' + escHTML(tagText) + "</span>" : "") +
             "</div>" +
-            '<p class="stk">' +
-            H.ST_PAGE[p.st] +
-            "</p>" +
-            '<div class="act">' +
-            (out
-              ? ""
-              : '<div class="qty"><button type="button" data-q="-1">−</button><b data-qty>1</b><button type="button" data-q="1">+</button></div>') +
-            (out
-              ? '<span class="btn" aria-disabled="true">Нет в наличии</span>'
-              : '<button class="btn" type="button" data-add>В корзину</button>') +
+            '<span class="pdp-stk-pill' + (out ? " is-out" : p.st === "low" ? " is-low" : "") + '">' + escHTML(H.ST_PAGE[p.st]) + "</span>" +
             "</div>" +
-            '<p class="story">' +
-            p.story +
+            "<h1>" + escHTML(p.t) + "</h1>" +
+            '<p class="pdp-sub">' +
+            escHTML((p.nameDe ? p.nameDe + " · " : "") + p.s + " · " + p.u) +
             "</p>" +
-            '<div class="dl"><div><b>Состав</b>' +
-            p.compound +
-            "</div><div><b>Хранение</b>В бумажном пакете до суток, прогреть в духовке. Демо</div>" +
-            "<div><b>Получение</b>Доставка по Приморскому району или самовывоз. Условия — перед открытием. Демо</div></div>" +
-            "</div></div></div></section>"
+            '<p class="pdp-desc">' + escHTML(p.story) + "</p>" +
+            (chips.length
+              ? '<div class="pdp-chips" aria-label="Состав">' +
+                chips.map(function (c) { return '<span class="pdp-chip">' + escHTML(c) + "</span>"; }).join("") +
+                "</div>"
+              : "") +
+            '<div class="pdp-meta-rows">' +
+            '<div><b>Хранение</b><span>В бумажном пакете до суток, прогреть в духовке · демо</span></div>' +
+            '<div><b>Получение</b><span>Доставка по Приморскому району или самовывоз · демо</span></div>' +
+            "</div></div>" +
+            '<div class="pdp-buybar">' +
+            '<div class="pdp-buy-price">' +
+            '<div class="pdp-price-row">' +
+            '<span class="pdp-price-now">' + H.money(p.p) + "</span>" +
+            (disc && p.old ? '<s class="pdp-price-old">' + H.money(p.old) + "</s>" : "") +
+            "</div>" +
+            (saveRub
+              ? '<div class="pdp-save">Выгода ' + H.money(saveRub) + "</div>"
+              : p.examplePrice
+              ? '<div class="pdp-save is-muted">пример цены</div>'
+              : "") +
+            "</div>" +
+            '<div class="pdp-buy-act">' +
+            (out
+              ? '<span class="btn pdp-cta" aria-disabled="true">Нет в наличии</span>'
+              : '<div class="qty pdp-qty"><button type="button" data-q="-1" aria-label="Меньше">−</button><b data-qty>1</b><button type="button" data-q="1" aria-label="Больше">+</button></div>' +
+                '<button class="btn pdp-cta" type="button" data-add>В корзину</button>') +
+            "</div></div>" +
+            "</div></div>" +
+            (relIds.length
+              ? '<section class="pdp-rel"><div class="rail-head"><h2>С этим берут</h2><a class="rail-all" href="catalog.html">Весь каталог</a></div>' +
+                '<div class="grid v-grid pdp-rel-grid">' + relIds.map(H.cardHTML).join("") + "</div></section>"
+              : "") +
+            "</div></section>"
         )
       );
       bindLiveMedia(pdp);
+      if (window.HlebnoQuick) window.HlebnoQuick.paint();
       const qtyEl = pdp.querySelector("[data-qty]");
       pdp.addEventListener("click", function (e) {
+        const back = e.target.closest("[data-pdp-back]");
+        if (back && history.length > 1 && document.referrer && document.referrer.indexOf(location.origin) === 0) {
+          e.preventDefault();
+          history.back();
+          return;
+        }
+        const fav = e.target.closest("[data-pdp-fav]");
+        if (fav) {
+          const list = getFavs();
+          const idx = list.indexOf(id);
+          if (idx >= 0) list.splice(idx, 1); else list.push(id);
+          isFav = idx < 0;
+          try { localStorage.setItem(favKey, JSON.stringify(list)); } catch (err) { /* ignore */ }
+          fav.classList.toggle("is-on", isFav);
+          fav.setAttribute("aria-pressed", isFav ? "true" : "false");
+          return;
+        }
         const q = e.target.closest("[data-q]");
         if (q) {
           qty = Math.max(1, qty + Number(q.getAttribute("data-q")));
@@ -751,36 +813,62 @@
   /* —— success —— */
   const suc = document.querySelector("[data-success]");
   if (suc) {
-    const o = C.lastOrder();
-    if (!o) {
-      suc.innerHTML =
-        '<section class="success wrap"><h1>Заказа пока нет</h1><p class="lead" style="margin:0 auto 32px">Соберите корзину и оформите заказ.</p><a class="btn" href="catalog.html">Смотреть каталог</a></section>';
-    } else {
+    function renderSuccess() {
+      const o = C.lastOrder();
+      if (!o) {
+        suc.innerHTML =
+          '<section class="success wrap"><div class="success-card">' +
+          '<h1>Заказа пока нет</h1><p class="lead">Соберите корзину и оформите заказ.</p>' +
+          '<div class="success-acts"><a class="btn" href="catalog.html">Смотреть каталог</a></div>' +
+          "</div></section>";
+        return;
+      }
+      const statusLabel = o.osStatusLabel || (o.cancelled ? "Отменён" : "Заказ принят");
       const contact =
         o.email
-          ? " Письмо отправим на " + o.email + "."
+          ? " Письмо отправим на " + escHTML(o.email) + "."
           : o.phone
-          ? " Напишем на номер " + (C.formatPhone ? C.formatPhone(o.phone) : o.phone) + "."
+          ? " Напишем на номер " + escHTML(C.formatPhone ? C.formatPhone(o.phone) : o.phone) + "."
           : "";
+      const items = Array.isArray(o.items) ? o.items : [];
+      const itemsHtml = items.length
+        ? '<div class="success-items">' +
+          items.map(function (it) {
+            const title = it.title || (H.P[it.id] ? H.P[it.id].t : it.id || "Позиция");
+            const qty = it.qty || 1;
+            const sum = it.price != null ? H.money(it.price * qty) : "";
+            return '<div class="success-item"><span>' + escHTML(title) + ' <span class="s3-oqty">× ' + qty + "</span></span><b>" + sum + "</b></div>";
+          }).join("") +
+          (o.total != null ? '<div class="success-item is-total"><span>Итого</span><b>' + H.money(o.total) + "</b></div>" : "") +
+          "</div>"
+        : "";
       suc.innerHTML =
-        '<section class="success wrap"><div class="ok-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg></div>' +
-        "<h1>Заказ принят</h1>" +
-        '<p class="lead" style="margin:0 auto 12px">Номер заказа ' +
-        (o.code || o.id) +
-        ". Демо</p>" +
+        '<section class="success wrap"><div class="success-card">' +
+        '<div class="ok-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>' +
+        '<div class="success-status"><span class="success-dot" aria-hidden="true"></span>' + escHTML(statusLabel) + "</div>" +
+        "<h1>Заказ оформлен</h1>" +
+        '<p class="success-num">Номер заказа <b>' + escHTML(o.code || o.id) + "</b>" + (o.demo ? " · демо" : "") + "</p>" +
         (o.bonusRedeemed || o.bonusEarn
-          ? '<p class="lead" style="margin:0 auto 12px">' +
+          ? '<div class="success-bonus">' +
             (o.bonusRedeemed ? "Списано " + H.money(o.bonusRedeemed) + " бонусами. " : "") +
-            (o.bonusEarn ? "Начислим +" + o.bonusEarn + " бонусов после доставки. " : "") +
-            "Демо</p>"
+            (o.bonusEarn ? "Начислим +" + o.bonusEarn + " бонусов после доставки." : "") +
+            "</div>"
           : "") +
-        '<p class="lead" style="margin:0 auto 32px">Мы начнём собирать заказы в день открытия, после Нового года.' +
-        contact +
-        " Демо</p>" +
+        '<p class="lead">Статус обновляется автоматически.' + contact + "</p>" +
+        itemsHtml +
+        '<div class="success-acts">' +
         (C.auth()
           ? '<a class="btn" href="order.html?id=' + encodeURIComponent(o.id) + '">Открыть заказ</a>'
           : '<a class="btn" href="orders.html">К заказам</a>') +
-        "</section>";
+        '<a class="btn ghost" href="catalog.html">В каталог</a>' +
+        "</div></div></section>";
+    }
+    renderSuccess();
+    if (!window.__hlebnoSuccessBound) {
+      window.__hlebnoSuccessBound = true;
+      window.addEventListener("hlebno:orders", function () {
+        if (document.querySelector("[data-success]")) renderSuccess();
+      });
     }
   }
 
