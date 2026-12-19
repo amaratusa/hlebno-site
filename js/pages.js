@@ -1300,39 +1300,88 @@
   }
 
   /* —— orders —— */
-  const ordersRoot = document.querySelector("[data-orders]");
-  if (ordersRoot) {
+  function paintOrdersList(root) {
+    if (!root) return;
+    if (C.ensureDemoOrders) C.ensureDemoOrders();
     const list = C.orders();
     if (!list.length) {
-      ordersRoot.innerHTML =
-        '<div class="empty" style="padding:40px 0;text-align:left"><p>Заказов пока нет. Когда оформите — они появятся здесь.</p><a class="btn" href="catalog.html" style="margin-top:20px">Смотреть каталог</a></div>';
-    } else {
-      ordersRoot.innerHTML = list
+      root.innerHTML =
+        '<div class="lg-ord-empty"><p>Заказов пока нет. Когда оформите — они появятся здесь.</p><a class="btn" href="catalog.html">Смотреть каталог</a></div>';
+      return;
+    }
+    const stages = C.STAGES || ["Принят", "Печём", "В пути", "Доставлен"];
+    root.innerHTML =
+      '<div class="lg-ord-list">' +
+      list
         .map(function (o) {
+          const st = C.orderStage ? C.orderStage(o) : 0;
+          const isLive = st < 3;
+          const stLabel = o.osStatusLabel || stages[st] || "Принят";
           const del =
             o.method === "pickup"
               ? "Самовывоз"
               : o.fee === 0
               ? "Доставка бесплатно"
-              : "Доставка, " + H.money(o.fee || 0);
+              : "Доставка · " + H.money(o.fee || 0);
           const n = (o.items || []).reduce(function (s, it) {
             return s + (it.qty || 0);
           }, 0);
+          const day = o.at
+            ? new Date(o.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })
+            : "";
+          const itemsSummary = (o.items || [])
+            .slice(0, 3)
+            .map(function (it) {
+              const p = H && H.P && it.id ? H.P[it.id] : null;
+              const title = it.title || (p ? p.t : it.id) || "";
+              return title + (it.qty > 1 ? " ×" + it.qty : "");
+            })
+            .join(", ") + ((o.items || []).length > 3 ? " и ещё " + ((o.items || []).length - 3) : "");
+          const href = "order.html?id=" + encodeURIComponent(o.id);
           return (
-            '<div class="order"><div><b>Заказ ' +
-            o.id +
-            '</b><div class="st">Принят · демо · ' +
-            n +
-            " позици" +
-            (n === 1 ? "я" : n < 5 ? "и" : "й") +
-            " · " +
-            H.money(o.total) +
-            '</div></div><div class="st">' +
-            del +
-            "</div></div>"
+            '<article class="lg-ord-card' + (isLive ? " is-live" : "") + '">' +
+            '<div class="lg-ord-head">' +
+            '<div class="lg-ord-id"><a href="' + href + '">Заказ ' + (o.code || o.id) + "</a>" +
+            (day ? "<span>" + day + "</span>" : "") +
+            "</div>" +
+            '<span class="lg-ord-badge' + (isLive ? " is-live" : " is-done") + '">' +
+            (isLive ? '<i aria-hidden="true"></i>' : "") +
+            stLabel +
+            "</span></div>" +
+            (itemsSummary ? '<p class="lg-ord-items">' + itemsSummary + "</p>" : "") +
+            '<div class="lg-ord-meta">' +
+            "<span>" + n + " позици" + (n === 1 ? "я" : n < 5 ? "и" : "й") + " · " + del + "</span>" +
+            '<b class="lg-ord-sum">' + H.money(o.total || 0) + "</b>" +
+            "</div>" +
+            '<div class="lg-ord-actions">' +
+            '<a class="lg-ord-btn is-primary" href="' + href + '">Подробнее</a>' +
+            '<button type="button" class="lg-ord-btn" data-ord-repeat="' + String(o.id) + '">Повторить</button>' +
+            "</div></article>"
           );
         })
-        .join("") + '<p class="demo" style="margin-top:20px">История хранится в этом браузере. Демо</p>';
+        .join("") +
+      '</div><p class="demo" style="margin-top:18px">Заказы и статусы синхронизируются с ладно. OS (QA). Демо</p>';
+    root.querySelectorAll("[data-ord-repeat]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const order = C.orderById ? C.orderById(btn.getAttribute("data-ord-repeat")) : null;
+        if (!order || !order.items) return;
+        order.items.forEach(function (it) {
+          if (it.id && it.qty) C.add(it.id, it.qty);
+        });
+        if (window.HlebnoSheet) window.HlebnoSheet.open();
+        else location.href = "cart.html";
+      });
+    });
+  }
+  const ordersRoot = document.querySelector("[data-orders]");
+  if (ordersRoot) {
+    paintOrdersList(ordersRoot);
+    if (!window.__hlebnoOrdersListener) {
+      window.__hlebnoOrdersListener = true;
+      window.addEventListener("hlebno:orders", function () {
+        const r = document.querySelector("[data-orders]");
+        if (r && C.auth()) paintOrdersList(r);
+      });
     }
   }
 

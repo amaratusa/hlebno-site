@@ -3355,3 +3355,892 @@ body.pdp-page.lg-theme .cartbar{display:none !important}
 @media (min-width:769px){
   body.lg-theme .s3-sticky{bottom:12px}
 }
+
+
+/* ==========================================================================
+   Liquid Glass + тёплое свечение — Этап 3: Кабинет, Заказы, Статус, Настройки, Инфо (19.12.2026)
+   ========================================================================== */
+
+/* Общие стеклянные утилиты и сброс iOS tap-highlight для Этапа 3 */
+body.lg-theme a,
+body.lg-theme button,
+body.lg-theme input,
+body.lg-theme textarea{
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ---------- 1. Кабинет (profile.html, js/stage3.js .pf) ---------- */
+body.lg-theme .pf{
+  --pf-ink:#F4EFE6;
+  --pf-muted:rgba(244,239,230,.66);
+  --pf-faint:rgba(244,239,230,.44);
+  --pf-surface:rgba(244,239,230,.065);
+  --pf-surface-2:rgba(244,239,230,.10);
+  --pf-line:rgba(244,239,230,.14);
+  --pf-line-hi:rgba(244,239,230,.22);
+  color:var(--lg-ink);
+}
+body.lg-theme .pf .s3-top{
+  background:transparent;
+  border-bottom:none;
+}
+body.lg-theme .pf .s3-back,
+body.lg-theme .pf .pf-gear{
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  color:var(--lg-ink);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+body.lg-theme .pf .pf-gear:hover,
+body.lg-theme .pf .s3-back:hover{
+  background:rgba(244,239,230,.13);
+}
+body.lg-theme .pf .pf-head{
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  border-radius:22px;
+  padding:14px 16px;
+  box-shadow:var(--lg-highlight),0 10px 28px rgba(0,0,0,.28);
+  -webkit-backdrop-filter:blur(22px) saturate(1.2);
+  backdrop-filter:blur(22px) saturate(1.2);
+}
+body.lg-theme .pf .pf-ava{
+  background:linear-gradient(145deg,rgba(195,77,37,.46),rgba(244,239,230,.12));
+  border:1px solid rgba(244,239,230,.22);
+  color:#FFFDF9;
+  box-shadow:0 6px 18px rgba(195,77,37,.24);
+}
+body.lg-theme .pf .pf-ava.is-guest{
+  background:rgba(244,239,230,.10);
+  color:var(--lg-ink-70);
+}
+body.lg-theme .pf .pf-who b{color:var(--lg-ink)}
+body.lg-theme .pf .pf-phone{color:var(--lg-ink-55)}
+body.lg-theme .pf .pf-club{color:var(--lg-ink-70)}
+body.lg-theme .pf .pf-club i{
+  background:var(--lg-accent-light);
+  box-shadow:0 0 8px rgba(226,122,82,.75);
+}
+body.lg-theme .pf .s3-login{
+  background:linear-gradient(135deg,#D45A30,#B8431D);
+  color:#FFFDF9;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(195,77,37,.35);
+}
+
+/* Стеклянная «карта ладно.» с тёплым свечением */
+body.lg-theme .pf .pf-loy{
+  position:relative;
+  overflow:hidden;
+  border-radius:26px;
+  background:linear-gradient(135deg,rgba(42,26,20,.72) 0%,rgba(244,239,230,.08) 46%,rgba(195,77,37,.30) 100%) !important;
+  border:1px solid rgba(244,239,230,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px rgba(0,0,0,.44);
+  -webkit-backdrop-filter:blur(26px) saturate(1.25);
+  backdrop-filter:blur(26px) saturate(1.25);
+  color:var(--lg-ink);
+}
+body.lg-theme .pf .pf-loy::after{
+  content:"";
+  position:absolute;
+  width:210px;
+  height:210px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(195,77,37,.55) 0%,rgba(226,122,82,.18) 48%,transparent 74%);
+  top:-68px;
+  right:-44px;
+  pointer-events:none;
+  z-index:0;
+}
+body.lg-theme .pf .pf-loy > *{position:relative;z-index:2}
+body.lg-theme .pf .pf-loy > .pf-loy-tech{opacity:.38;z-index:1}
+body.lg-theme .pf .pf-loy-brand{font-weight:800;letter-spacing:-.03em;color:var(--lg-ink)}
+body.lg-theme .pf .pf-loy-badge{
+  background:rgba(244,239,230,.15);
+  border:1px solid rgba(244,239,230,.24);
+  color:var(--lg-ink);
+  border-radius:999px;
+}
+body.lg-theme .pf .pf-loy-num,
+body.lg-theme .pf .pf-loy-idx,
+body.lg-theme .pf .pf-loy-hwtxt{color:var(--lg-ink-55)}
+body.lg-theme .pf .pf-loy-bal small,
+body.lg-theme .pf .pf-loy-lvl,
+body.lg-theme .pf .pf-loy-hint{color:var(--lg-ink-70)}
+body.lg-theme .pf .pf-loy-bal b{color:#FFFDF9;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+body.lg-theme .pf .pf-loy-qr{
+  background:rgba(244,239,230,.13);
+  border:1px solid rgba(244,239,230,.22);
+  color:var(--lg-ink);
+  border-radius:14px;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+body.lg-theme .pf .pf-segs{
+  background:rgba(0,0,0,.28);
+  padding:3px;
+  border-radius:999px;
+  border:1px solid rgba(244,239,230,.10);
+}
+body.lg-theme .pf .pf-segs i{
+  background:rgba(244,239,230,.12);
+  border-radius:999px;
+}
+body.lg-theme .pf .pf-segs i.is-on{
+  background:linear-gradient(90deg,#C34D25,#E9956E);
+  box-shadow:0 0 10px rgba(226,122,82,.55);
+}
+
+/* Карточка активного заказа и промо первого заказа в профиле */
+body.lg-theme .pf .pf-order{
+  background:rgba(244,239,230,.07);
+  border:1px solid rgba(244,239,230,.15);
+  border-radius:22px;
+  box-shadow:var(--lg-highlight),0 12px 30px rgba(0,0,0,.30);
+  -webkit-backdrop-filter:blur(22px) saturate(1.2);
+  backdrop-filter:blur(22px) saturate(1.2);
+}
+body.lg-theme .pf .pf-order:hover{background:rgba(244,239,230,.10)}
+body.lg-theme .pf .pf-live{
+  background:rgba(195,77,37,.18);
+  border:1px solid rgba(226,122,82,.32);
+  color:#F6B89C;
+}
+body.lg-theme .pf .pf-live i{
+  background:#E27A52;
+  box-shadow:0 0 10px #E27A52,0 0 0 3px rgba(195,77,37,.28);
+}
+body.lg-theme .pf .pf-step i{background:rgba(244,239,230,.14)}
+body.lg-theme .pf .pf-step.is-done i,
+body.lg-theme .pf .pf-step.is-on i{
+  background:linear-gradient(90deg,#C34D25,#E27A52);
+  box-shadow:0 0 10px rgba(195,77,37,.55);
+}
+
+/* Плитки 2×2 и список разделов кабинета */
+body.lg-theme .pf .pf-tile{
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  border-radius:20px;
+  box-shadow:var(--lg-highlight),0 8px 24px rgba(0,0,0,.24);
+  -webkit-backdrop-filter:blur(20px) saturate(1.15);
+  backdrop-filter:blur(20px) saturate(1.15);
+}
+body.lg-theme .pf .pf-tile:hover{background:rgba(244,239,230,.105)}
+body.lg-theme .pf .pf-tile:active{background:rgba(244,239,230,.13)}
+body.lg-theme .pf .pf-tile-ico{
+  background:rgba(195,77,37,.16);
+  box-shadow:inset 0 0 0 1px rgba(226,122,82,.30);
+  color:#E88B66;
+}
+body.lg-theme .pf .pf-list{
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  border-radius:20px;
+  box-shadow:var(--lg-highlight),0 8px 24px rgba(0,0,0,.24);
+  -webkit-backdrop-filter:blur(20px) saturate(1.15);
+  backdrop-filter:blur(20px) saturate(1.15);
+  overflow:hidden;
+}
+body.lg-theme .pf .pf-row{
+  background:transparent;
+  border-color:rgba(244,239,230,.10);
+  color:var(--lg-ink);
+}
+body.lg-theme .pf .pf-row:hover{background:rgba(244,239,230,.08)}
+body.lg-theme .pf .pf-row.is-exit{color:#F59A84}
+body.lg-theme .pf .pf-orow{
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  border-radius:18px;
+  box-shadow:var(--lg-highlight);
+}
+body.lg-theme .pf .pf-orow:hover{background:rgba(244,239,230,.105)}
+body.lg-theme .pf .s3-h2{color:var(--lg-ink)}
+body.lg-theme .pf .s3-demo{color:var(--lg-ink-38)}
+
+/* ---------- 2. Страница списка заказов (orders.html) ---------- */
+body.orders-page.lg-theme .page{padding:24px 0 64px}
+body.orders-page.lg-theme .page h1{
+  font-size:clamp(26px,4.5vw,36px);
+  font-weight:800;
+  letter-spacing:-.035em;
+  color:var(--lg-ink);
+  margin:0 0 20px;
+}
+body.orders-page.lg-theme .acc{
+  display:grid;
+  grid-template-columns:210px 1fr;
+  gap:28px;
+  padding:4px 0 32px;
+  align-items:start;
+}
+body.orders-page.lg-theme .side{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:10px;
+  border-radius:20px;
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  box-shadow:var(--lg-highlight),0 10px 28px rgba(0,0,0,.26);
+  -webkit-backdrop-filter:blur(22px);
+  backdrop-filter:blur(22px);
+}
+body.orders-page.lg-theme .side a{
+  display:flex;
+  align-items:center;
+  padding:10px 14px;
+  border-radius:12px;
+  font-size:14.5px;
+  font-weight:500;
+  color:var(--lg-ink-70);
+  transition:background .15s,color .15s;
+}
+body.orders-page.lg-theme .side a:hover{
+  background:rgba(244,239,230,.08);
+  color:var(--lg-ink);
+}
+body.orders-page.lg-theme .side a.on{
+  background:rgba(195,77,37,.22);
+  border:1px solid rgba(226,122,82,.30);
+  color:#FFFDF9;
+  font-weight:600;
+}
+body.orders-page.lg-theme .lg-ord-list{
+  display:grid;
+  gap:14px;
+}
+body.orders-page.lg-theme .lg-ord-card{
+  padding:18px;
+  border-radius:22px;
+  background:rgba(244,239,230,.068);
+  border:1px solid rgba(244,239,230,.15);
+  box-shadow:var(--lg-highlight),0 12px 30px rgba(0,0,0,.30);
+  -webkit-backdrop-filter:blur(22px) saturate(1.2);
+  backdrop-filter:blur(22px) saturate(1.2);
+  display:grid;
+  gap:12px;
+}
+body.orders-page.lg-theme .lg-ord-card.is-live{
+  background:linear-gradient(135deg,rgba(42,26,20,.70) 0%,rgba(244,239,230,.07) 60%,rgba(195,77,37,.18) 100%);
+  border-color:rgba(226,122,82,.28);
+}
+body.orders-page.lg-theme .lg-ord-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+}
+body.orders-page.lg-theme .lg-ord-id{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+body.orders-page.lg-theme .lg-ord-id a{
+  font-size:17px;
+  font-weight:700;
+  letter-spacing:-.02em;
+  color:var(--lg-ink);
+}
+body.orders-page.lg-theme .lg-ord-id span{
+  font-size:12.5px;
+  color:var(--lg-ink-55);
+}
+body.orders-page.lg-theme .lg-ord-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 11px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+body.orders-page.lg-theme .lg-ord-badge.is-live{
+  background:rgba(195,77,37,.22);
+  border:1px solid rgba(226,122,82,.38);
+  color:#F9C2A8;
+}
+body.orders-page.lg-theme .lg-ord-badge.is-live i{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#E27A52;
+  box-shadow:0 0 8px #E27A52,0 0 0 3px rgba(195,77,37,.28);
+}
+body.orders-page.lg-theme .lg-ord-badge.is-done{
+  background:rgba(125,211,160,.12);
+  border:1px solid rgba(125,211,160,.26);
+  color:#B7E8CA;
+}
+body.orders-page.lg-theme .lg-ord-items{
+  margin:0;
+  font-size:14px;
+  line-height:1.45;
+  color:var(--lg-ink-70);
+}
+body.orders-page.lg-theme .lg-ord-meta{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding-top:10px;
+  border-top:1px solid rgba(244,239,230,.10);
+  font-size:13px;
+  color:var(--lg-ink-55);
+}
+body.orders-page.lg-theme .lg-ord-sum{
+  font-size:17px;
+  font-weight:750;
+  color:var(--lg-ink);
+  font-variant-numeric:tabular-nums;
+}
+body.orders-page.lg-theme .lg-ord-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+body.orders-page.lg-theme .lg-ord-btn{
+  height:42px;
+  border-radius:14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:14px;
+  font-weight:600;
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.16);
+  color:var(--lg-ink);
+  cursor:pointer;
+  transition:background .15s,transform .12s;
+}
+body.orders-page.lg-theme .lg-ord-btn:hover{background:rgba(244,239,230,.13)}
+body.orders-page.lg-theme .lg-ord-btn.is-primary{
+  background:linear-gradient(135deg,#D45A30,#B8431D);
+  border-color:rgba(255,255,255,.18);
+  color:#FFFDF9;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 8px 18px rgba(195,77,37,.30);
+}
+body.orders-page.lg-theme .lg-ord-empty{
+  padding:28px 22px;
+  border-radius:22px;
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  box-shadow:var(--lg-highlight);
+}
+body.orders-page.lg-theme .lg-ord-empty p{margin:0 0 18px;color:var(--lg-ink-70)}
+@media (max-width:768px){
+  body.orders-page.lg-theme .page{padding:16px 0 32px}
+  body.orders-page.lg-theme .acc{
+    grid-template-columns:1fr;
+    gap:16px;
+    padding-bottom:16px;
+  }
+  body.orders-page.lg-theme .side{
+    flex-direction:row;
+    overflow-x:auto;
+    padding:6px;
+    border-radius:16px;
+  }
+  body.orders-page.lg-theme .side a{
+    flex:1 0 auto;
+    justify-content:center;
+    padding:9px 14px;
+    font-size:13.5px;
+    white-space:nowrap;
+  }
+  body.orders-page.lg-theme .mob-scroll{
+    padding-bottom:calc(var(--tabbar-h,52px) + var(--tabbar-gap,10px) + 32px + env(safe-area-inset-bottom,0px));
+  }
+}
+
+/* ---------- 3. Живой статус заказа (order.html) ---------- */
+body.is-cab-order.lg-theme .cab-track{
+  width:min(640px,calc(100% - 32px));
+  padding:18px 0 44px;
+}
+body.is-cab-order.lg-theme .cab-top{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:14px;
+  flex-wrap:wrap;
+}
+body.is-cab-order.lg-theme .cab-top h1{
+  font-size:20px;
+  font-weight:750;
+  letter-spacing:-.025em;
+  color:var(--lg-ink);
+  margin:0;
+}
+body.is-cab-order.lg-theme .cab-back-ico{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  color:var(--lg-ink);
+  flex-shrink:0;
+}
+body.is-cab-order.lg-theme .cab-live-pill{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:5px 11px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--lg-ink-70);
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.16);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  white-space:nowrap;
+}
+body.is-cab-order.lg-theme .cab-live-pill i{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#4ADE80;
+  box-shadow:0 0 8px rgba(74,222,128,.75);
+}
+body.is-cab-order.lg-theme .cab-live-pill.is-done{
+  color:#B7E8CA;
+  background:rgba(125,211,160,.12);
+  border-color:rgba(125,211,160,.26);
+}
+body.is-cab-order.lg-theme .cab-card{
+  background:rgba(244,239,230,.068);
+  border:1px solid rgba(244,239,230,.15);
+  border-radius:24px;
+  padding:18px;
+  box-shadow:var(--lg-highlight),0 14px 34px rgba(0,0,0,.34);
+  -webkit-backdrop-filter:blur(24px) saturate(1.22);
+  backdrop-filter:blur(24px) saturate(1.22);
+  margin-bottom:14px;
+}
+body.is-cab-order.lg-theme .cab-tracker-card{
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(135deg,rgba(42,26,20,.72) 0%,rgba(244,239,230,.07) 52%,rgba(195,77,37,.24) 100%);
+  border-color:rgba(244,239,230,.20);
+}
+body.is-cab-order.lg-theme .cab-status{
+  font-size:clamp(22px,5vw,27px);
+  font-weight:800;
+  letter-spacing:-.03em;
+  color:#FFFDF9;
+  margin:0 0 6px;
+}
+body.is-cab-order.lg-theme .cab-eta{
+  margin:0 0 18px;
+  font-size:13.5px;
+  color:var(--lg-ink-70);
+}
+body.is-cab-order.lg-theme .cab-step{
+  margin:14px 0 18px;
+}
+body.is-cab-order.lg-theme .cab-step-i::after{
+  background:rgba(244,239,230,.16);
+}
+body.is-cab-order.lg-theme .cab-step-i.is-done::after{
+  background:linear-gradient(90deg,#C34D25,#E27A52);
+}
+body.is-cab-order.lg-theme .cab-step-dot{
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.18);
+  color:var(--lg-ink-55);
+}
+body.is-cab-order.lg-theme .cab-step-i.is-done .cab-step-dot{
+  background:rgba(195,77,37,.30);
+  border-color:rgba(226,122,82,.55);
+  color:#FFFDF9;
+}
+body.is-cab-order.lg-theme .cab-step-i.is-cur .cab-step-dot{
+  background:linear-gradient(135deg,#D45A30,#C34D25);
+  border-color:rgba(255,255,255,.30);
+  color:#FFFDF9;
+  box-shadow:0 0 20px rgba(195,77,37,.72),0 0 0 4px rgba(195,77,37,.22);
+}
+body.is-cab-order.lg-theme .cab-step-i span:last-child{
+  color:var(--lg-ink-55);
+}
+body.is-cab-order.lg-theme .cab-step-i.is-done span:last-child,
+body.is-cab-order.lg-theme .cab-step-i.is-cur span:last-child{
+  color:var(--lg-ink);
+  font-weight:600;
+}
+body.is-cab-order.lg-theme .cab-place-inline{
+  margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid rgba(244,239,230,.12);
+}
+body.is-cab-order.lg-theme .cab-place b{color:var(--lg-ink)}
+body.is-cab-order.lg-theme .cab-place p{color:var(--lg-ink-70)}
+body.is-cab-order.lg-theme .cab-city{color:var(--lg-ink-55)}
+body.is-cab-order.lg-theme .cab-route{
+  box-shadow:inset 0 0 0 1px rgba(244,239,230,.24);
+  background:rgba(244,239,230,.08);
+  color:var(--lg-ink);
+}
+body.is-cab-order.lg-theme .cab-route:hover{background:rgba(244,239,230,.14)}
+
+/* Состав заказа в стеклянной карточке */
+body.is-cab-order.lg-theme .cab-detail-top > div{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:12px;
+  width:100%;
+}
+body.is-cab-order.lg-theme .cab-code{
+  font-size:17px;
+  font-weight:700;
+  color:var(--lg-ink);
+}
+body.is-cab-order.lg-theme .cab-detail-sum{
+  font-size:13px;
+  font-weight:500;
+  color:var(--lg-ink-55);
+}
+body.is-cab-order.lg-theme .cab-photos{
+  margin:14px 0 16px;
+}
+body.is-cab-order.lg-theme .cab-photos figure img{
+  border-radius:14px;
+  border:1px solid rgba(244,239,230,.14);
+}
+body.is-cab-order.lg-theme .cab-photos figcaption{color:var(--lg-ink-70)}
+body.is-cab-order.lg-theme .cab-items-list{
+  display:grid;
+  gap:10px;
+  padding-top:12px;
+  border-top:1px solid rgba(244,239,230,.10);
+}
+body.is-cab-order.lg-theme .cab-item-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:12px;
+  font-size:14.5px;
+  color:var(--lg-ink-70);
+}
+body.is-cab-order.lg-theme .cab-item-row b{
+  font-weight:600;
+  color:var(--lg-ink);
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+body.is-cab-order.lg-theme .cab-item-row.is-disc,
+body.is-cab-order.lg-theme .cab-item-row.is-disc b{
+  color:var(--lg-accent-light);
+}
+body.is-cab-order.lg-theme .cab-item-row.is-total{
+  margin-top:4px;
+  padding-top:12px;
+  border-top:1px solid rgba(244,239,230,.14);
+  font-size:16.5px;
+  font-weight:750;
+  color:var(--lg-ink);
+}
+body.is-cab-order.lg-theme .cab-item-row.is-total b{
+  font-size:18px;
+  font-weight:800;
+  color:#FFFDF9;
+}
+body.is-cab-order.lg-theme .cab-loy{
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid rgba(244,239,230,.10);
+  color:var(--lg-ink-70);
+}
+
+/* Нижние кнопки заказа: Чек, Связаться с нами, Повторить заказ */
+body.is-cab-order.lg-theme .cab-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:6px 0 12px;
+}
+body.is-cab-order.lg-theme .cab-actions .cab-btn-ghost{
+  height:50px;
+  border-radius:16px;
+  background:rgba(244,239,230,.075);
+  border:1px solid rgba(244,239,230,.16);
+  box-shadow:var(--lg-highlight);
+  color:var(--lg-ink);
+  font-weight:600;
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+body.is-cab-order.lg-theme .cab-actions .cab-btn-ghost:hover{
+  background:rgba(244,239,230,.13);
+}
+body.is-cab-order.lg-theme .cab-sticky{
+  background:none;
+  margin:10px 0 0;
+  padding:0;
+}
+body.is-cab-order.lg-theme .cab-sticky-btn{
+  width:100%;
+  height:52px;
+  border-radius:18px;
+  background:linear-gradient(135deg,#D45A30,#B8431D);
+  color:#FFFDF9;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 26px rgba(195,77,37,.38);
+  font-weight:700;
+}
+
+/* Шторка чека в Liquid Glass */
+body.is-cab-order.lg-theme .cab-sheet{
+  background:var(--lg-sheet-bg);
+  border-top:1px solid rgba(244,239,230,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -16px 40px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(30px) saturate(1.25);
+  backdrop-filter:blur(30px) saturate(1.25);
+  color:var(--lg-ink);
+}
+body.is-cab-order.lg-theme .cab-receipt-row{border-color:rgba(244,239,230,.10);color:var(--lg-ink-70)}
+body.is-cab-order.lg-theme .cab-receipt-row.is-total{color:var(--lg-ink)}
+body.is-cab-order.lg-theme .cab-receipt-row.is-bonus{color:var(--lg-accent-light)}
+
+/* ФИКС ПЕРЕКРЫТИЯ ТАББАРА НА МОБИЛЬНОМ (order.html):
+   кнопки «Чек», «Связаться с нами» и «Повторить заказ» всегда полностью выше нижнего таббара */
+@media (max-width:768px){
+  body.is-cab-order.lg-theme .mob-scroll{
+    padding-bottom:calc(var(--tabbar-h,52px) + var(--tabbar-gap,10px) + 44px + env(safe-area-inset-bottom,0px));
+  }
+  body.is-cab-order.lg-theme .cab-track{
+    padding:14px 0 36px;
+  }
+  body.is-cab-order.lg-theme .cab-sticky{
+    position:static;
+    margin:12px 0 0;
+    padding:0;
+    background:none;
+  }
+  body.is-cab-order.lg-theme .cab-actions{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+/* ---------- 4. Настройки профиля (settings.html) ---------- */
+body.settings-page.lg-theme .cab-settings{
+  width:min(560px,calc(100% - 32px));
+  padding:16px 0 48px;
+}
+body.settings-page.lg-theme .cab-top{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+}
+body.settings-page.lg-theme .cab-top h1{
+  font-size:24px;
+  font-weight:800;
+  letter-spacing:-.03em;
+  color:var(--lg-ink);
+  margin:0;
+}
+body.settings-page.lg-theme .cab-back-ico{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  color:var(--lg-ink);
+}
+body.settings-page.lg-theme .cab-settings form{
+  display:grid;
+  gap:14px;
+  padding:20px;
+  border-radius:24px;
+  background:rgba(244,239,230,.068);
+  border:1px solid rgba(244,239,230,.15);
+  box-shadow:var(--lg-highlight),0 14px 34px rgba(0,0,0,.32);
+  -webkit-backdrop-filter:blur(24px) saturate(1.2);
+  backdrop-filter:blur(24px) saturate(1.2);
+}
+body.settings-page.lg-theme .cab-settings label{
+  display:grid;
+  gap:6px;
+  font-size:13px;
+  font-weight:500;
+  color:var(--lg-ink-70);
+}
+body.settings-page.lg-theme .cab-settings input{
+  width:100%;
+  height:48px;
+  padding:0 14px;
+  border-radius:14px;
+  font-size:16px;
+  color:var(--lg-ink);
+  background:rgba(244,239,230,.075);
+  border:1px solid rgba(244,239,230,.16);
+  outline:none;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+body.settings-page.lg-theme .cab-settings input:focus{
+  border-color:rgba(226,122,82,.65);
+  background:rgba(244,239,230,.11);
+  box-shadow:0 0 0 3px rgba(195,77,37,.22);
+}
+body.settings-page.lg-theme .cab-settings .btn{
+  height:50px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#D45A30,#B8431D);
+  color:#FFFDF9;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 24px rgba(195,77,37,.35);
+  font-weight:700;
+}
+body.settings-page.lg-theme .cab-settings .cab-btn-ghost{
+  height:48px;
+  border-radius:16px;
+  background:rgba(244,239,230,.07);
+  border:1px solid rgba(244,239,230,.15);
+  color:#F59A84;
+  font-weight:600;
+  margin-top:4px;
+}
+@media (max-width:768px){
+  body.settings-page.lg-theme .mob-scroll{
+    padding-bottom:calc(var(--tabbar-h,52px) + var(--tabbar-gap,10px) + 36px + env(safe-area-inset-bottom,0px));
+  }
+  body.settings-page.lg-theme.kbd-open .mob-scroll{
+    padding-bottom:24px;
+  }
+}
+
+/* ---------- 5. Инфо-страницы (delivery, about, contacts, privacy, 404) ---------- */
+body.info-page.lg-theme .page{
+  padding:28px 0 64px;
+}
+body.info-page.lg-theme .page h1{
+  font-size:clamp(28px,5vw,40px);
+  font-weight:800;
+  letter-spacing:-.035em;
+  color:var(--lg-ink);
+  margin:0 0 22px;
+}
+body.info-page.lg-theme .prose{
+  max-width:720px;
+  padding:24px;
+  border-radius:24px;
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  box-shadow:var(--lg-highlight),0 14px 34px rgba(0,0,0,.30);
+  -webkit-backdrop-filter:blur(22px) saturate(1.2);
+  backdrop-filter:blur(22px) saturate(1.2);
+  color:var(--lg-ink-70);
+  font-size:16px;
+  line-height:1.65;
+}
+body.info-page.lg-theme .prose h1{margin:0 0 14px}
+body.info-page.lg-theme .prose h2{
+  font-size:20px;
+  font-weight:750;
+  color:var(--lg-ink);
+  margin:24px 0 8px;
+}
+body.info-page.lg-theme .prose p{color:var(--lg-ink-70)}
+body.info-page.lg-theme .prose .lead{color:var(--lg-ink);font-size:17px}
+body.info-page.lg-theme .hero-ph{
+  border-radius:24px;
+  overflow:hidden;
+  border:1px solid rgba(244,239,230,.16);
+  box-shadow:0 18px 40px rgba(0,0,0,.42);
+}
+body.info-page.lg-theme .btn{
+  border-radius:16px;
+  background:linear-gradient(135deg,#D45A30,#B8431D);
+  color:#FFFDF9;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 24px rgba(195,77,37,.35);
+}
+body.info-page.lg-theme .btn.ghost{
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.18);
+  color:var(--lg-ink);
+  box-shadow:var(--lg-highlight);
+}
+
+/* Форма на странице контактов */
+body.contacts-page.lg-theme .checkout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:22px;
+  align-items:start;
+}
+body.contacts-page.lg-theme form[data-contacts]{
+  display:grid;
+  gap:14px;
+  padding:24px;
+  border-radius:24px;
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.14);
+  box-shadow:var(--lg-highlight),0 14px 34px rgba(0,0,0,.30);
+  -webkit-backdrop-filter:blur(22px) saturate(1.2);
+  backdrop-filter:blur(22px) saturate(1.2);
+}
+body.contacts-page.lg-theme form[data-contacts] label{
+  display:grid;
+  gap:6px;
+  font-size:13px;
+  color:var(--lg-ink-70);
+}
+body.contacts-page.lg-theme form[data-contacts] input,
+body.contacts-page.lg-theme form[data-contacts] textarea{
+  width:100%;
+  padding:12px 14px;
+  border-radius:14px;
+  font-size:16px;
+  color:var(--lg-ink);
+  background:rgba(244,239,230,.075);
+  border:1px solid rgba(244,239,230,.16);
+  outline:none;
+}
+body.contacts-page.lg-theme form[data-contacts] input:focus,
+body.contacts-page.lg-theme form[data-contacts] textarea:focus{
+  border-color:rgba(226,122,82,.65);
+  background:rgba(244,239,230,.11);
+  box-shadow:0 0 0 3px rgba(195,77,37,.22);
+}
+@media (max-width:768px){
+  body.contacts-page.lg-theme .checkout{grid-template-columns:1fr}
+  body.info-page.lg-theme .page{padding:18px 0 36px}
+  body.info-page.lg-theme .prose{padding:18px;border-radius:20px}
+  body.info-page.lg-theme .mob-scroll{
+    padding-bottom:calc(var(--tabbar-h,52px) + var(--tabbar-gap,10px) + 36px + env(safe-area-inset-bottom,0px));
+  }
+  body.contacts-page.lg-theme.kbd-open .mob-scroll{padding-bottom:24px}
+}
+
+/* Страница 404 */
+body.err-page.lg-theme .err404{
+  max-width:520px;
+  margin:48px auto;
+  padding:44px 28px;
+  border-radius:28px;
+  background:rgba(244,239,230,.065);
+  border:1px solid rgba(244,239,230,.15);
+  box-shadow:var(--lg-highlight),0 18px 40px rgba(0,0,0,.38);
+  -webkit-backdrop-filter:blur(24px);
+  backdrop-filter:blur(24px);
+}
+body.err-page.lg-theme .err404 h1{color:#FFFDF9}
+body.err-page.lg-theme .err404 .lead{color:var(--lg-ink-70)}

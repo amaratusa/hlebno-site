@@ -382,28 +382,71 @@
         starsHTML(order.id, rate, { label: "Как вам заказ?" }) +
         "</section>"
       : "";
+    const stageHeadings = [
+      "Заказ принят",
+      "Печём ваш заказ",
+      order.method === "pickup" ? "Заказ готов к выдаче" : "Курьер уже в пути",
+      order.method === "pickup" ? "Заказ выдан" : "Заказ доставлен",
+    ];
+    const statusHeading = order.osStatusLabel || stageHeadings[stage] || names[stage];
+    const livePill = delivered
+      ? '<span class="cab-live-pill is-done">Завершён</span>'
+      : '<span class="cab-live-pill"><i aria-hidden="true"></i>Обновляется автоматически</span>';
+    const orderItemsRows = (order.items || [])
+      .map(function (it) {
+        const lineSum = (it.price || 0) * (it.qty || 1);
+        return (
+          '<div class="cab-item-row"><span>' +
+          escapeHtml(itemTitle(it)) +
+          (it.qty > 1 ? " × " + it.qty : "") +
+          "</span><b>" +
+          escapeHtml(H && H.money ? H.money(lineSum) : lineSum + " ₽") +
+          "</b></div>"
+        );
+      })
+      .join("") +
+      (order.method === "delivery"
+        ? '<div class="cab-item-row is-sub"><span>Доставка</span><b>' +
+          (order.fee ? escapeHtml(H && H.money ? H.money(order.fee) : order.fee + " ₽") : "Бесплатно") +
+          "</b></div>"
+        : "") +
+      (order.discount > 0
+        ? '<div class="cab-item-row is-disc"><span>Скидка</span><b>−' +
+          escapeHtml(H && H.money ? H.money(order.discount) : order.discount + " ₽") +
+          "</b></div>"
+        : "") +
+      (order.bonusRedeemed > 0
+        ? '<div class="cab-item-row is-disc"><span>Бонусы</span><b>−' +
+          escapeHtml(H && H.money ? H.money(order.bonusRedeemed) : order.bonusRedeemed + " ₽") +
+          "</b></div>"
+        : "") +
+      '<div class="cab-item-row is-total"><span>Итого</span><b>' +
+      moneySuper(order.total, { kop: true }) +
+      "</b></div>";
     root.innerHTML =
       '<div class="cab cab-track">' +
       '<div class="cab-top">' +
       '<a class="cab-back-ico" href="profile.html#orders" aria-label="Назад">' + backSvg() + "</a>" +
-      "<h1>Заказ</h1>" +
+      '<h1>Заказ ' + escapeHtml(order.code || String(order.id)) + "</h1>" +
+      livePill +
       "</div>" +
-      '<p class="cab-status">' + escapeHtml(order.osStatusLabel || names[stage]) + "</p>" +
-      stepperHTML(stage) +
+      '<section class="cab-card cab-tracker-card">' +
+      '<p class="cab-status">' + escapeHtml(statusHeading) + "</p>" +
       eta +
-      rateCard +
-      '<section class="cab-card cab-detail">' +
-      '<div class="cab-detail-top">' +
-      '<div><b class="cab-code">' + escapeHtml(order.code || String(order.id)) + "</b>" +
-      '<span class="cab-detail-sum">' + moneySuper(order.total, { kop: true }) + "</span></div>" +
-      "</div>" +
-      '<p class="cab-when">' + escapeHtml(when) + "</p>" +
-      photosHTML(order.items) +
-      '<div class="cab-split"></div>' +
-      '<div class="cab-place">' +
+      stepperHTML(stage) +
+      '<div class="cab-place cab-place-inline">' +
       "<div><b>" + typ + "</b><p>" + escapeHtml(addr) + "</p><p class=\"cab-city\">" + city + " · демо</p></div>" +
       '<a class="cab-route" href="' + escapeHtml(mapsUrl(addr)) + '" target="_blank" rel="noopener noreferrer">Маршрут</a>' +
       "</div>" +
+      "</section>" +
+      rateCard +
+      '<section class="cab-card cab-detail">' +
+      '<div class="cab-detail-top">' +
+      '<div><b class="cab-code">Состав заказа</b>' +
+      '<span class="cab-detail-sum">' + escapeHtml(when) + "</span></div>" +
+      "</div>" +
+      photosHTML(order.items) +
+      '<div class="cab-items-list">' + orderItemsRows + "</div>" +
       loyLine +
       "</section>" +
       '<div class="cab-actions">' +
