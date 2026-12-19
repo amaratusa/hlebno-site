@@ -9,6 +9,7 @@
     user: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
     chev: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    chevRight: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
     search: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     bread: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13.5C4 9 7.5 6 12 6s8 3 8 7.5V17a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17Z"/><path d="m9 9.5-1 3M13 9l-1 3.5"/></svg>',
     croissant: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 15.5C5 9.5 8.2 6.5 12 6.5s7 3 8.5 9c-2.2-1.4-3.6-1.2-5-.2-1.2-1.6-5.8-1.6-7 0-1.4-1-2.8-1.2-5 .2Z"/><path d="M9.5 7.2 8.8 14M14.5 7.2l.7 6.8"/></svg>',
@@ -191,12 +192,14 @@
   let activeOrderBound = false;
   function isOrderActive(o) {
     if (!o) return false;
+    const C = w.HlebnoCart;
     const osSt = String(o.osStatus || o.status || "").toUpperCase();
     if (o.cancelled || osSt === "CANCELLED" || osSt === "DONE") return false;
     const st = C && C.orderStage ? C.orderStage(o) : (typeof o.stage === "number" ? o.stage : 3);
     return st >= 0 && st < 3;
   }
   function findActiveOrder() {
+    const C = w.HlebnoCart;
     if (!C) return null;
     const list = (C.orders ? C.orders() : []) || [];
     const candidates = list.slice();
@@ -212,6 +215,7 @@
     return active[0];
   }
   function shortOrderStatus(order) {
+    const C = w.HlebnoCart;
     const st = C && C.orderStage ? C.orderStage(order) : (typeof order.stage === "number" ? order.stage : 0);
     if (st <= 0) return "Принят";
     if (st === 1) return "Печём";
@@ -262,7 +266,7 @@
     mob.innerHTML =
       '<span class="v-ord-dot" aria-hidden="true"></span>' +
       '<span class="v-ord-txt">' + esc(status) + "</span>" +
-      ICO.chev;
+      ICO.chevRight;
     hdr.classList.add("has-active-ord");
 
     const tools = hdr.querySelector(".tools");
@@ -281,7 +285,7 @@
         '<span class="v-ord-txt">' + esc(status) + "</span>" +
         '<span class="v-ord-sep" aria-hidden="true">·</span>' +
         '<span class="v-ord-code">' + esc(code) + "</span>" +
-        ICO.chev;
+        ICO.chevRight;
     }
 
   }
