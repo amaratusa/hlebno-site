@@ -159,7 +159,9 @@
     const menuBtn = document.querySelector("[data-tab-menu]");
     if (menuBtn) menuBtn.setAttribute("aria-expanded", "true");
     paintTabs();
+    paintDrawerNav();
     paintAccountCard();
+    paintDrawerCart();
     const close = drawer.querySelector(".drawer-close");
     if (close) close.focus();
   }
@@ -185,11 +187,47 @@
     });
   }
   if (closeBtn) closeBtn.addEventListener("click", function () { closeNav({ focus: true }); });
-  if (drawer) {
-    drawer.querySelectorAll("a").forEach(function (a) {
-      a.addEventListener("click", closeNav);
-    });
+  const DW_ICO = {
+    close: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    chev: '<svg class="dw-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>',
+    truck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="5" width="14" height="11" rx="1.5"/><path d="M15 9h4l3 3v4h-7V9Z"/><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="18" r="2"/></svg>',
+    bakery: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.5 2.4 4 4.8 4 7.2a4 4 0 1 1-8 0C8 7.8 9.5 5.4 12 3Z"/><path d="M12 14v7M8 21h8"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+  };
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
+
+  let dwAccountSlot = null;
+  let dwNavSlot = null;
+  let dwCartSlot = null;
+
+  if (drawer) {
+    drawer.classList.add("dw-drawer");
+    if (closeBtn) closeBtn.innerHTML = DW_ICO.close;
+    Array.prototype.slice.call(drawer.children).forEach(function (ch) {
+      if (ch.classList.contains("drawer-top") || ch.classList.contains("winter-snow")) return;
+      ch.remove();
+    });
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "dw-body";
+    bodyEl.innerHTML =
+      '<div class="dw-slot-account" data-dw-account></div>' +
+      '<nav class="dw-group" aria-label="Мобильное меню" data-dw-nav></nav>' +
+      '<div class="dw-slot-cart" data-dw-cart></div>';
+    drawer.appendChild(bodyEl);
+    dwAccountSlot = bodyEl.querySelector("[data-dw-account]");
+    dwNavSlot = bodyEl.querySelector("[data-dw-nav]");
+    dwCartSlot = bodyEl.querySelector("[data-dw-cart]");
+  }
+
   function drawerFocusables() {
     if (!drawer) return [];
     return Array.prototype.filter.call(
@@ -204,6 +242,7 @@
     const navOpen = document.body.classList.contains("nav-open");
     if (e.key === "Escape") {
       if (document.body.classList.contains("loy-qr-open")) return;
+      if (document.body.classList.contains("pw-qr-open")) return;
       if (document.body.classList.contains("cab-sheet-open")) return;
       if (window.HlebnoSheet && window.HlebnoSheet.isOpen()) return;
       if (!navOpen) return;
@@ -226,216 +265,226 @@
     }
   });
 
-  /* Демо-данные плашки кабинета: карта, бонусы, прогресс уровня и статус заказа только для прототипа */
-  var ORDER_STAGES = ["Принят", "Печём", "В пути", "Доставлен"];
-  function greeting() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 12) return "Доброе утро";
-    if (h >= 12 && h < 17) return "Добрый день";
-    if (h >= 17 && h < 23) return "Добрый вечер";
-    return "Доброй ночи";
+  function money(n) {
+    return window.HLEBNO ? window.HLEBNO.money(n) : n + " ₽";
   }
-  function demoOrderStage(order) {
+  function dwOrderStage(order) {
+    if (cart && cart.orderStage) return cart.orderStage(order);
+    if (typeof order.stage === "number") return order.stage;
     const hrs = (Date.now() - (order.at || 0)) / 3600000;
     if (hrs < 1) return 0;
     if (hrs < 3) return 1;
     if (hrs < 6) return 2;
     return 3;
   }
-  function demoEta(order) {
+  function dwOrderEta(order) {
+    if (cart && cart.orderEta) return cart.orderEta(order);
     const eta = (order.at || Date.now()) + 6 * 3600000;
     return new Date(eta).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   }
-  function money(n) {
-    return window.HLEBNO ? window.HLEBNO.money(n) : n + " ₽";
+  function dwIsOrderActive(o) {
+    if (!o) return false;
+    const osSt = String(o.osStatus || o.status || "").toUpperCase();
+    if (o.cancelled || osSt === "CANCELLED" || osSt === "DONE") return false;
+    const st = dwOrderStage(o);
+    return st >= 0 && st < 3;
   }
-  function shortTitle(id) {
-    const p = window.HLEBNO && window.HLEBNO.P[id];
-    if (!p) return id;
-    const t = p.t;
-    if (t.length <= 16) return t;
-    const first = t.split(" ")[0];
-    if (first.length >= 5) return first;
-    return t.split(" ").slice(0, 2).join(" ");
+  function dwFindActiveOrder(orders) {
+    const list = (orders || []).slice();
+    const last = cart && cart.lastOrder ? cart.lastOrder() : null;
+    if (last && !list.some(function (x) { return String(x.id) === String(last.id); })) {
+      list.unshift(last);
+    }
+    const active = list.filter(dwIsOrderActive);
+    if (!active.length) return null;
+    active.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
+    return active[0];
   }
-  function orderSummary(order) {
-    const items = (order && order.items) || [];
-    const parts = [];
-    const take = items.slice(0, 3);
-    take.forEach(function (it) {
-      if (!it || !it.id) return;
-      const name = shortTitle(it.id);
-      parts.push(it.qty > 1 ? name + " ×" + it.qty : name);
-    });
-    if (items.length > 3) parts.push("ещё " + (items.length - 3));
-    return parts.join(", ");
+  function dwShortStatus(order) {
+    const st = dwOrderStage(order);
+    if (st <= 0) return "Принят";
+    if (st === 1) return "Печём";
+    if (st === 2) {
+      const lbl = String(order.osStatusLabel || "");
+      if (order.method === "pickup" || /готов/i.test(lbl)) return "Готов";
+      return "В пути";
+    }
+    return "В работе";
   }
-  function loyaltyHTML(user) {
-    const L = window.HlebnoLoyalty;
-    if (!L) return "";
-    const view = L.state(user);
-    return (
-      '<span class="drawer-loy">' +
-      '<span class="drawer-loy-row">' +
-      L.cardHTML(view, { mini: true }) +
-      '<span class="drawer-loy-text">' +
-      '<span class="drawer-loy-meta" data-loy-open>' + view.level.name + " · " + view.level.pct + "%</span>" +
-      '<span class="drawer-loy-num">•••• ' + view.last4 + " · " + money(view.bonus) + "</span>" +
-      "</span></span>" +
-      L.progressTrackHTML(view, { compact: true }) +
-      "</span>"
-    );
+  function dwOrderProgress(order) {
+    const st = dwOrderStage(order);
+    if (st <= 0) return 24;
+    if (st === 1) return 54;
+    return 82;
   }
-  function stepperHTML(stage) {
-    let dots = "";
-    let labs = "";
-    ORDER_STAGES.forEach(function (name, i) {
-      if (i) {
-        dots += '<span class="seg' + (i <= stage ? " is-done" : "") + '"></span>';
+  function dwOrderSummary(order) {
+    const items = Array.isArray(order && order.items) ? order.items : [];
+    const totalQty = items.reduce(function (s, it) { return s + (Number(it.qty) || 1); }, 0);
+    const names = [];
+    for (let i = 0; i < items.length && names.length < 2; i++) {
+      const it = items[i];
+      const p = window.HLEBNO && window.HLEBNO.P && it.id ? window.HLEBNO.P[it.id] : null;
+      const raw = String(it.t || it.title || (p && p.t) || "").trim();
+      if (raw) {
+        const short = raw.split(/[,.(]/)[0].trim();
+        names.push(names.length === 0 ? short : short.charAt(0).toLowerCase() + short.slice(1));
       }
-      let cls = "dot";
-      if (i < stage) cls += " is-done";
-      if (i === stage) cls += " is-on";
-      dots += '<span class="' + cls + '"></span>';
-      labs += '<span' + (i === stage ? ' class="is-on"' : "") + ">" + name + "</span>";
-    });
-    return '<span class="drawer-steps" aria-hidden="true">' + dots + "</span>" +
-      '<span class="drawer-step-labs">' + labs + "</span>";
+    }
+    const left = names.length ? names.join(" и ") : "Выпечка ладно.";
+    return totalQty ? left + " · " + totalQty + " поз." : left;
   }
+
+  const DW_NAV_ITEMS = [
+    { href: "catalog.html", key: "catalog", label: "Каталог", icon: DW_ICO.grid, accent: true },
+    { href: "delivery.html", key: "delivery", label: "Доставка и оплата", icon: DW_ICO.truck, accent: false },
+    { href: "about.html", key: "about", label: "О пекарне", icon: DW_ICO.bakery, accent: false },
+    { href: "contacts.html", key: "contacts", label: "Контакты и пекарни", icon: DW_ICO.phone, accent: false },
+  ];
+
+  function paintDrawerNav() {
+    if (!dwNavSlot) return;
+    const cur = pageName(location.pathname + location.search).split("?")[0];
+    dwNavSlot.innerHTML = DW_NAV_ITEMS.map(function (it) {
+      const isCur = cur === it.key || (it.key === "catalog" && (cur === "menu" || cur === "product"));
+      return (
+        '<a class="dw-row' + (isCur ? " is-current" : "") + '" href="' + it.href + '"' + (isCur ? ' aria-current="page"' : "") + ">" +
+          '<span class="dw-row-l">' +
+            '<span class="dw-ic' + (it.accent ? "" : " is-muted") + '">' + it.icon + "</span>" +
+            '<span class="dw-row-t">' + it.label + "</span>" +
+          "</span>" +
+          '<span class="dw-row-r">' + DW_ICO.chev + "</span>" +
+        "</a>"
+      );
+    }).join("");
+  }
+
   function paintDrawerCart() {
+    if (!dwCartSlot) return;
     const sum = cart ? cart.subtotal() : 0;
     const count = cart ? cart.count() : 0;
     const lines = cart && count ? cart.lines() : [];
-    const box = document.querySelector("[data-drawer-cart]");
-    document.querySelectorAll("[data-cart-sum]").forEach(function (el) {
-      el.textContent = count > 0 ? money(sum) : "";
-    });
-    document.querySelectorAll("[data-cart-preview]").forEach(function (el) {
-      if (!count) {
-        el.innerHTML = "";
-        return;
-      }
-      el.innerHTML = lines.slice(0, 2).map(function (l) {
-        const src = window.HLEBNO ? window.HLEBNO.img(l.id) : "img/" + l.id + ".jpg";
-        const alt = (l.product && l.product.t) || "";
-        return '<img src="' + src + '" alt="' + alt + '">';
-      }).join("");
-    });
-    document.querySelectorAll("[data-cart-empty]").forEach(function (el) {
-      el.hidden = count > 0;
-      el.textContent = count > 0 ? "" : "Пусто";
-    });
-    document.querySelectorAll("[data-drawer-checkout]").forEach(function (el) {
-      el.hidden = count < 1;
-    });
-    if (box) box.classList.toggle("is-empty", count < 1);
-  }
-  function paintAccountCard() {
-    const card = document.querySelector("[data-account-card]");
-    if (!card) return;
-    if (cart && cart.settleLoyalty) cart.settleLoyalty();
-    const user = cart && cart.auth();
-    const nameEl = card.querySelector("[data-acc-name]");
-    const helloEl = card.querySelector("[data-acc-hello]");
-    const mainEl = card.querySelector("[data-acc-main]");
-    const addrEl = card.querySelector("[data-acc-address]");
-    if (!user) {
-      card.classList.add("is-guest");
-      if (nameEl) nameEl.textContent = "Войти";
-      if (helloEl) helloEl.textContent = "";
-      if (mainEl) {
-        mainEl.innerHTML =
-          '<ul class="drawer-perks">' +
-          "<li>Карта лояльности с бонусами</li>" +
-          "<li>Статус заказа</li>" +
-          "<li>Повтор в один тап</li>" +
-          "</ul>";
-      }
-      if (addrEl) addrEl.textContent = "";
-      card.setAttribute("href", "login.html");
+    if (count < 1) {
+      dwCartSlot.innerHTML =
+        '<a class="dw-cart is-empty" data-drawer-cart href="catalog.html">' +
+          '<span class="dw-cart-empty-l">' +
+            '<span class="dw-ic is-muted">' + DW_ICO.bag + "</span>" +
+            '<span class="dw-cart-empty-t">Корзина пуста</span>' +
+          "</span>" +
+          '<span class="dw-cart-empty-r"><span>В каталог</span>' + DW_ICO.chev + "</span>" +
+        "</a>";
       return;
     }
-    card.classList.remove("is-guest");
-    card.setAttribute("href", "profile.html");
-    if (nameEl) nameEl.textContent = user.name || "Профиль";
-    if (helloEl) helloEl.textContent = greeting();
-    const loy = user;
-    let orderHtml = "";
-    if (cart.ensureDemoOrders) cart.ensureDemoOrders();
-    const list = cart.orders() || [];
-    const stageOf = cart.orderStage || demoOrderStage;
-    const etaOf = cart.orderEta || demoEta;
-    const stages = cart.STAGES || ORDER_STAGES;
-    const active = list.filter(function (o) {
-      return stageOf(o) < 3;
-    })[0];
-    const latest = list[0];
-    if (active) {
-      const stage = stageOf(active);
-      const label = active.code || active.id;
-      orderHtml =
-        '<span class="drawer-ord" data-open-order="' + active.id + '">' +
-        '<span class="drawer-ord-title">Заказ ' + label + " · " + stages[stage] + "</span>" +
-        stepperHTML(stage) +
-        '<span class="drawer-eta">Ожидаем к ' + etaOf(active) + "</span>" +
-        "</span>";
-    } else if (latest) {
-      const sum = orderSummary(latest);
-      const label = latest.code || latest.id;
-      orderHtml =
-        '<span class="drawer-ord" data-open-order="' + latest.id + '">' +
-        '<span class="drawer-ord-title">Заказ ' + label + "</span>" +
-        '<button type="button" class="drawer-repeat" data-repeat-order>Повторить прошлый заказ</button>' +
-        (sum ? '<span class="drawer-ord-sum">' + sum + "</span>" : "") +
-        "</span>";
-    } else {
-      orderHtml = '<span class="drawer-ord">Заказов пока нет</span>';
-    }
-    if (mainEl) mainEl.innerHTML = loyaltyHTML(user) + orderHtml;
-    if (addrEl) {
-      addrEl.textContent = user.address
-        ? user.address
-        : "Адрес доставки не указан";
-    }
+    const thumbs = lines.slice(0, 3).map(function (l) {
+      const src = window.HLEBNO ? window.HLEBNO.img(l.id) : "img/" + l.id + ".jpg";
+      const alt = (l.product && l.product.t) || "";
+      return '<img src="' + escHtml(src) + '" alt="' + escHtml(alt) + '">';
+    }).join("");
+    dwCartSlot.innerHTML =
+      '<div class="dw-cart" data-drawer-cart>' +
+        '<button type="button" class="dw-cart-hit" data-dw-cart-open aria-label="Открыть корзину">' +
+          '<span class="dw-cart-thumbs">' + thumbs + "</span>" +
+          '<span class="dw-cart-info">' +
+            '<span class="dw-cart-cnt">' + count + " " + plural(count) + "</span>" +
+            '<span class="dw-cart-sum">' + escHtml(money(sum)) + "</span>" +
+          "</span>" +
+        "</button>" +
+        '<a class="dw-cart-go" data-drawer-checkout href="cart.html">Оформить</a>' +
+      "</div>";
   }
+
+  function paintAccountCard() {
+    if (!dwAccountSlot) return;
+    if (cart && cart.settleLoyalty) cart.settleLoyalty();
+    const user = cart && cart.auth();
+    if (!user) {
+      dwAccountSlot.innerHTML =
+        '<div class="dw-card is-guest" data-account-card>' +
+          '<div class="dw-card-top">' +
+            '<span class="dw-card-brand">карта ладно<span class="brand-dot">.</span></span>' +
+            '<span class="dw-tier">+200&nbsp;₽ за вход</span>' +
+          "</div>" +
+          '<div class="dw-guest-title">Войти в ладно<span class="brand-dot">.</span></div>' +
+          '<div class="dw-guest-desc">Кэшбэк до 10%, статус заказа в реальном времени и повтор в один тап.</div>' +
+          '<a class="dw-btn-light" href="login.html">Войти</a>' +
+        "</div>";
+      return;
+    }
+
+    const L = window.HlebnoLoyalty;
+    const view = L && L.state ? L.state(user) : null;
+    const bonus = view ? (view.bonus || 0) : 0;
+    const levelName = view && view.level ? view.level.name : "Старт";
+    const levelPct = view && view.level ? view.level.pct : 3;
+    const pct = view ? (view.next ? Math.max(4, Math.min(100, Math.round(view.progress))) : 100) : 4;
+    const progRowHTML = view && view.next
+      ? '<span>До уровня «' + escHtml(view.next.name) + " · " + view.next.pct + '%»</span><b>ещё ' + escHtml(money(view.remain)) + "</b>"
+      : '<span>Максимальный уровень «' + escHtml(levelName) + " · " + levelPct + '%»</span><b>' + levelPct + "% кэшбэк</b>";
+    const initial = (user.name || "П").trim().charAt(0).toUpperCase();
+
+    const cardHTML =
+      '<a class="dw-card" href="profile.html" data-account-card aria-label="Личный кабинет и карта ладно.">' +
+        '<div class="dw-card-top">' +
+          '<span class="dw-user">' +
+            '<span class="dw-av" aria-hidden="true">' + escHtml(initial) + "</span>" +
+            '<span class="dw-who">' +
+              '<span class="dw-name">' + escHtml(user.name || "Профиль") + "</span>" +
+              '<span class="dw-sub">карта ладно<span class="brand-dot">.</span></span>' +
+            "</span>" +
+          "</span>" +
+          '<span class="dw-tier">' + escHtml(levelName) + " · " + levelPct + "%</span>" +
+        "</div>" +
+        '<div class="dw-card-mid">' +
+          '<span class="dw-bal">' + escHtml(money(bonus)) + "</span>" +
+          '<span class="dw-card-go"><span>Кабинет</span>' + DW_ICO.chev + "</span>" +
+        "</div>" +
+        '<div class="dw-prog-row">' + progRowHTML + "</div>" +
+        '<div class="dw-bar" aria-hidden="true"><div class="dw-bar-fill" style="width:' + pct + '%"></div></div>' +
+      "</a>";
+
+    if (cart && cart.ensureDemoOrders) cart.ensureDemoOrders();
+    const orders = (cart && cart.orders && cart.orders()) || [];
+    const active = dwFindActiveOrder(orders);
+    let liveHTML = "";
+    if (active) {
+      const stLabel = dwShortStatus(active);
+      const eta = dwOrderEta(active);
+      const rightBadge = eta ? ("к " + eta) : stLabel;
+      const code = active.code || active.id;
+      liveHTML =
+        '<a class="dw-live" href="order.html?id=' + encodeURIComponent(active.id) + '" data-open-order="' + escHtml(active.id) + '" aria-label="Активный заказ ' + escHtml(code) + ", " + escHtml(stLabel) + '. Открыть">' +
+          '<span class="dw-live-left">' +
+            '<span class="dw-pulse" aria-hidden="true"></span>' +
+            '<span class="dw-live-info">' +
+              '<span class="dw-live-title">Заказ ' + escHtml(code) + " · " + escHtml(stLabel) + "</span>" +
+              '<span class="dw-live-sub">' + escHtml(dwOrderSummary(active)) + "</span>" +
+            "</span>" +
+          "</span>" +
+          '<span class="dw-live-eta"><span>' + escHtml(rightBadge) + "</span>" + DW_ICO.chev + "</span>" +
+          '<span class="dw-live-prog" style="width:' + dwOrderProgress(active) + '%" aria-hidden="true"></span>' +
+        "</a>";
+    }
+
+    dwAccountSlot.innerHTML = cardHTML + liveHTML;
+  }
+
+  paintDrawerNav();
   paintAccountCard();
   paintDrawerCart();
 
-  const drawerCart = document.querySelector("[data-drawer-cart]");
-  if (drawerCart) {
-    drawerCart.addEventListener("click", function (e) {
-      if (e.target.closest("[data-drawer-checkout]")) {
-        closeNav();
-        return;
-      }
-      closeNav();
-      if (window.HlebnoSheet) window.HlebnoSheet.open();
-      else location.href = "cart.html";
-    });
-  }
   if (drawer) {
     drawer.addEventListener("click", function (e) {
-      const rpt = e.target.closest("[data-repeat-order]");
-      if (rpt) {
+      const openCartBtn = e.target.closest("[data-dw-cart-open]");
+      if (openCartBtn) {
         e.preventDefault();
-        e.stopPropagation();
-        const last = (cart.orders() || [])[0];
-        if (!last || !last.items) return;
-        last.items.forEach(function (it) {
-          if (it.id && it.qty) cart.add(it.id, it.qty);
-        });
         closeNav();
         if (window.HlebnoSheet) window.HlebnoSheet.open();
+        else location.href = "cart.html";
         return;
       }
-      const go = e.target.closest("[data-open-order]");
-      if (!go) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const id = go.getAttribute("data-open-order");
-      if (!id) return;
-      closeNav();
-      location.href = "order.html?id=" + encodeURIComponent(id);
+      const link = e.target.closest("a[href]");
+      if (link) {
+        closeNav();
+      }
     });
   }
 

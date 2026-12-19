@@ -4954,3 +4954,537 @@ body.pw-qr-open{overflow:hidden}
 }
 
 @media (max-width:768px){body.s3-profile-page .ft{display:none}}
+
+/* ==========================================================================
+   Бургер-меню — Apple Wallet + Liquid Glass (19.12.2026)
+   ========================================================================== */
+.drawer.dw-drawer,
+body.lg-theme .drawer.dw-drawer{
+  background:
+    radial-gradient(circle at 86% 6%, rgba(195,77,37,.28) 0%, rgba(195,77,37,.08) 32%, transparent 62%),
+    radial-gradient(circle at 12% 92%, rgba(233,201,166,.08) 0%, transparent 50%),
+    rgba(22,15,13,.96);
+  -webkit-backdrop-filter:blur(30px) saturate(1.25);
+  backdrop-filter:blur(30px) saturate(1.25);
+  padding:calc(8px + env(safe-area-inset-top, 0px)) 16px calc(16px + var(--tabbar-h, 58px) + var(--tabbar-gap, 10px) + env(safe-area-inset-bottom, 0px));
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+.drawer.dw-drawer .drawer-top{
+  height:56px;
+  padding:0 2px;
+  margin-bottom:8px;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.drawer.dw-drawer .drawer-top .logo{
+  font-size:24px;
+  font-weight:700;
+  letter-spacing:-.04em;
+  color:#F4EFE6;
+  text-decoration:none;
+}
+.drawer.dw-drawer .drawer-top .logo .brand-dot{color:#C34D25;margin-left:0}
+.drawer.dw-drawer .drawer-close{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.14);
+  color:rgba(244,239,230,.88);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease, background-color .15s ease, color .15s ease;
+}
+.drawer.dw-drawer .drawer-close:active{transform:scale(.94)}
+@media (hover:hover) and (pointer:fine){
+  .drawer.dw-drawer .drawer-close:hover{background:rgba(244,239,230,.14);color:#FFFDF9}
+}
+
+.drawer.dw-drawer .dw-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:2px 0 6px;
+}
+.drawer.dw-drawer .dw-slot-account{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  flex:0 0 auto;
+}
+.drawer.dw-drawer .dw-slot-cart{flex:0 0 auto}
+
+/* 1. Тактильная карточка пользователя / карта ладно. */
+.drawer.dw-drawer .dw-card{
+  position:relative;
+  display:block;
+  text-decoration:none;
+  color:#F4EFE6;
+  border-radius:26px;
+  padding:16px 18px 15px;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(226,122,82,.52) 0%, rgba(195,77,37,.16) 38%, transparent 66%),
+    radial-gradient(circle at 12% 96%, rgba(233,201,166,.14) 0%, transparent 55%),
+    linear-gradient(148deg, rgba(64,38,28,.88) 0%, rgba(34,22,18,.92) 100%);
+  border:1px solid rgba(244,239,230,.19);
+  box-shadow:0 18px 36px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.24);
+  -webkit-backdrop-filter:blur(24px) saturate(1.25);
+  backdrop-filter:blur(24px) saturate(1.25);
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease, border-color .18s ease;
+}
+.drawer.dw-drawer a.dw-card:active{transform:scale(.99)}
+.drawer.dw-drawer .dw-card-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+}
+.drawer.dw-drawer .dw-user{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.drawer.dw-drawer .dw-av{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  flex:0 0 38px;
+  background:linear-gradient(135deg, rgba(226,122,82,.38), rgba(244,239,230,.12));
+  border:1px solid rgba(244,239,230,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:16px;
+  font-weight:700;
+  color:#F4EFE6;
+}
+.drawer.dw-drawer .dw-who{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.drawer.dw-drawer .dw-name{
+  font-size:17px;
+  font-weight:700;
+  letter-spacing:-.025em;
+  line-height:1.15;
+  color:#F4EFE6;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.drawer.dw-drawer .dw-sub{
+  font-size:12px;
+  color:rgba(244,239,230,.64);
+  margin-top:2px;
+}
+.drawer.dw-drawer .dw-sub .brand-dot,
+.drawer.dw-drawer .dw-card-brand .brand-dot,
+.drawer.dw-drawer .dw-guest-title .brand-dot{color:#C34D25;margin-left:0}
+.drawer.dw-drawer .dw-tier{
+  padding:5px 11px;
+  border-radius:999px;
+  background:rgba(244,239,230,.12);
+  border:1px solid rgba(244,239,230,.18);
+  font-size:12px;
+  font-weight:600;
+  color:#F4EFE6;
+  white-space:nowrap;
+  flex:0 0 auto;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+.drawer.dw-drawer .dw-card-mid{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+}
+.drawer.dw-drawer .dw-bal{
+  font-size:34px;
+  font-weight:700;
+  letter-spacing:-.04em;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+  color:#F4EFE6;
+}
+.drawer.dw-drawer .dw-card-go{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  font-size:12.5px;
+  font-weight:600;
+  color:rgba(244,239,230,.72);
+  white-space:nowrap;
+}
+.drawer.dw-drawer .dw-prog-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  font-size:11.5px;
+  color:rgba(244,239,230,.64);
+  margin-bottom:6px;
+}
+.drawer.dw-drawer .dw-prog-row b{
+  color:#F4EFE6;
+  font-weight:600;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.drawer.dw-drawer .dw-bar{
+  height:5px;
+  border-radius:999px;
+  background:rgba(244,239,230,.12);
+  overflow:hidden;
+}
+.drawer.dw-drawer .dw-bar-fill{
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg, #C34D25, #F0B68A);
+  transition:width .35s ease;
+}
+
+/* Гостевая карточка */
+.drawer.dw-drawer .dw-card.is-guest{padding:17px 18px 18px}
+.drawer.dw-drawer .dw-card-brand{
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:-.03em;
+  color:#F4EFE6;
+}
+.drawer.dw-drawer .dw-guest-title{
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:-.03em;
+  line-height:1.15;
+  color:#F4EFE6;
+  margin:0 0 6px;
+}
+.drawer.dw-drawer .dw-guest-desc{
+  font-size:13px;
+  line-height:1.42;
+  color:rgba(244,239,230,.68);
+  margin:0 0 14px;
+}
+.drawer.dw-drawer .dw-btn-light{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:44px;
+  padding:10px 16px;
+  border-radius:16px;
+  background:#F4EFE6;
+  color:#1A120F;
+  font-size:14.5px;
+  font-weight:700;
+  text-decoration:none;
+  box-shadow:0 10px 22px rgba(0,0,0,.28);
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease, background-color .15s ease;
+}
+.drawer.dw-drawer .dw-btn-light:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){
+  .drawer.dw-drawer .dw-btn-light:hover{background:#FFFDF9}
+}
+
+/* 2. Живая капсула активного заказа */
+.drawer.dw-drawer .dw-live{
+  position:relative;
+  overflow:hidden;
+  border-radius:20px;
+  padding:11px 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  text-decoration:none;
+  color:#F4EFE6;
+  background:linear-gradient(135deg, rgba(195,77,37,.22) 0%, rgba(244,239,230,.06) 100%);
+  border:1px solid rgba(226,122,82,.34);
+  box-shadow:0 10px 22px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.15);
+  -webkit-backdrop-filter:blur(22px);
+  backdrop-filter:blur(22px);
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease, border-color .18s ease;
+}
+.drawer.dw-drawer .dw-live:active{transform:scale(.99)}
+.drawer.dw-drawer .dw-live-left{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.drawer.dw-drawer .dw-pulse{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  flex:0 0 8px;
+  background:#E87447;
+  box-shadow:0 0 0 4px rgba(232,116,71,.22);
+  animation:vOrdPulse 2.2s ease-out infinite;
+}
+.drawer.dw-drawer .dw-live-info{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.drawer.dw-drawer .dw-live-title{
+  font-size:13.5px;
+  font-weight:650;
+  color:#F4EFE6;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.drawer.dw-drawer .dw-live-sub{
+  font-size:11.5px;
+  color:rgba(244,239,230,.62);
+  margin-top:1px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.drawer.dw-drawer .dw-live-eta{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  flex:0 0 auto;
+  font-size:12.5px;
+  font-weight:650;
+  color:#F4EFE6;
+  background:rgba(244,239,230,.10);
+  padding:5px 9px;
+  border-radius:999px;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.drawer.dw-drawer .dw-live-eta .dw-chev{
+  width:14px;
+  height:14px;
+  color:rgba(244,239,230,.78);
+  margin-right:-2px;
+}
+.drawer.dw-drawer .dw-live-prog{
+  position:absolute;
+  left:0;
+  bottom:0;
+  height:2.5px;
+  background:linear-gradient(90deg, #C34D25, #F2B588);
+}
+
+/* 3. Сгруппированная iOS-навигация (сбрасываем старый .drawer nav) */
+.drawer.dw-drawer nav.dw-group{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0;
+  flex:0 0 auto;
+  border-radius:22px;
+  overflow:hidden;
+  background:linear-gradient(155deg, rgba(244,239,230,.09) 0%, rgba(244,239,230,.04) 100%);
+  -webkit-backdrop-filter:blur(26px);
+  backdrop-filter:blur(26px);
+  border:1px solid rgba(244,239,230,.13);
+  box-shadow:0 14px 30px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.drawer.dw-drawer nav.dw-group a.dw-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 14px;
+  min-height:50px;
+  position:relative;
+  text-decoration:none;
+  color:#F4EFE6;
+  font-size:14.5px;
+  font-weight:550;
+  letter-spacing:-.01em;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .15s ease;
+}
+.drawer.dw-drawer nav.dw-group a.dw-row + a.dw-row::before{
+  content:"";
+  position:absolute;
+  left:58px;
+  right:14px;
+  top:0;
+  height:1px;
+  background:rgba(244,239,230,.08);
+}
+.drawer.dw-drawer nav.dw-group a.dw-row:active{background:rgba(244,239,230,.06)}
+.drawer.dw-drawer nav.dw-group a.dw-row.is-current{background:rgba(244,239,230,.05)}
+.drawer.dw-drawer .dw-row-l{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+.drawer.dw-drawer .dw-ic{
+  width:32px;
+  height:32px;
+  border-radius:10px;
+  flex:0 0 32px;
+  background:rgba(244,239,230,.08);
+  border:1px solid rgba(244,239,230,.10);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#E89672;
+}
+.drawer.dw-drawer .dw-ic.is-muted{color:rgba(244,239,230,.74)}
+.drawer.dw-drawer .dw-row-t{
+  font-size:14.5px;
+  font-weight:550;
+  color:#F4EFE6;
+  line-height:1.2;
+}
+.drawer.dw-drawer .dw-row-r{
+  display:inline-flex;
+  align-items:center;
+  flex:0 0 auto;
+  color:rgba(244,239,230,.42);
+}
+
+/* 4. Горизонтальная стеклянная карточка корзины */
+.drawer.dw-drawer .dw-cart{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:11px 14px;
+  border-radius:22px;
+  text-decoration:none;
+  color:#F4EFE6;
+  background:linear-gradient(155deg, rgba(244,239,230,.09) 0%, rgba(244,239,230,.04) 100%);
+  -webkit-backdrop-filter:blur(26px);
+  backdrop-filter:blur(26px);
+  border:1px solid rgba(244,239,230,.13);
+  box-shadow:0 14px 30px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.14);
+  -webkit-tap-highlight-color:transparent;
+}
+.drawer.dw-drawer a.dw-cart.is-empty{
+  min-height:54px;
+  transition:background-color .15s ease, transform .15s ease;
+}
+.drawer.dw-drawer a.dw-cart.is-empty:active{transform:scale(.99);background:rgba(244,239,230,.07)}
+.drawer.dw-drawer .dw-cart-empty-l{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+.drawer.dw-drawer .dw-cart-empty-t{
+  font-size:14.5px;
+  font-weight:550;
+  color:rgba(244,239,230,.82);
+}
+.drawer.dw-drawer .dw-cart-empty-r{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:13.5px;
+  font-weight:600;
+  color:#E89672;
+  white-space:nowrap;
+}
+.drawer.dw-drawer .dw-cart-hit{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:none;
+  border:0;
+  padding:0;
+  text-align:left;
+  color:#F4EFE6;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.drawer.dw-drawer .dw-cart-thumbs{
+  display:flex;
+  align-items:center;
+  flex:0 0 auto;
+}
+.drawer.dw-drawer .dw-cart-thumbs img{
+  width:36px;
+  height:36px;
+  border-radius:10px;
+  object-fit:cover;
+  border:1.5px solid rgba(22,15,13,.85);
+  box-shadow:0 4px 10px rgba(0,0,0,.30);
+  background:rgba(244,239,230,.08);
+}
+.drawer.dw-drawer .dw-cart-thumbs img + img{margin-left:-10px}
+.drawer.dw-drawer .dw-cart-info{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.drawer.dw-drawer .dw-cart-cnt{
+  font-size:12px;
+  color:rgba(244,239,230,.58);
+  line-height:1.2;
+}
+.drawer.dw-drawer .dw-cart-sum{
+  font-size:16px;
+  font-weight:700;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+  color:#F4EFE6;
+  line-height:1.2;
+  margin-top:2px;
+}
+.drawer.dw-drawer .dw-cart-go{
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:10px 16px;
+  border-radius:999px;
+  background:linear-gradient(180deg, #CF562D 0%, #B8451F 100%);
+  color:#FFFDF9;
+  font-size:13.5px;
+  font-weight:700;
+  text-decoration:none;
+  box-shadow:0 8px 20px rgba(195,77,37,.40), inset 0 1px 0 rgba(255,255,255,.22);
+  white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease;
+}
+.drawer.dw-drawer .dw-cart-go:active{transform:scale(.96)}
+
+@media (min-width:769px){
+  .drawer.dw-drawer{
+    align-items:center;
+    padding:20px 24px 32px;
+  }
+  .drawer.dw-drawer .drawer-top,
+  .drawer.dw-drawer .dw-body{
+    width:100%;
+    max-width:440px;
+  }
+}
