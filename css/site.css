@@ -4963,7 +4963,7 @@ body.lg-theme .drawer.dw-drawer{
   background:
     radial-gradient(circle at 86% 6%, rgba(195,77,37,.28) 0%, rgba(195,77,37,.08) 32%, transparent 62%),
     radial-gradient(circle at 12% 92%, rgba(233,201,166,.08) 0%, transparent 50%),
-    rgba(22,15,13,.96);
+    #160F0D;
   -webkit-backdrop-filter:blur(30px) saturate(1.25);
   backdrop-filter:blur(30px) saturate(1.25);
   padding:calc(8px + env(safe-area-inset-top, 0px)) 16px calc(16px + var(--tabbar-h, 58px) + var(--tabbar-gap, 10px) + env(safe-area-inset-bottom, 0px));
