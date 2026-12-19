@@ -5488,3 +5488,9 @@ body.lg-theme .drawer.dw-drawer{
     max-width:440px;
   }
 }
+
+/* Главная: шапка и поиск — один цельный блок без шва и пустой полосы */
+body.lg-theme.home .hdr{background:#160F0D;box-shadow:none;border-bottom:0}
+body.lg-theme.home .v-search-wrap{background:#160F0D;padding-top:2px;padding-bottom:10px;box-shadow:0 10px 16px -6px rgba(22,15,13,.9)}
+body.lg-theme.home .v-search-wrap.is-search-hidden{box-shadow:none}
+
