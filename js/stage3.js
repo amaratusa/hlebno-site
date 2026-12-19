@@ -112,188 +112,396 @@
   }
   function paintQuick() { if (w.HlebnoQuick) w.HlebnoQuick.paint(); }
 
-  /* ——————————————————— 1. Профиль ——————————————————— */
+  /* ——————————————————— 1. Профиль (Вариант 1: Apple Wallet и воздух) ——————————————————— */
   const PICO = {
-    qr: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3"/></svg>',
-    chev: '<svg class="pf-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
-    out: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3"/></svg>',
+    chev: '<svg class="pw-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    truck: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="5" width="14" height="11" rx="1.5"/><path d="M15 9h4l3 3v4h-7V9Z"/><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="18" r="2"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    out: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
   };
+  const WALLET_LEVELS = [
+    { id: "myakish", name: "Старт", pct: 3, minSpend: 0 },
+    { id: "korochka", name: "Свой", pct: 5, minSpend: 15000 },
+    { id: "zakvaska", name: "Про", pct: 10, minSpend: 50000 },
+  ];
   function pluralRu(n, one, few, many) { return plural(n, one, few, many); }
+  function isOrderActive(o) {
+    if (!o) return false;
+    const osSt = String(o.osStatus || o.status || "").toUpperCase();
+    if (o.cancelled || osSt === "CANCELLED" || osSt === "DONE") return false;
+    const st = C.orderStage ? C.orderStage(o) : (typeof o.stage === "number" ? o.stage : 3);
+    return st >= 0 && st < 3;
+  }
+  function findActiveOrder(orders) {
+    const candidates = (orders || []).slice();
+    const last = C.lastOrder ? C.lastOrder() : null;
+    if (last && !candidates.some(function (x) { return String(x.id) === String(last.id); })) {
+      candidates.unshift(last);
+    }
+    const active = candidates.filter(isOrderActive);
+    if (!active.length) return null;
+    active.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
+    return active[0];
+  }
+  function shortOrderStatus(order) {
+    const st = C.orderStage ? C.orderStage(order) : (typeof order.stage === "number" ? order.stage : 0);
+    if (st <= 0) return "Принят";
+    if (st === 1) return "Печём";
+    if (st === 2) {
+      const lbl = String(order.osStatusLabel || "");
+      if (order.method === "pickup" || /готов/i.test(lbl)) return "Готов";
+      return "В пути";
+    }
+    return "В работе";
+  }
+  function orderProgressPct(order) {
+    const st = C.orderStage ? C.orderStage(order) : 0;
+    if (st <= 0) return 24;
+    if (st === 1) return 54;
+    return 82;
+  }
+  function orderItemsSummary(order) {
+    const items = Array.isArray(order && order.items) ? order.items : [];
+    const totalQty = items.reduce(function (s, it) { return s + (Number(it.qty) || 1); }, 0);
+    const names = [];
+    for (let i = 0; i < items.length && names.length < 2; i++) {
+      const it = items[i];
+      const p = H.P && it.id ? H.P[it.id] : null;
+      const raw = String(it.t || it.title || (p && p.t) || "").trim();
+      if (raw) {
+        const short = raw.split(/[,.(]/)[0].trim();
+        names.push(names.length === 0 ? short : short.charAt(0).toLowerCase() + short.slice(1));
+      }
+    }
+    const left = names.length ? names.join(" и ") : "Выпечка ладно.";
+    return totalQty ? left + " · " + totalQty + " поз." : left;
+  }
+  function buildWalletQrSvg(payload) {
+    const size = 196;
+    const pad = 16;
+    let body = "";
+    if (typeof w.qrcode === "function") {
+      try {
+        const qr = w.qrcode(0, "H");
+        qr.addData(String(payload || "ladno:card"));
+        qr.make();
+        const count = qr.getModuleCount();
+        const cell = (size - pad * 2) / count;
+        const midLo = Math.floor(count / 2) - 3;
+        const midHi = Math.ceil(count / 2) + 2;
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (!qr.isDark(r, c)) continue;
+            if (r >= midLo && r <= midHi && c >= midLo && c <= midHi) continue;
+            const x = (pad + c * cell).toFixed(2);
+            const y = (pad + r * cell).toFixed(2);
+            const wCell = (cell + 0.12).toFixed(2);
+            const rx = Math.min(cell * 0.28, 1.8).toFixed(2);
+            body += '<rect x="' + x + '" y="' + y + '" width="' + wCell + '" height="' + wCell + '" rx="' + rx + '" fill="#1A120F"/>';
+          }
+        }
+      } catch (err) {
+        body = "";
+      }
+    }
+    return '<svg viewBox="0 0 196 196" width="188" height="188" role="img" aria-label="QR-код карты ладно.">' +
+      '<rect width="196" height="196" rx="18" fill="#F4EFE6"/>' +
+      body +
+      '<rect x="80" y="80" width="36" height="36" rx="10" fill="#F4EFE6"/>' +
+      '<rect x="84" y="84" width="28" height="28" rx="8" fill="#C34D25"/>' +
+      '<text x="98" y="103" text-anchor="middle" font-family="Onest, -apple-system, sans-serif" font-weight="800" font-size="14" fill="#F4EFE6">л.</text>' +
+      "</svg>";
+  }
+
+  let pwQrRoot = null;
+  let pwQrWake = null;
+  let pwQrLastFocus = null;
+  function releasePwWake() {
+    if (pwQrWake) { try { pwQrWake.release(); } catch (e) {} pwQrWake = null; }
+  }
+  function requestPwWake() {
+    if (!navigator.wakeLock || !navigator.wakeLock.request) return;
+    navigator.wakeLock.request("screen").then(function (lock) {
+      pwQrWake = lock;
+      lock.addEventListener("release", function () { if (pwQrWake === lock) pwQrWake = null; });
+    }).catch(function () {});
+  }
+  function closeWalletQr() {
+    if (!pwQrRoot || pwQrRoot.hidden) return;
+    pwQrRoot.classList.remove("is-open");
+    pwQrRoot.hidden = true;
+    pwQrRoot.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("pw-qr-open");
+    releasePwWake();
+    if (pwQrLastFocus && typeof pwQrLastFocus.focus === "function") {
+      try { pwQrLastFocus.focus(); } catch (e) {}
+    }
+    pwQrLastFocus = null;
+  }
+  function ensureWalletQrRoot() {
+    if (pwQrRoot) return pwQrRoot;
+    pwQrRoot = document.createElement("div");
+    pwQrRoot.className = "pw-qr-overlay";
+    pwQrRoot.hidden = true;
+    pwQrRoot.setAttribute("aria-hidden", "true");
+    pwQrRoot.innerHTML =
+      '<div class="pw-qr-backdrop" data-pw-qr-close></div>' +
+      '<div class="pw-qr-sheet" role="dialog" aria-modal="true" aria-labelledby="pw-qr-title">' +
+        '<div class="pw-qr-handle" aria-hidden="true"></div>' +
+        '<div class="pw-qr-head">' +
+          '<div><div class="pw-qr-title" id="pw-qr-title">карта ладно<span class="brand-dot">.</span></div>' +
+          '<div class="pw-qr-sub">Покажите QR бариста на кассе</div></div>' +
+          '<button type="button" class="pw-qr-close" data-pw-qr-close aria-label="Закрыть">' + PICO.close + "</button>" +
+        "</div>" +
+        '<div class="pw-qr-wrap" data-pw-qr-code></div>' +
+        '<div class="pw-qr-meta" data-pw-qr-meta></div>' +
+        '<div class="pw-qr-tiers" data-pw-qr-tiers></div>' +
+        '<div class="pw-qr-note">Списание до 50% от суммы заказа в пекарне и онлайн</div>' +
+        '<button type="button" class="pw-qr-done" data-pw-qr-close>Готово</button>' +
+      "</div>";
+    document.body.appendChild(pwQrRoot);
+    pwQrRoot.addEventListener("click", function (e) {
+      if (e.target.closest("[data-pw-qr-close]")) {
+        e.preventDefault();
+        closeWalletQr();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && pwQrRoot && !pwQrRoot.hidden) {
+        e.preventDefault();
+        closeWalletQr();
+      }
+    });
+    return pwQrRoot;
+  }
+  function openWalletQr(user) {
+    if (!user) return;
+    const L = w.HlebnoLoyalty;
+    const view = L && L.state ? L.state(user) : null;
+    const bonus = view ? (view.bonus || 0) : 0;
+    const spend = view ? (view.spend || 0) : 0;
+    const curLevel = (view && view.level) ? view.level : WALLET_LEVELS[0];
+    const levels = (L && Array.isArray(L.LEVELS) && L.LEVELS.length) ? L.LEVELS : WALLET_LEVELS;
+    const curIdx = Math.max(0, levels.findIndex(function (lv) { return lv.id === curLevel.id || lv.name === curLevel.name; }));
+    const payload = (view && view.payload) || ("ladno:card:" + (user.phone || user.id || "guest"));
+
+    const root = ensureWalletQrRoot();
+    pwQrLastFocus = document.activeElement;
+    const codeBox = root.querySelector("[data-pw-qr-code]");
+    if (codeBox) codeBox.innerHTML = buildWalletQrSvg(payload);
+    const metaBox = root.querySelector("[data-pw-qr-meta]");
+    if (metaBox) {
+      metaBox.innerHTML =
+        '<span>Баланс: <b>' + money(bonus) + "</b></span>" +
+        '<span aria-hidden="true">·</span>' +
+        '<span>Уровень: <b>' + esc(curLevel.name) + " " + curLevel.pct + "%</b></span>";
+    }
+    const tiersBox = root.querySelector("[data-pw-qr-tiers]");
+    if (tiersBox) {
+      tiersBox.innerHTML = levels.map(function (lv, idx) {
+        let status = "";
+        if (idx === curIdx) status = "Текущий";
+        else if (idx < curIdx) status = "Пройден";
+        else status = "Ещё " + money(Math.max(0, lv.minSpend - spend));
+        return '<div class="pw-tier-box' + (idx === curIdx ? " is-on" : "") + '">' +
+          '<div class="pw-tier-n">' + esc(lv.name) + "</div>" +
+          '<div class="pw-tier-p">' + lv.pct + "%</div>" +
+          '<div class="pw-tier-s">' + status + "</div>" +
+          "</div>";
+      }).join("");
+    }
+    root.hidden = false;
+    root.setAttribute("aria-hidden", "false");
+    root.classList.add("is-open");
+    document.body.classList.add("pw-qr-open");
+    requestPwWake();
+    const closeBtn = root.querySelector(".pw-qr-close");
+    if (closeBtn) closeBtn.focus();
+  }
+
   function renderProfile() {
     const root = document.querySelector("[data-cabinet]");
     if (!root) return;
     const user = C.auth();
     const L = w.HlebnoLoyalty;
-    let bonus = DEMO_BONUS, levelName = "Свой", levelPct = 5, orders = [], view = null;
-    if (user) {
-      if (C.ensureDemoOrders) C.ensureDemoOrders();
-      if (C.settleLoyalty) C.settleLoyalty();
-      view = L && L.state ? L.state(user) : null;
-      bonus = view ? view.bonus || 0 : 0;
-      levelName = view && view.level ? view.level.name : levelName;
-      levelPct = view && view.level ? view.level.pct : levelPct;
-      orders = C.orders() || [];
-    }
-    /* Заказ «в работе» — первый заказ, который ещё не доставлен (этап < 3). */
-    const active = orders.filter(function (o) {
-      return C.orderStage ? C.orderStage(o) < 3 : false;
-    })[0];
-    const login = function (href) { return user ? href : "login.html?next=" + encodeURIComponent(href); };
-
-    /* Шапка профиля */
-    const settingsHref = login("settings.html");
-    const gearBtn = '<a class="pf-gear" href="' + settingsHref + '" aria-label="Настройки">' + ICO.gear + "</a>";
-    const who = user
-      ? '<div class="pf-head"><span class="pf-ava" aria-hidden="true">' + esc((user.name || "П").trim().charAt(0).toUpperCase()) + "</span>" +
-        '<span class="pf-who"><b>' + esc(user.name || "Профиль") + "</b><span class=\"pf-phone\">" +
-        esc(user.phone && C.formatPhone ? C.formatPhone(user.phone) : "Демо-аккаунт") + "</span>" +
-        '<span class="pf-club"><i aria-hidden="true"></i>карта ладно<span class="brand-dot">.</span> · уровень ' + esc(levelName) + "</span></span>" +
-        gearBtn + "</div>"
-      : '<div class="pf-head"><span class="pf-ava is-guest" aria-hidden="true">' + ICO.user + "</span>" +
-        '<span class="pf-who"><b>Демо-профиль</b><span class="pf-phone">Войдите, чтобы видеть заказы и бонусы</span></span>' +
-        '<a class="s3-login" href="login.html?next=profile.html">Войти</a></div>';
-
-    /* Карта лояльности «карта ладно.» */
-    let progHTML;
-    const SEG = 20;
-    function segBar(pct) {
-      const filled = pct >= 100 ? SEG : pct > 0 ? Math.max(1, Math.round(pct / 100 * SEG)) : 0;
-      let h = '<span class="pf-segs" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Прогресс до следующего уровня">';
-      for (let i = 0; i < SEG; i++) h += '<i class="' + (i < filled ? "is-on" : "") + '"></i>';
-      return h + "</span>";
-    }
-    if (view) {
-      const pct = view.next ? Math.round(view.progress) : 100;
-      progHTML = '<span class="pf-loy-prow"><span class="pf-tag">' + (view.next ? "До уровня «" + esc(view.next.name) + "»" : "Максимальный уровень") + '</span><span class="pf-loy-ppct">' + pct + "%</span></span>" +
-        segBar(pct) +
-        '<span class="pf-loy-hint">' + esc(view.hint) + "</span>";
-    } else {
-      progHTML = '<span class="pf-loy-prow"><span class="pf-tag">Прогресс</span></span>' + segBar(0) +
-        '<span class="pf-loy-hint">Войдите, чтобы копить бонусы · мок</span>';
-    }
-    const qrBtn = user
-      ? '<span class="pf-loy-qr">' + PICO.qr + "<span>QR на кассе</span></span>"
-      : '<a class="pf-loy-qr" href="login.html?next=profile.html">' + PICO.qr + "<span>Войти</span></a>";
-    const loyLevelId = view && view.level ? view.level.id : user ? "myakish" : "korochka";
-    const loyIdx = { myakish: "01", korochka: "02", zakvaska: "03" }[loyLevelId] || "01";
-    const loyTech = (function () {
-      let dots = "";
-      for (let y = 8; y <= 400; y += 10) for (let x = 6; x <= 640; x += 10) dots += "M" + x + " " + y + "h.01";
-      let ticks = "";
-      for (let x = 20; x <= 620; x += 10) ticks += "M" + x + " 0v" + (x % 50 === 20 ? 7 : 3.5);
-      return '<span class="pf-loy-tech" aria-hidden="true"><svg viewBox="0 0 640 400" preserveAspectRatio="none" focusable="false">' +
-        '<path class="pf-loy-dots" d="' + dots + '" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
-        '<path class="pf-loy-ticks" d="' + ticks + '" stroke-width=".8" fill="none"/>' +
-        '<g class="pf-loy-cross" stroke-width=".8" fill="none"><path d="M470 150h12M476 144v12"/><path d="M150 250h12M156 244v12"/></g>' +
-        "</svg></span>";
-    })();
-    const loyChip = '<span class="pf-loy-chip" aria-hidden="true"><svg viewBox="0 0 34 26" focusable="false">' +
-      '<rect class="pf-chip-body" x=".6" y=".6" width="32.8" height="24.8" rx="4.2"/>' +
-      '<g class="pf-chip-lines" fill="none" stroke-width="1"><path d="M0 8.6h10.5M0 17.4h10.5M23.5 8.6H34M23.5 17.4H34"/>' +
-      '<path d="M10.5 0v26M23.5 0v26"/><rect x="10.5" y="8.6" width="13" height="8.8" rx="1.6"/></g></svg></span>';
-    const loyNfc = '<span class="pf-loy-nfc" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
-      '<circle cx="3" cy="10" r="1.2" fill="currentColor" stroke="none"/><path d="M7 6.2a5.4 5.4 0 0 1 0 7.6"/>' +
-      '<path d="M10.4 3.4a9.4 9.4 0 0 1 0 13.2"/><path d="M13.8 .8a13.2 13.2 0 0 1 0 18.4"/></svg></span>';
-    const loyTag = user ? "button" : "div";
-    const loyaltyCard = "<" + loyTag + (user ? ' type="button" data-s3-qr aria-label="карта ладно., уровень «' + esc(levelName) + '», демо. Показать QR для кассы"' : "") + ' class="pf-loy is-' + loyLevelId + '">' + loyTech +
-      '<span class="pf-loy-top"><span class="pf-loy-brand">ладно<span class="brand-dot">.</span></span>' +
-      '<span class="pf-loy-badge">' + esc(levelName) + " · " + levelPct + "%</span>" +
-      '<span class="pf-loy-idx" aria-hidden="true">CARD // <b>' + loyIdx + "</b></span>" +
-      (view && view.last4 ? '<span class="pf-loy-num">•••• ' + esc(view.last4) + "</span>" : '<span class="pf-loy-num">Демо</span>') + "</span>" +
-      '<span class="pf-loy-hw">' + loyChip + loyNfc + '<span class="pf-loy-hwtxt">карта ладно<span class="brand-dot">.</span> · LOYALTY CARD</span></span>' +
-      '<span class="pf-loy-mid"><span class="pf-loy-bal"><small>Баланс бонусов</small><b>' + money(bonus) + "</b>" +
-      '<span class="pf-loy-lvl">Кешбэк ' + levelPct + "% с каждого заказа" + (user ? "" : " · мок") + "</span></span>" +
-      qrBtn + "</span>" +
-      '<span class="pf-loy-prog">' + progHTML + "</span>" +
-      "</" + loyTag + ">";
-
-    /* Активный заказ или промо первого заказа */
-    let orderCard;
-    if (active) {
-      const stage = C.orderStage(active);
-      const names = C.STAGES || ["Принят", "Печём", "В пути", "Доставлен"];
-      const pickup = active.method === "pickup";
-      let steps = '<span class="pf-steps" aria-hidden="true">';
-      names.forEach(function (n, i) {
-        steps += '<span class="pf-step' + (i < stage ? " is-done" : i === stage ? " is-on" : "") + '"><i></i><em><u>0' + (i + 1) + "</u>" + esc(n) + "</em></span>";
-      });
-      steps += "</span>";
-
-      orderCard = '<a class="pf-order" href="order.html?id=' + encodeURIComponent(active.id) + '" aria-label="Заказ ' + esc(active.code || active.id) + ", " + esc(names[stage]) + '. Открыть">' +
-        '<span class="pf-order-top"><span class="pf-tag">01 · Заказ</span><span class="pf-live"><i aria-hidden="true"></i>' + (pickup ? "Самовывоз" : "В работе") + "</span>" +
-        '<span class="pf-order-go" aria-hidden="true">' + PICO.chev + "</span></span>" +
-        '<span class="pf-order-main"><b class="pf-order-code">' + esc(active.code || active.id) + '</b><span class="pf-order-stage">' + esc(names[stage]) + "<small>этап " + (stage + 1) + " из " + names.length + "</small></span></span>" +
-        steps + "</a>";
-    } else {
-      orderCard = '<a class="pf-order pf-first" href="catalog.html"><span class="pf-first-ico" aria-hidden="true">' + ICO.gift + "</span>" +
-        '<span class="pf-first-txt"><b>Первый заказ</b><span>−15% по промокоду ладно. · мок</span></span>' +
-        '<span class="pf-order-go" aria-hidden="true">' + PICO.chev + "</span></a>";
-    }
-
     const favs = jparse(lsGet("hlebno-favs-v1"), []);
     const favIds = (Array.isArray(favs) ? favs : []).filter(function (id) { return H.P[id]; });
     const showFav = param("fav") === "1";
-    const showOrders = param("orders") === "1";
 
-    const tile = function (ico, label, sub, attrs, idx, badge) {
-      return '<a class="pf-tile" ' + attrs + '><span class="pf-tile-top"><span class="pf-tile-ico" aria-hidden="true">' + ico + "</span>" +
-        (badge ? '<span class="pf-tile-badge">' + badge + "</span>" : '<span class="pf-tile-idx">' + idx + "</span>") + "</span>" +
-        '<span class="pf-tile-txt"><b>' + label + "</b><span>" + sub + "</span></span></a>";
-    };
-    const nOrders = orders.length;
-    const bento =
-      tile(ICO.orders, "Мои заказы", user ? (nOrders ? "История и повтор" : "Пока нет заказов") : "Войдите, чтобы видеть", 'href="' + login("profile.html?orders=1") + '"', "01", user && nOrders ? String(nOrders) : "") +
-      tile(ICO.heart, "Избранное", favIds.length ? favIds.length + " " + pluralRu(favIds.length, "товар", "товара", "товаров") : "Пока пусто", 'href="profile.html?fav=1" data-s3-fav', "02", favIds.length ? String(favIds.length) : "") +
-      tile(ICO.pin, "Адреса доставки", "Куда привезти", 'href="#" data-s3-addr role="button"', "03") +
-      tile(ICO.gear, "Настройки", "Данные и вход", 'href="' + settingsHref + '"', "04");
-
-    const row = function (ico, label, attrs, cls) {
-      return '<a class="pf-row' + (cls ? " " + cls : "") + '" ' + attrs + '><span class="pf-row-ico" aria-hidden="true">' + ico + "</span><span class=\"pf-row-txt\">" + label + "</span>" + PICO.chev + "</a>";
-    };
-    const more =
-      row(ICO.truck, "Доставка и оплата", 'href="delivery.html"') +
-      row(ICO.chat, "Контакты", 'href="contacts.html"') +
-      row(user ? PICO.out : ICO.user, user ? "Выйти" : "Войти", user ? 'href="index.html" data-logout' : 'href="login.html?next=profile.html"', user ? "is-exit" : "");
-
-    let rail;
-    if (showOrders && user) {
-      const names = C.STAGES || ["Принят", "Печём", "В пути", "Доставлен"];
-      const rows = orders.length
-        ? orders.map(function (o) {
-            const st = C.orderStage ? C.orderStage(o) : 3;
-            const d = new Date(o.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
-            const n = (o.items || []).reduce(function (s, it) { return s + (it.qty || 0); }, 0);
-            return '<a class="pf-orow" href="order.html?id=' + encodeURIComponent(o.id) + '">' +
-              '<span class="pf-orow-code' + (st < 3 ? " is-live" : "") + '">' + esc(o.code || o.id) + "</span>" +
-              '<span class="pf-orow-txt"><b>' + esc(d) + " · " + money(o.total || 0) + "</b><span>" + esc(names[st] || "") + " · " + n + " " + pluralRu(n, "позиция", "позиции", "позиций") + "</span></span>" +
-              PICO.chev + "</a>";
-          }).join("")
-        : '<p class="s3-empty-note pf-orempty">Заказов пока нет. Когда оформите — они появятся здесь.</p>';
-      rail = '<section class="s3-rail-sec pf-orders" id="orders"><div class="pf-ohead"><h2 class="s3-h2">Мои заказы</h2><a class="pf-oback" href="profile.html">← Профиль</a></div>' +
-        '<div class="pf-olist">' + rows + "</div>" +
-        '<p class="demo pf-odemo">История хранится в этом браузере. Демо</p></section>';
-    } else if (showFav) {
-      rail = favIds.length
-        ? railHTML("Избранное", favIds)
-        : '<section class="s3-rail-sec"><h2 class="s3-h2">Избранное</h2><p class="s3-empty-note">Пока пусто. Нажмите сердечко на карточке товара.</p></section>';
-    } else {
-      const rec = ["croissant-pistachio", "focaccia", "berry-tart", "sourdough", "cheese", "cinnamon-roll"].filter(function (id) { return H.P[id]; });
-      rail = railHTML("Подобрали для вас", rec);
+    if (!user) {
+      const guestFavRail = showFav
+        ? (favIds.length
+            ? '<section class="pw-fav-sec"><div class="pw-fav-head"><h2 class="s3-h2">Избранное</h2><a class="pw-fav-back" href="profile.html">← Кабинет</a></div><div class="s3-rail">' + favIds.map(H.cardHTML).join("") + "</div></section>"
+            : '<section class="pw-fav-sec"><div class="pw-fav-head"><h2 class="s3-h2">Избранное</h2><a class="pw-fav-back" href="profile.html">← Кабинет</a></div><p class="s3-empty-note">Пока пусто. Нажмите сердечко на карточке товара.</p></section>')
+        : "";
+      root.innerHTML =
+        '<div class="s3 s3-profile pf pw-wrap is-guest">' +
+          '<div class="pw-cols">' +
+            '<div class="pw-col-main">' +
+              '<section class="pw-card pw-guest-card">' +
+                '<div class="pw-card-top">' +
+                  '<div class="pw-card-brand">карта ладно<span class="brand-dot">.</span></div>' +
+                  '<div class="pw-card-tier">+200 ₽ за вход</div>' +
+                "</div>" +
+                '<h1 class="pw-guest-title">Личный кабинет</h1>' +
+                '<p class="pw-guest-desc">Копите кэшбэк до 10% с каждого заказа, повторяйте любимую выпечку в один тап и следите за доставкой в реальном времени.</p>' +
+                '<div class="pw-guest-actions">' +
+                  '<a class="pw-btn-light" href="login.html?next=profile.html">Войти</a>' +
+                  '<a class="pw-btn-glass" href="register.html?next=profile.html">Создать аккаунт</a>' +
+                "</div>" +
+              "</section>" +
+            "</div>" +
+            '<div class="pw-col-side">' +
+              '<div class="pw-group">' +
+                '<a class="pw-row" href="profile.html?fav=1" data-s3-fav>' +
+                  '<span class="pw-row-l"><span class="pw-ic">' + PICO.heart + '</span><span class="pw-row-txt"><span class="pw-row-t">Избранное</span><span class="pw-row-d">Любимая выпечка и хлеб</span></span></span>' +
+                  '<span class="pw-row-r">' + (favIds.length ? '<span class="pw-cnt-txt">' + favIds.length + "</span>" : "") + PICO.chev + "</span>" +
+                "</a>" +
+                '<a class="pw-row" href="delivery.html">' +
+                  '<span class="pw-row-l"><span class="pw-ic is-muted">' + PICO.truck + '</span><span class="pw-row-txt"><span class="pw-row-t">Доставка и оплата</span></span></span>' +
+                  '<span class="pw-row-r">' + PICO.chev + "</span>" +
+                "</a>" +
+                '<a class="pw-row" href="contacts.html">' +
+                  '<span class="pw-row-l"><span class="pw-ic is-muted">' + PICO.phone + '</span><span class="pw-row-txt"><span class="pw-row-t">Контакты и пекарни</span></span></span>' +
+                  '<span class="pw-row-r">' + PICO.chev + "</span>" +
+                "</a>" +
+              "</div>" +
+            "</div>" +
+          "</div>" +
+          guestFavRail +
+        "</div>";
+      paintQuick();
+      return;
     }
 
+    if (C.ensureDemoOrders) C.ensureDemoOrders();
+    if (C.settleLoyalty) C.settleLoyalty();
+    const view = L && L.state ? L.state(user) : null;
+    const bonus = view ? (view.bonus || 0) : 0;
+    const levelName = view && view.level ? view.level.name : "Старт";
+    const levelPct = view && view.level ? view.level.pct : 3;
+    const orders = C.orders() || [];
+    const active = findActiveOrder(orders);
+    const nOrders = orders.length;
+    const savedAddr = ssGet("hlebno-addr") || user.address || "Указать адрес доставки";
+
+    /* 1. Минималистичная шапка профиля (без внешней рамки) */
+    const initial = (user.name || "П").trim().charAt(0).toUpperCase();
+    const phoneStr = user.phone && C.formatPhone ? C.formatPhone(user.phone) : (user.email || "Аккаунт ладно.");
+    const headHTML =
+      '<div class="pw-head">' +
+        '<div class="pw-user">' +
+          '<div class="pw-av" aria-hidden="true">' + esc(initial) + "</div>" +
+          '<div class="pw-who">' +
+            '<div class="pw-name">' + esc(user.name || "Профиль") + "</div>" +
+            '<div class="pw-phone">' + esc(phoneStr) + "</div>" +
+          "</div>" +
+        "</div>" +
+        '<a class="pw-gear" href="settings.html" aria-label="Настройки">' + PICO.gear + "</a>" +
+      "</div>";
+
+    /* 2. Тактильная карта ладно. (Apple Wallet) */
+    const pct = view ? (view.next ? Math.max(4, Math.min(100, Math.round(view.progress))) : 100) : 4;
+    const progRowHTML = view && view.next
+      ? '<span>До уровня «' + esc(view.next.name) + " · " + view.next.pct + '%»</span><b>ещё ' + money(view.remain) + "</b>"
+      : '<span>Максимальный уровень «' + esc(levelName) + " · " + levelPct + '%»</span><b>' + levelPct + "% кэшбэк</b>";
+    const walletCardHTML =
+      '<section class="pw-card" aria-label="Карта лояльности ладно.">' +
+        '<div class="pw-card-top">' +
+          '<div class="pw-card-brand">карта ладно<span class="brand-dot">.</span></div>' +
+          '<div class="pw-card-tier">' + esc(levelName) + " · " + levelPct + "%</div>" +
+        "</div>" +
+        '<div class="pw-card-mid">' +
+          '<div>' +
+            '<div class="pw-card-bal">' + money(bonus) + "</div>" +
+            '<div class="pw-card-sub">Кэшбэк ' + levelPct + "% с каждого заказа</div>" +
+          "</div>" +
+          '<button type="button" class="pw-qr-btn" data-pw-qr aria-label="Показать QR карты на кассе">' + PICO.qr + "<span>QR</span></button>" +
+        "</div>" +
+        '<div class="pw-prog-row">' + progRowHTML + "</div>" +
+        '<div class="pw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Прогресс до следующего уровня"><div class="pw-bar-fill" style="width:' + pct + '%"></div></div>' +
+      "</section>";
+
+    /* 3. Живая капсула активного заказа (только при наличии активного заказа) */
+    let liveCapHTML = "";
+    if (active) {
+      const stLabel = shortOrderStatus(active);
+      const eta = C.orderEta ? C.orderEta(active) : "";
+      const rightBadge = eta ? ("к " + eta) : stLabel;
+      liveCapHTML =
+        '<a class="pw-live" href="order.html?id=' + encodeURIComponent(active.id) + '" aria-label="Активный заказ ' + esc(active.code || active.id) + ", " + esc(stLabel) + '. Открыть">' +
+          '<span class="pw-live-left">' +
+            '<span class="pw-pulse" aria-hidden="true"></span>' +
+            '<span class="pw-live-info">' +
+              '<span class="pw-live-title">Заказ ' + esc(active.code || active.id) + " · " + esc(stLabel) + "</span>" +
+              '<span class="pw-live-sub">' + esc(orderItemsSummary(active)) + "</span>" +
+            "</span>" +
+          "</span>" +
+          '<span class="pw-live-eta"><span>' + esc(rightBadge) + "</span>" + PICO.chev + "</span>" +
+          '<span class="pw-live-prog" style="width:' + orderProgressPct(active) + '%" aria-hidden="true"></span>' +
+        "</a>";
+    }
+
+    /* 4. Сгруппированные iOS-списки разделов */
+    const group1HTML =
+      '<div class="pw-group">' +
+        '<a class="pw-row" href="orders.html">' +
+          '<span class="pw-row-l"><span class="pw-ic">' + PICO.bag + '</span><span class="pw-row-txt"><span class="pw-row-t">Мои заказы</span><span class="pw-row-d">История и повтор в один тап</span></span></span>' +
+          '<span class="pw-row-r">' + (nOrders ? '<span class="pw-pill-cnt">' + nOrders + "</span>" : "") + PICO.chev + "</span>" +
+        "</a>" +
+        '<a class="pw-row" href="profile.html?fav=1" data-s3-fav>' +
+          '<span class="pw-row-l"><span class="pw-ic">' + PICO.heart + '</span><span class="pw-row-txt"><span class="pw-row-t">Избранное</span><span class="pw-row-d">Любимая выпечка и хлеб</span></span></span>' +
+          '<span class="pw-row-r">' + (favIds.length ? '<span class="pw-cnt-txt">' + favIds.length + "</span>" : "") + PICO.chev + "</span>" +
+        "</a>" +
+        '<a class="pw-row" href="#" data-s3-addr role="button">' +
+          '<span class="pw-row-l"><span class="pw-ic">' + PICO.pin + '</span><span class="pw-row-txt"><span class="pw-row-t">Адреса доставки</span><span class="pw-row-d">' + esc(savedAddr) + "</span></span></span>" +
+          '<span class="pw-row-r">' + PICO.chev + "</span>" +
+        "</a>" +
+      "</div>";
+
+    const group2HTML =
+      '<div class="pw-group">' +
+        '<a class="pw-row" href="delivery.html">' +
+          '<span class="pw-row-l"><span class="pw-ic is-muted">' + PICO.truck + '</span><span class="pw-row-txt"><span class="pw-row-t">Доставка и оплата</span></span></span>' +
+          '<span class="pw-row-r">' + PICO.chev + "</span>" +
+        "</a>" +
+        '<a class="pw-row" href="contacts.html">' +
+          '<span class="pw-row-l"><span class="pw-ic is-muted">' + PICO.phone + '</span><span class="pw-row-txt"><span class="pw-row-t">Контакты и пекарни</span></span></span>' +
+          '<span class="pw-row-r">' + PICO.chev + "</span>" +
+        "</a>" +
+        '<a class="pw-row is-exit" href="index.html" data-logout>' +
+          '<span class="pw-row-l"><span class="pw-ic is-danger">' + PICO.out + '</span><span class="pw-row-txt"><span class="pw-row-t">Выйти</span></span></span>' +
+        "</a>" +
+      "</div>";
+
+    const favRailHTML = showFav
+      ? (favIds.length
+          ? '<section class="pw-fav-sec"><div class="pw-fav-head"><h2 class="s3-h2">Избранное</h2><a class="pw-fav-back" href="profile.html">← Кабинет</a></div><div class="s3-rail">' + favIds.map(H.cardHTML).join("") + "</div></section>"
+          : '<section class="pw-fav-sec"><div class="pw-fav-head"><h2 class="s3-h2">Избранное</h2><a class="pw-fav-back" href="profile.html">← Кабинет</a></div><p class="s3-empty-note">Пока пусто. Нажмите сердечко на карточке товара.</p></section>')
+      : "";
+
     root.innerHTML =
-      '<div class="s3 s3-profile pf">' + topHTML("Профиль", "index.html", " data-s3-back") +
-      who +
-      '<div class="pf-cols"><div class="pf-col-main">' +
-      loyaltyCard +
-      orderCard +
-      '</div><div class="pf-col-side">' +
-      '<section class="s3-psec pf-sec"><h2 class="s3-h2">Для вас</h2><div class="pf-bento">' + bento + "</div></section>" +
-      '<section class="s3-psec pf-sec"><h2 class="s3-h2">Дополнительно</h2><div class="pf-list">' + more + "</div></section>" +
-      "</div></div>" +
-      rail +
-      '<p class="s3-demo">Демо: профиль, бонусы и акции — демонстрационные.</p></div>';
-    /* ui.js вешает выход до отрисовки профиля — привязываем динамическую ссылку здесь. */
+      '<div class="s3 s3-profile pf pw-wrap">' +
+        '<div class="pw-cols">' +
+          '<div class="pw-col-main">' +
+            headHTML +
+            walletCardHTML +
+            liveCapHTML +
+          "</div>" +
+          '<div class="pw-col-side">' +
+            group1HTML +
+            group2HTML +
+          "</div>" +
+        "</div>" +
+        favRailHTML +
+      "</div>";
+
     root.querySelectorAll("[data-logout]").forEach(function (a) {
       if (a.__pfLogout) return;
       a.__pfLogout = true;
@@ -701,6 +909,8 @@
       renderProfile();
       return;
     }
+    const pwQr = t.closest("[data-pw-qr]");
+    if (pwQr && C.auth()) { e.preventDefault(); openWalletQr(C.auth()); return; }
     const qr = t.closest("[data-s3-qr]");
     if (qr && w.HlebnoLoyalty && w.HlebnoLoyalty.openQr && C.auth()) { w.HlebnoLoyalty.openQr(C.auth()); return; }
 
@@ -745,6 +955,10 @@
   });
   w.addEventListener("hlebno:addr", function () {
     if (document.querySelector("[data-checkout]")) { renderCheckout(); placeSticky(); }
+    if (document.querySelector("[data-cabinet]")) setTimeout(renderProfile, 0);
+  });
+  w.addEventListener("hlebno:orders", function () {
+    if (document.querySelector("[data-cabinet]")) setTimeout(renderProfile, 0);
   });
   w.addEventListener("hlebno:loyalty", function () {
     if (document.querySelector("[data-checkout]")) { renderCheckout(); placeSticky(); }
