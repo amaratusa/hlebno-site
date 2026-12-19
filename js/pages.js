@@ -771,6 +771,22 @@
     });
   }
 
+  /* —— auth navigation helpers (back button + ?next= preservation) —— */
+  document.querySelectorAll("[data-auth-back]").forEach(function (btn) {
+    if (btn.dataset.bound === "1") return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", function () {
+      if (history.length > 1) history.back();
+      else location.href = "index.html";
+    });
+  });
+  if (location.search) {
+    document.querySelectorAll("[data-auth-switch]").forEach(function (a) {
+      const base = (a.getAttribute("href") || "").split("?")[0];
+      if (base) a.setAttribute("href", base + location.search);
+    });
+  }
+
   /* —— login —— */
   const loginRoot = document.querySelector("[data-auth-login]");
   if (loginRoot) {
@@ -794,12 +810,10 @@
         if (registerLink) registerLink.hidden = onPhoneFlow;
         if (title) title.textContent = name === "name" ? "Регистрация" : "Вход";
         if (lead) {
-          lead.textContent =
-            name === "code"
-              ? "Введите код из SMS"
-              : name === "name"
-              ? "Как к вам обращаться"
-              : "В личный кабинет";
+          if (!lead.dataset.defaultHtml) lead.dataset.defaultHtml = lead.innerHTML;
+          if (name === "code") lead.textContent = "Введите код из SMS";
+          else if (name === "name") lead.textContent = "Как к вам обращаться";
+          else lead.innerHTML = lead.dataset.defaultHtml;
         }
       }
       function setTab(which) {
@@ -1033,7 +1047,7 @@
               showErr(regForm, res.error || "Не удалось зарегистрироваться");
               return;
             }
-            location.href = "profile.html";
+            location.href = authNext();
           });
           return;
         }
@@ -1046,7 +1060,7 @@
           return;
         }
         C.createAccount({ name: name, phone: phone, email: email, password: password });
-        location.href = "profile.html";
+        location.href = authNext();
       });
     }
   }

@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#2D211C">
+  <meta name="theme-color" content="#160F0D">
   <title>ладно. — Регистрация</title>
   <link rel="stylesheet" href="css/site.css">
   <script src="js/winter.js"></script>
   <script src="js/glass.js" defer></script>
   <script src="js/vendor/liquid-glass.min.js" defer></script>
 </head>
-<body>
+<body class="auth-page auth-register">
 <header class="hdr"><div class="hdr-in">
   <div class="hdr-left">
     <button class="burger" type="button" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="nav" aria-label="Основное меню"><a class="" href="catalog.html">Каталог</a></nav>
   </div>
-  <a class="logo" href="index.html">ладно.</a>
+  <a class="logo" href="index.html">ладно<span class="brand-dot">.</span></a>
   <div class="tools">
     <a class="ico" data-account href="login.html" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
     <a class="ico" href="cart.html" aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="n" data-cart-badge hidden></span></a>
@@ -25,7 +25,7 @@
 </div></header>
 <div class="drawer" id="drawer" hidden>
   <div class="drawer-top">
-    <a class="logo" href="index.html">ладно.</a>
+    <a class="logo" href="index.html">ладно<span class="brand-dot">.</span></a>
     <button type="button" class="drawer-close" aria-label="Закрыть меню">×</button>
   </div>
     <nav aria-label="Мобильное меню">
@@ -44,27 +44,66 @@
   </div>
 </div>
 <main>
+<div class="auth-bg" aria-hidden="true">
+  <span class="auth-glow auth-glow-1"></span>
+  <span class="auth-glow auth-glow-2"></span>
+  <span class="auth-glow auth-glow-3"></span>
+</div>
+<section class="auth-shell">
+  <div class="auth-topbar">
+    <button type="button" class="auth-back" data-auth-back aria-label="Назад"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
+    <a class="auth-top-link" href="catalog.html">Каталог</a>
+  </div>
+  <div class="auth-hero">
+    <h1 class="sr-only">Регистрация</h1>
+    <div class="auth-brand" aria-hidden="true">ладно<span class="brand-dot">.</span></div>
+    <p class="auth-sub">Полный аккаунт за минуту</p>
+  </div>
 
-<section class="login wrap">
-  <h1>Регистрация</h1>
-  <p class="lead">Полный аккаунт</p>
-  <form data-register>
-    <label>Имя<input type="text" name="name" autocomplete="name"></label>
-    <label>Телефон<input type="tel" name="phone" inputmode="numeric" autocomplete="tel" placeholder="+7" value="+7"></label>
-    <label>Почта<input type="email" name="email" autocomplete="email"></label>
-    <label>Пароль<input type="password" name="password" autocomplete="new-password"></label>
-    <label>Повторите пароль<input type="password" name="repeat" autocomplete="new-password"></label>
-    <label class="check"><input type="checkbox" name="consent"><span>Я соглашаюсь на <a href="privacy.html">обработку персональных данных</a></span></label>
-    <p class="field-err" data-err hidden></p>
-    <button class="btn" type="submit" style="width:100%">Зарегистрироваться</button>
-  </form>
-  <p class="hint">Уже есть аккаунт? <a href="login.html">Войти</a></p>
-  <p class="demo" style="margin-top:16px;text-align:left">Это демо: аккаунт хранится только в этом браузере, письма и SMS не отправляются.</p>
+  <div class="auth-glass">
+    <div class="auth-seg" role="tablist" aria-label="Вход или регистрация">
+      <a class="auth-seg-item" href="login.html" data-auth-switch="login">Вход</a>
+      <span class="auth-seg-item is-on" aria-current="page">Регистрация</span>
+    </div>
+
+    <form class="auth-form" data-register>
+      <label class="auth-field">
+        <span class="auth-field-lab">Имя</span>
+        <input type="text" name="name" autocomplete="name" placeholder="Анна">
+      </label>
+      <label class="auth-field">
+        <span class="auth-field-lab">Телефон</span>
+        <input type="tel" name="phone" inputmode="numeric" autocomplete="tel" placeholder="+7 (921) 555-12-34" value="+7">
+      </label>
+      <label class="auth-field">
+        <span class="auth-field-lab">Почта</span>
+        <input type="email" name="email" autocomplete="email" placeholder="anna@mail.ru">
+      </label>
+      <label class="auth-field">
+        <span class="auth-field-lab">Пароль</span>
+        <input type="password" name="password" autocomplete="new-password" placeholder="••••••••">
+      </label>
+      <label class="auth-field">
+        <span class="auth-field-lab">Повторите пароль</span>
+        <input type="password" name="repeat" autocomplete="new-password" placeholder="••••••••">
+      </label>
+      <label class="auth-check">
+        <input type="checkbox" name="consent">
+        <span>Я соглашаюсь на <a href="privacy.html">обработку персональных данных</a></span>
+      </label>
+      <p class="field-err" data-err hidden></p>
+      <div class="auth-gift">
+        <span class="auth-gift-ico" aria-hidden="true">+</span>
+        <span class="auth-gift-txt"><b>+200 ₽ бонусами</b><span>сразу после создания аккаунта</span></span>
+      </div>
+      <button class="btn auth-submit" type="submit">Создать аккаунт</button>
+    </form>
+  </div>
+  <p class="auth-foot-note">Это демо: аккаунт хранится только в этом браузере, письма и SMS не отправляются.</p>
 </section>
-
 </main>
 <footer class="ft"><div class="wrap ft-in">
-  <div><a class="logo" href="index.html">ладно.</a>
+  <div><a class="logo" href="index.html">ладно<span class="brand-dot">.</span></a>
     <p>Пекарня в Санкт-Петербурге. Открываемся после Нового года.</p></div>
   <nav>
     <a href="catalog.html">Каталог</a><a href="delivery.html">Доставка</a>

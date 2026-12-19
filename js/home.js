@@ -170,7 +170,7 @@
       const logo = document.createElement("a");
       logo.className = "logo v-logo";
       logo.href = "index.html";
-      logo.textContent = "ладно.";
+      logo.innerHTML = 'ладно<span class="brand-dot">.</span>';
       pill = document.createElement("a");
       pill.href = "delivery.html";
       pill.className = "v-addr";

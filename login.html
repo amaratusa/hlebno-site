@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#2D211C">
+  <meta name="theme-color" content="#160F0D">
   <title>ладно. — Вход</title>
   <link rel="stylesheet" href="css/site.css">
   <script src="js/winter.js"></script>
   <script src="js/glass.js" defer></script>
   <script src="js/vendor/liquid-glass.min.js" defer></script>
 </head>
-<body>
+<body class="auth-page auth-login">
 <header class="hdr"><div class="hdr-in">
   <div class="hdr-left">
     <button class="burger" type="button" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="nav" aria-label="Основное меню"><a class="" href="catalog.html">Каталог</a></nav>
   </div>
-  <a class="logo" href="index.html">ладно.</a>
+  <a class="logo" href="index.html">ладно<span class="brand-dot">.</span></a>
   <div class="tools">
     <a class="ico" data-account href="login.html" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
     <a class="ico" href="cart.html" aria-label="Корзина"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="n" data-cart-badge hidden></span></a>
@@ -25,7 +25,7 @@
 </div></header>
 <div class="drawer" id="drawer" hidden>
   <div class="drawer-top">
-    <a class="logo" href="index.html">ладно.</a>
+    <a class="logo" href="index.html">ладно<span class="brand-dot">.</span></a>
     <button type="button" class="drawer-close" aria-label="Закрыть меню">×</button>
   </div>
     <nav aria-label="Мобильное меню">
@@ -44,61 +44,94 @@
   </div>
 </div>
 <main>
-
-<section class="login wrap" data-auth-login>
-  <h1 data-auth-title>Вход</h1>
-  <p class="lead" data-auth-lead>В личный кабинет</p>
-  <div class="auth-tabs" data-auth-tabs role="tablist" aria-label="Способ входа">
-    <button type="button" class="on" data-tab="phone">По телефону</button>
-    <button type="button" data-tab="email">По почте</button>
+<div class="auth-bg" aria-hidden="true">
+  <span class="auth-glow auth-glow-1"></span>
+  <span class="auth-glow auth-glow-2"></span>
+  <span class="auth-glow auth-glow-3"></span>
+</div>
+<section class="auth-shell" data-auth-login>
+  <div class="auth-topbar">
+    <button type="button" class="auth-back" data-auth-back aria-label="Назад"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
+    <a class="auth-top-link" href="catalog.html">Каталог</a>
+  </div>
+  <div class="auth-hero">
+    <h1 class="sr-only" data-auth-title>Вход</h1>
+    <div class="auth-brand" aria-hidden="true">ладно<span class="brand-dot">.</span></div>
+    <p class="auth-sub" data-auth-lead>Тёплый хлеб из Петербурга.<br>Войдите, чтобы продолжить.</p>
   </div>
 
-  <div data-step="phone">
-    <form data-phone-form>
-      <label>Номер телефона<input type="tel" name="phone" inputmode="numeric" autocomplete="tel" placeholder="+7" value="+7"></label>
-      <p class="field-err" data-err hidden></p>
-      <button class="btn" type="submit" style="width:100%">Получить код</button>
-    </form>
-  </div>
+  <div class="auth-glass">
+    <div class="auth-seg" data-auth-tabs role="tablist" aria-label="Вход или регистрация">
+      <span class="auth-seg-item is-on" aria-current="page">Вход</span>
+      <a class="auth-seg-item" href="register.html" data-auth-switch="register">Регистрация</a>
+    </div>
 
-  <div data-step="code" hidden>
-    <form data-code-form>
-      <p class="auth-note">Код отправим на <b data-code-phone></b></p>
-      <label>Код из SMS<input type="text" name="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code"></label>
-      <p class="field-err" data-err hidden></p>
-      <p class="demo">Демо: код 1234, SMS пока не отправляются</p>
-      <button class="btn" type="submit" style="width:100%">Войти</button>
-      <p class="hint"><button type="button" class="link" data-resend disabled>Отправить код ещё раз через <span data-timer>60</span> с</button></p>
-      <p class="hint"><button type="button" class="link" data-change-phone>Изменить номер</button></p>
-      <p class="hint" data-resend-ok hidden></p>
-    </form>
-  </div>
+    <div data-step="phone">
+      <form class="auth-form" data-phone-form>
+        <label class="auth-field">
+          <span class="auth-field-lab">Номер телефона</span>
+          <input type="tel" name="phone" inputmode="numeric" autocomplete="tel" placeholder="+7 (921) 555-12-34" value="+7">
+        </label>
+        <p class="field-err" data-err hidden></p>
+        <button type="button" class="auth-mode-link" data-tab="email">Или войти по почте и паролю →</button>
+        <button class="btn auth-submit" type="submit">Получить код</button>
+      </form>
+    </div>
 
-  <div data-step="name" hidden>
-    <form data-name-form>
-      <p class="auth-note">Номер <b data-new-phone></b> ещё не зарегистрирован. Как к вам обращаться?</p>
-      <label>Имя<input type="text" name="name" autocomplete="name"></label>
-      <p class="field-err" data-err hidden></p>
-      <button class="btn" type="submit" style="width:100%">Создать аккаунт</button>
-    </form>
-  </div>
+    <div data-step="code" hidden>
+      <form class="auth-form" data-code-form>
+        <p class="auth-note">Код отправим на <b data-code-phone></b></p>
+        <label class="auth-field">
+          <span class="auth-field-lab">Код из SMS</span>
+          <input type="text" name="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="1234">
+        </label>
+        <p class="field-err" data-err hidden></p>
+        <p class="auth-demo">Демо: код 1234, SMS пока не отправляются</p>
+        <button class="btn auth-submit" type="submit">Войти</button>
+        <div class="auth-links-col">
+          <button type="button" class="auth-mode-link" data-resend disabled>Отправить код ещё раз через <span data-timer>60</span> с</button>
+          <button type="button" class="auth-mode-link" data-change-phone>Изменить номер</button>
+          <p class="auth-demo" data-resend-ok hidden></p>
+        </div>
+      </form>
+    </div>
 
-  <div data-step="email" hidden>
-    <form data-email-form>
-      <label>Почта<input type="email" name="email" autocomplete="username"></label>
-      <label>Пароль<input type="password" name="password" autocomplete="current-password"></label>
-      <p class="field-err" data-err hidden></p>
-      <button class="btn" type="submit" style="width:100%">Войти</button>
-      <p class="hint"><a href="forgot.html">Забыли пароль?</a></p>
-    </form>
-  </div>
+    <div data-step="name" hidden>
+      <form class="auth-form" data-name-form>
+        <p class="auth-note">Номер <b data-new-phone></b> ещё не зарегистрирован. Как к вам обращаться?</p>
+        <label class="auth-field">
+          <span class="auth-field-lab">Имя</span>
+          <input type="text" name="name" autocomplete="name" placeholder="Анна">
+        </label>
+        <p class="field-err" data-err hidden></p>
+        <button class="btn auth-submit" type="submit">Создать аккаунт</button>
+      </form>
+    </div>
 
-  <p class="hint" data-auth-register-link>Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
+    <div data-step="email" hidden>
+      <form class="auth-form" data-email-form>
+        <label class="auth-field">
+          <span class="auth-field-lab">Почта</span>
+          <input type="email" name="email" autocomplete="username" placeholder="anna@mail.ru">
+        </label>
+        <label class="auth-field">
+          <span class="auth-field-lab">Пароль</span>
+          <input type="password" name="password" autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <p class="field-err" data-err hidden></p>
+        <div class="auth-mode-row">
+          <button type="button" class="auth-mode-link" data-tab="phone">← Войти по телефону</button>
+          <a class="auth-forgot-link" href="forgot.html">Забыли пароль?</a>
+        </div>
+        <button class="btn auth-submit" type="submit">Войти</button>
+      </form>
+    </div>
+  </div>
+  <p class="auth-foot-note">Демо-версия: SMS и письма пока не отправляются.</p>
 </section>
-
 </main>
 <footer class="ft"><div class="wrap ft-in">
-  <div><a class="logo" href="index.html">ладно.</a>
+  <div><a class="logo" href="index.html">ладно<span class="brand-dot">.</span></a>
     <p>Пекарня в Санкт-Петербурге. Открываемся после Нового года.</p></div>
   <nav>
     <a href="catalog.html">Каталог</a><a href="delivery.html">Доставка</a>

@@ -185,7 +185,7 @@
     return (
       '<button type="button" class="' + cls + '" data-loy-open aria-label="' + escapeHtml(label) + '">' +
       bg +
-      '<span class="loy-card-top"><span class="loy-card-logo">ладно.</span>' +
+      '<span class="loy-card-top"><span class="loy-card-logo">ладно<span class="brand-dot">.</span></span>' +
       '<span class="loy-card-idx"><i>CARD //</i> <b>' + idx + "</b></span></span>" +
       '<span class="loy-card-mid"><span class="loy-card-chip">' + chipSVG() + "</span>" +
       '<span class="loy-card-nfc">' + nfcSVG() + "</span>" +

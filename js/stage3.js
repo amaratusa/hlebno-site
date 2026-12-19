@@ -147,7 +147,7 @@
       ? '<div class="pf-head"><span class="pf-ava" aria-hidden="true">' + esc((user.name || "П").trim().charAt(0).toUpperCase()) + "</span>" +
         '<span class="pf-who"><b>' + esc(user.name || "Профиль") + "</b><span class=\"pf-phone\">" +
         esc(user.phone && C.formatPhone ? C.formatPhone(user.phone) : "Демо-аккаунт") + "</span>" +
-        '<span class="pf-club"><i aria-hidden="true"></i>карта ладно. · уровень ' + esc(levelName) + "</span></span>" +
+        '<span class="pf-club"><i aria-hidden="true"></i>карта ладно<span class="brand-dot">.</span> · уровень ' + esc(levelName) + "</span></span>" +
         gearBtn + "</div>"
       : '<div class="pf-head"><span class="pf-ava is-guest" aria-hidden="true">' + ICO.user + "</span>" +
         '<span class="pf-who"><b>Демо-профиль</b><span class="pf-phone">Войдите, чтобы видеть заказы и бонусы</span></span>' +
@@ -196,11 +196,11 @@
       '<path d="M10.4 3.4a9.4 9.4 0 0 1 0 13.2"/><path d="M13.8 .8a13.2 13.2 0 0 1 0 18.4"/></svg></span>';
     const loyTag = user ? "button" : "div";
     const loyaltyCard = "<" + loyTag + (user ? ' type="button" data-s3-qr aria-label="карта ладно., уровень «' + esc(levelName) + '», демо. Показать QR для кассы"' : "") + ' class="pf-loy is-' + loyLevelId + '">' + loyTech +
-      '<span class="pf-loy-top"><span class="pf-loy-brand">ладно.</span>' +
+      '<span class="pf-loy-top"><span class="pf-loy-brand">ладно<span class="brand-dot">.</span></span>' +
       '<span class="pf-loy-badge">' + esc(levelName) + " · " + levelPct + "%</span>" +
       '<span class="pf-loy-idx" aria-hidden="true">CARD // <b>' + loyIdx + "</b></span>" +
       (view && view.last4 ? '<span class="pf-loy-num">•••• ' + esc(view.last4) + "</span>" : '<span class="pf-loy-num">Демо</span>') + "</span>" +
-      '<span class="pf-loy-hw">' + loyChip + loyNfc + '<span class="pf-loy-hwtxt">карта ладно. · LOYALTY CARD</span></span>' +
+      '<span class="pf-loy-hw">' + loyChip + loyNfc + '<span class="pf-loy-hwtxt">карта ладно<span class="brand-dot">.</span> · LOYALTY CARD</span></span>' +
       '<span class="pf-loy-mid"><span class="pf-loy-bal"><small>Баланс бонусов</small><b>' + money(bonus) + "</b>" +
       '<span class="pf-loy-lvl">Кешбэк ' + levelPct + "% с каждого заказа" + (user ? "" : " · мок") + "</span></span>" +
       qrBtn + "</span>" +
