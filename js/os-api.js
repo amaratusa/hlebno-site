@@ -291,6 +291,7 @@
 
   function isOrderStatusPage() {
     return !!(
+      document.body.classList.contains("home") ||
       document.querySelector("[data-cabinet]") ||
       document.querySelector("[data-order-page]") ||
       document.querySelector("[data-success]")
@@ -313,7 +314,7 @@
     const uid = currentUserId();
     const bags = loadJson(ORDERS_BAGS_KEY, {});
     const list = uid && Array.isArray(bags[uid]) ? bags[uid].slice() : [];
-    if (document.querySelector("[data-success]")) {
+    if (document.querySelector("[data-success]") || document.body.classList.contains("home")) {
       const last = readLast();
       if (last && !list.some(function (x) { return String(x.osId || x.id) === String(last.osId || last.id); })) list.push(last);
       return list.filter(function (o) { return o && o.live; });
@@ -461,7 +462,8 @@
   /* Выход из аккаунта / вход — пересчитать, нужен ли опрос */
   w.addEventListener("hlebno:auth", function () {
     if (!isOrderStatusPage()) return;
-    if (!currentUserId() && !document.querySelector("[data-success]")) stopOrderPolling();
+    if (!hasActiveWatched()) stopOrderPolling();
+    else startOrderPolling();
   });
   w.addEventListener("storage", function (e) {
     if (e.key === AUTH_KEY && !e.newValue) stopOrderPolling();

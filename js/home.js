@@ -184,6 +184,106 @@
         '<span class="v-addr-a">' + ICO.pin + "<span>" + esc(curAddr()) + "</span>" +
         '<span class="v-addr-m" aria-hidden="true">· 15–30 мин · мок</span>' + ICO.chev + "</span>";
     }
+    mountActiveOrder();
+  }
+
+  /* Компактный Liquid Glass индикатор активного заказа в правом верхнем углу главной */
+  let activeOrderBound = false;
+  function isOrderActive(o) {
+    if (!o) return false;
+    const osSt = String(o.osStatus || o.status || "").toUpperCase();
+    if (o.cancelled || osSt === "CANCELLED" || osSt === "DONE") return false;
+    const st = C && C.orderStage ? C.orderStage(o) : (typeof o.stage === "number" ? o.stage : 3);
+    return st >= 0 && st < 3;
+  }
+  function findActiveOrder() {
+    if (!C) return null;
+    const list = (C.orders ? C.orders() : []) || [];
+    const candidates = list.slice();
+    const last = C.lastOrder ? C.lastOrder() : null;
+    if (last && !candidates.some(function (x) {
+      return x && String(x.osId || x.id) === String(last.osId || last.id);
+    })) {
+      candidates.push(last);
+    }
+    const active = candidates.filter(isOrderActive);
+    if (!active.length) return null;
+    active.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
+    return active[0];
+  }
+  function shortOrderStatus(order) {
+    const st = C && C.orderStage ? C.orderStage(order) : (typeof order.stage === "number" ? order.stage : 0);
+    if (st <= 0) return "Принят";
+    if (st === 1) return "Печём";
+    if (st === 2) {
+      const lbl = String(order.osStatusLabel || "");
+      if (order.method === "pickup" || /готов/i.test(lbl)) return "Готов";
+      return "В пути";
+    }
+    return "В работе";
+  }
+  function mountActiveOrder() {
+    const hdr = document.querySelector("header.hdr .hdr-in");
+    if (!hdr) return;
+    const isHome = document.body.classList.contains("home");
+    const order = isHome ? findActiveOrder() : null;
+    const existingMob = hdr.querySelector('[data-home-active-order="mob"]');
+    const existingDesk = hdr.querySelector('[data-home-active-order="desk"]');
+    if (!activeOrderBound) {
+      activeOrderBound = true;
+      w.addEventListener("hlebno:orders", mountActiveOrder);
+      w.addEventListener("hlebno:auth", mountActiveOrder);
+      w.addEventListener("storage", function (e) {
+        if (!e || !e.key || e.key === "hlebno-orders-by-user-v1" || e.key === "hlebno-auth-v1") {
+          mountActiveOrder();
+        }
+      });
+    }
+    if (!order) {
+      if (existingMob) existingMob.remove();
+      if (existingDesk) existingDesk.remove();
+      hdr.classList.remove("has-active-ord");
+      return;
+    }
+    const href = "order.html?id=" + encodeURIComponent(order.id);
+    const status = shortOrderStatus(order);
+    const code = String(order.code || ("#" + order.id));
+    const aria = "Активный заказ " + code + ": " + status + ". Открыть статус";
+
+    let mob = existingMob;
+    if (!mob) {
+      mob = document.createElement("a");
+      mob.className = "v-ord-pill v-ord-pill--mob";
+      mob.setAttribute("data-home-active-order", "mob");
+      hdr.appendChild(mob);
+    }
+    mob.href = href;
+    mob.setAttribute("aria-label", aria);
+    mob.innerHTML =
+      '<span class="v-ord-dot" aria-hidden="true"></span>' +
+      '<span class="v-ord-txt">' + esc(status) + "</span>" +
+      ICO.chev;
+    hdr.classList.add("has-active-ord");
+
+    const tools = hdr.querySelector(".tools");
+    if (tools) {
+      let desk = existingDesk;
+      if (!desk) {
+        desk = document.createElement("a");
+        desk.className = "v-ord-pill v-ord-pill--desk";
+        desk.setAttribute("data-home-active-order", "desk");
+        tools.insertBefore(desk, tools.firstChild);
+      }
+      desk.href = href;
+      desk.setAttribute("aria-label", aria);
+      desk.innerHTML =
+        '<span class="v-ord-dot" aria-hidden="true"></span>' +
+        '<span class="v-ord-txt">' + esc(status) + "</span>" +
+        '<span class="v-ord-sep" aria-hidden="true">·</span>' +
+        '<span class="v-ord-code">' + esc(code) + "</span>" +
+        ICO.chev;
+    }
+
   }
 
   /* Верхний поиск прячется при прокрутке вниз и появляется при прокрутке вверх.
@@ -263,6 +363,9 @@
     mountHeader();
     mountShowcase();
     mountSearchHide();
+    if (document.body.classList.contains("home") && w.HlebnoOS && w.HlebnoOS.startOrderPolling) {
+      w.HlebnoOS.startOrderPolling();
+    }
   }
   w.HlebnoHome = { mount: mount };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountHeader);
