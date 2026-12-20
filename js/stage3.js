@@ -639,6 +639,9 @@
       name: typeof o.name === "string" ? o.name : "",
       phone: typeof o.phone === "string" ? o.phone : "",
       comment: typeof o.comment === "string" ? o.comment : "",
+      pickupWhen: o.pickupWhen === "scheduled" ? "scheduled" : "asap",
+      pickupDay: o.pickupDay === "tomorrow" ? "tomorrow" : "today",
+      pickupSlotIso: typeof o.pickupSlotIso === "string" ? o.pickupSlotIso : "",
     };
   }
   function saveOpts(o) { ssSet(OPTS_KEY, JSON.stringify(o)); }
