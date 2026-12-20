@@ -391,7 +391,7 @@
     const statusHeading = order.osStatusLabel || stageHeadings[stage] || names[stage];
     const livePill = delivered
       ? '<span class="cab-live-pill is-done">Завершён</span>'
-      : '<span class="cab-live-pill"><i aria-hidden="true"></i>Обновляется автоматически</span>';
+      : '';
     const orderItemsRows = (order.items || [])
       .map(function (it) {
         const lineSum = (it.price || 0) * (it.qty || 1);

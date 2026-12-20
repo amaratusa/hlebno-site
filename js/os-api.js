@@ -40,6 +40,7 @@
       headers: headers,
       body: o.body != null ? JSON.stringify(o.body) : undefined,
       mode: "cors",
+      cache: "no-store",
     });
     const data = await res.json().catch(function () { return {}; });
     if (!res.ok) {
@@ -313,7 +314,8 @@
   function watchedOrders() {
     const uid = currentUserId();
     const bags = loadJson(ORDERS_BAGS_KEY, {});
-    const list = uid && Array.isArray(bags[uid]) ? bags[uid].slice() : [];
+    const bagKey = uid || "guest";
+    const list = Array.isArray(bags[bagKey]) ? bags[bagKey].slice() : [];
     if (document.querySelector("[data-success]") || document.body.classList.contains("home")) {
       const last = readLast();
       if (last && !list.some(function (x) { return String(x.osId || x.id) === String(last.osId || last.id); })) list.push(last);
@@ -380,6 +382,13 @@
     const bags = loadJson(ORDERS_BAGS_KEY, {});
     const cur = Array.isArray(bags[uid]) ? bags[uid] : [];
     const next = osOrders.map(mapOsOrder);
+    /* Заказ, которого нет в списке аккаунта (оформлен гостем / на другой профиль), не теряем:
+       его статус дальше подтягиваем по trackingToken */
+    cur.forEach(function (o) {
+      if (!o || !o.live || !o.trackingToken || isFinalOrder(o)) return;
+      const has = next.some(function (x) { return String(x.osId || x.id) === String(o.osId || o.id); });
+      if (!has) next.push(o);
+    });
     const changed = listSig(cur) !== listSig(next);
     if (changed) {
       bags[uid] = next;
@@ -403,30 +412,39 @@
   async function pollOrdersOnce() {
     if (!pollEnabled || pollInFlight) return;
     if (document.visibilityState === "hidden") return;
-    const tok = getToken();
-    const uid = currentUserId();
-    if (tok && !uid) { stopOrderPolling(); return; }
     if (!hasActiveWatched()) { stopOrderPolling(); return; }
     pollInFlight = true;
     try {
+      const tok = getToken();
+      const uid = currentUserId();
+      let accountIds = null;
       if (tok && uid) {
-        const data = await pollFetch("/orders", true);
-        if (!getToken()) { stopOrderPolling(); return; }
-        if (data && Array.isArray(data.orders)) applyPolledList(uid, data.orders, data.user);
-      } else {
-        /* Гость на «Заказ принят»: один заказ по trackingToken */
-        const last = readLast();
-        if (!last || !last.trackingToken) { stopOrderPolling(); return; }
-        const data = await pollFetch("/orders/" + encodeURIComponent(String(last.osNumber || last.id)) +
-          "?token=" + encodeURIComponent(last.trackingToken), false);
-        if (data && data.order) {
-          const mapped = mapOsOrder(data.order);
-          if (orderSig(mapped) !== orderSig(last)) upsertSingleOrder(data.order, { keepLast: true });
+        try {
+          const data = await pollFetch("/orders", true);
+          if (data && Array.isArray(data.orders)) {
+            accountIds = data.orders.map(function (x) { return String(x.id); });
+            applyPolledList(uid, data.orders, data.user);
+          }
+        } catch (e) {
+          /* Сессия истекла: не застреваем на старом статусе, дальше идём по trackingToken */
+          if (e && e.status === 401) setToken("");
         }
       }
-    } catch (e) {
-      /* Сервер временно недоступен — молча пробуем на следующем тике */
-      if (e && e.status === 401 && tok) { stopOrderPolling(); return; }
+      /* Заказы, не покрытые списком аккаунта, — по одному через trackingToken */
+      const rest = watchedOrders().filter(function (o) {
+        if (isFinalOrder(o) || !o.trackingToken) return false;
+        return !accountIds || accountIds.indexOf(String(o.osId || "")) < 0;
+      }).slice(0, 3);
+      for (let i = 0; i < rest.length; i++) {
+        const o = rest[i];
+        try {
+          const data = await pollFetch("/orders/" + encodeURIComponent(String(o.osNumber || o.id)) +
+            "?token=" + encodeURIComponent(o.trackingToken), false);
+          if (data && data.order && orderSig(mapOsOrder(data.order)) !== orderSig(o)) {
+            upsertSingleOrder(data.order, { keepLast: true });
+          }
+        } catch (e) { /* молча пробуем на следующем тике */ }
+      }
     } finally {
       pollInFlight = false;
     }
@@ -437,6 +455,7 @@
     if (!isOrderStatusPage()) return;
     if (!hasActiveWatched()) return;
     armOrderPolling();
+    pollOrdersOnce();
   }
   function resumeOrderPolling() {
     if (!isOrderStatusPage()) return;
