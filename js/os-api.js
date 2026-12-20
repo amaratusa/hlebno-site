@@ -78,6 +78,8 @@
       code: o.code || ("LD-" + o.number),
       at: createdMs,
       doneAt: o.status === "DONE" && o.updatedAt ? new Date(o.updatedAt).getTime() : null,
+      updatedAt: o.updatedAt ? new Date(o.updatedAt).getTime() : createdMs,
+      review: o.review ? { id: o.review.id, score: Number(o.review.score), tags: Array.isArray(o.review.tags) ? o.review.tags : [], comment: o.review.comment || "", createdAt: o.review.createdAt || "" } : null,
       stage: typeof o.stage === "number" ? Math.max(0, o.stage) : 0,
       osStatus: o.status,
       osStatusLabel: o.statusLabel || o.status,
@@ -264,6 +266,61 @@
     }
   }
 
+  function applyOrderReviewCache(orderIdOrOsId, review) {
+    if (!review) return;
+    const keyStr = String(orderIdOrOsId);
+    const bags = loadJson(ORDERS_BAGS_KEY, {});
+    let changed = false;
+    Object.keys(bags).forEach(function (k) {
+      if (!Array.isArray(bags[k])) return;
+      bags[k] = bags[k].map(function (o) {
+        if (o && (String(o.id) === keyStr || String(o.osId) === keyStr || String(o.osNumber) === keyStr)) {
+          changed = true;
+          return Object.assign({}, o, { review: review });
+        }
+        return o;
+      });
+    });
+    if (changed) saveJson(ORDERS_BAGS_KEY, bags);
+    try {
+      const last = JSON.parse(sessionStorage.getItem(LAST_KEY) || "null");
+      if (last && (String(last.id) === keyStr || String(last.osId) === keyStr || String(last.osNumber) === keyStr)) {
+        last.review = review;
+        sessionStorage.setItem(LAST_KEY, JSON.stringify(last));
+      }
+    } catch (e) { /* ignore */ }
+    w.dispatchEvent(new CustomEvent("hlebno:orders"));
+  }
+
+  async function submitReview(order, payload) {
+    if (!order) return { ok: false, error: "Заказ не найден" };
+    const targetId = order.osId || order.osNumber || order.id;
+    const q = new URLSearchParams();
+    if (!getToken() && order.trackingToken) q.set("token", order.trackingToken);
+    const qs = q.toString() ? "?" + q.toString() : "";
+    try {
+      const data = await api("/orders/" + encodeURIComponent(String(targetId)) + "/review" + qs, {
+        method: "POST",
+        body: {
+          score: Number(payload.score),
+          tags: Array.isArray(payload.tags) ? payload.tags : [],
+          comment: payload.comment ? String(payload.comment).trim() : "",
+        },
+      });
+      if (data && data.review) {
+        applyOrderReviewCache(targetId, data.review);
+        return { ok: true, review: data.review, alreadyReviewed: false };
+      }
+      return { ok: false, error: "Не удалось сохранить отзыв" };
+    } catch (e) {
+      if (e && e.status === 409 && e.data && e.data.review) {
+        applyOrderReviewCache(targetId, e.data.review);
+        return { ok: true, review: e.data.review, alreadyReviewed: true };
+      }
+      return { ok: false, error: (e && e.message) || "Не удалось отправить отзыв" };
+    }
+  }
+
   async function refreshOrder(idOrNumber, opts) {
     const q = new URLSearchParams();
     if (opts && opts.token) q.set("token", opts.token);
@@ -337,7 +394,7 @@
   function orderSig(o) {
     if (!o) return "";
     return [o.osId || o.id, o.osStatus || "", o.osStatusLabel || "", o.stage, o.cancelled ? 1 : 0,
-      o.bonusCredited ? 1 : 0, o.bonusEarn || 0, o.doneAt || "", o.total || 0].join(":");
+      o.bonusCredited ? 1 : 0, o.bonusEarn || 0, o.doneAt || "", o.total || 0, o.review ? o.review.score + ":" + (o.review.createdAt || "") : ""].join(":");
   }
   function listSig(list) {
     return (list || []).map(orderSig).sort().join("|");
@@ -498,6 +555,7 @@
     logout: logout,
     createOrder: createOrder,
     refreshOrder: refreshOrder,
+    submitReview: submitReview,
     startOrderPolling: startOrderPolling,
     stopOrderPolling: stopOrderPolling,
     pollOrdersOnce: pollOrdersOnce,

@@ -158,6 +158,243 @@
     });
     return html + "</div>";
   }
+  const REVIEW_EMOJIS = [
+    { score: 1, emoji: "😣", label: "Плохо" },
+    { score: 2, emoji: "😕", label: "Так себе" },
+    { score: 3, emoji: "😐", label: "Нормально" },
+    { score: 4, emoji: "🙂", label: "Хорошо" },
+    { score: 5, emoji: "😍", label: "Отлично" },
+  ];
+  const REVIEW_TAGS_POS = [
+    "Тёплый и свежий",
+    "Хрустящая корочка",
+    "Быстрая доставка",
+    "Аккуратная упаковка",
+    "Вежливый курьер",
+    "Вкус и аромат",
+  ];
+  const REVIEW_TAGS_NEG = [
+    "Остыл по дороге",
+    "Долгая доставка",
+    "Помялась упаковка",
+    "Не тот состав",
+    "Вкус не понравился",
+    "Вопросы к курьеру",
+  ];
+  const reviewDrafts = window.__hlebnoReviewDrafts || (window.__hlebnoReviewDrafts = {});
+
+  function reviewEmojiMeta(score) {
+    return REVIEW_EMOJIS.find(function (e) { return e.score === Number(score); }) || REVIEW_EMOJIS[4];
+  }
+
+  function liveTrackHTML(order, stage) {
+    const isPickup = order.method === "pickup";
+    const cancelled = !!order.cancelled || order.osStatus === "CANCELLED";
+    const names = isPickup
+      ? ["Принят", "Печём", "Готов", "Выдан"]
+      : ["Принят", "Печём", "В пути", "Доставлен"];
+    const clamped = Math.max(0, Math.min(3, stage));
+    const title = cancelled ? "Отменён" : (names[clamped] || order.osStatusLabel || "Принят");
+    const subs = isPickup
+      ? [
+          "Заказ принят, передаём пекарям",
+          "Печём и собираем ваш заказ",
+          "Заказ готов — ждём вас в пекарне",
+          "Заказ выдан, приятного аппетита",
+        ]
+      : [
+          "Заказ принят, передаём пекарям",
+          "Печём и собираем ваш заказ",
+          "Курьер уже в пути",
+          "Заказ у вас, приятного аппетита",
+        ];
+    const sub = cancelled ? "Заказ отменён" : subs[clamped];
+    const ts = order.doneAt || order.updatedAt || order.at;
+    const tm = ts ? formatTime(ts) : "";
+    const badgeText = tm ? (title + " · " + tm) : title;
+    const pct = cancelled ? 0 : [16, 45, 72, 100][clamped];
+    const showDot = !cancelled && clamped < 3;
+    const labelsHtml = names
+      .map(function (n, i) {
+        const cls = !cancelled && i === clamped ? " is-on" : (!cancelled && i < clamped ? " is-done" : "");
+        return '<span class="lt-lbl' + cls + '">' + escapeHtml(n) + "</span>";
+      })
+      .join("");
+    return (
+      '<div class="lt-track' + (cancelled ? " is-cancelled" : "") + '">' +
+      '<div class="lt-head"><b>Заказ ' + escapeHtml(order.code || String(order.id)) + '</b><span class="lt-badge">' + escapeHtml(badgeText) + "</span></div>" +
+      '<div class="lt-title">' + escapeHtml(title) + "</div>" +
+      '<div class="lt-sub">' + escapeHtml(sub) + "</div>" +
+      '<div class="lt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Статус заказа: ' + escapeHtml(title) + '">' +
+      '<div class="lt-fill" style="width:' + pct + '%"></div>' +
+      (showDot ? '<div class="lt-dot" style="left:calc(' + pct + '% - 7px)"></div>' : "") +
+      "</div>" +
+      '<div class="lt-labels">' + labelsHtml + "</div>" +
+      "</div>"
+    );
+  }
+
+  function reviewCardHTML(order) {
+    const code = order.code || String(order.id);
+    if (order.review && order.review.score) {
+      const meta = reviewEmojiMeta(order.review.score);
+      const revTime = order.review.createdAt ? formatTime(new Date(order.review.createdAt).getTime()) : "";
+      const tagsHtml = Array.isArray(order.review.tags) && order.review.tags.length
+        ? '<div class="rv-done-tags">' + order.review.tags.map(function (t) {
+            return '<span class="rv-done-tag">' + escapeHtml(t) + "</span>";
+          }).join("") + "</div>"
+        : "";
+      const commentHtml = order.review.comment
+        ? '<p class="rv-done-comment">' + escapeHtml(order.review.comment) + "</p>"
+        : "";
+      return (
+        '<section class="cab-card rv-card is-done" data-review-done="' + escapeHtml(String(order.id)) + '">' +
+        '<div class="rv-done-head">' +
+        '<span class="rv-done-ico" aria-hidden="true">' + meta.emoji + "</span>" +
+        '<div><div class="rv-done-title">' + escapeHtml(meta.label) + "</div>" +
+        '<div class="rv-done-sub">Отзыв к заказу ' + escapeHtml(code) + (revTime ? " · " + escapeHtml(revTime) : "") + "</div></div>" +
+        "</div>" +
+        tagsHtml +
+        commentHtml +
+        '<div class="rv-done-ok">✓ Спасибо! Отзыв отправлен</div>' +
+        "</section>"
+      );
+    }
+
+    const key = String(order.id);
+    const draft = reviewDrafts[key] || { score: 0, tags: [], comment: "", busy: false, error: "" };
+    const score = Number(draft.score || 0);
+    const activeMeta = score ? reviewEmojiMeta(score) : null;
+    const tagList = score >= 4 ? REVIEW_TAGS_POS : REVIEW_TAGS_NEG;
+    const tagHeading = score >= 4 ? "Что понравилось?" : "Что пошло не так?";
+
+    const emojisHtml = REVIEW_EMOJIS.map(function (item) {
+      const isOn = score === item.score;
+      const dim = score > 0 && !isOn ? " is-dim" : "";
+      return (
+        '<button type="button" class="rv-emoji' + (isOn ? " is-on" : "") + dim + '" data-rv-score="' + item.score + '" role="radio" aria-checked="' + (isOn ? "true" : "false") + '" aria-label="' + escapeHtml(item.label) + '">' +
+        '<span aria-hidden="true">' + item.emoji + "</span></button>"
+      );
+    }).join("");
+
+    const detailsHtml = score > 0
+      ? '<div class="rv-details">' +
+        '<div class="rv-score-label">' + escapeHtml(activeMeta.label) + "</div>" +
+        '<div class="rv-tags-title">' + escapeHtml(tagHeading) + "</div>" +
+        '<div class="rv-tags">' +
+        tagList.map(function (tag) {
+          const on = draft.tags.indexOf(tag) !== -1;
+          return '<button type="button" class="rv-tag' + (on ? " is-on" : "") + '" data-rv-tag="' + escapeHtml(tag) + '" aria-pressed="' + (on ? "true" : "false") + '">' + (on ? "✓ " : "") + escapeHtml(tag) + "</button>";
+        }).join("") +
+        "</div>" +
+        '<textarea class="rv-comment" data-rv-comment rows="2" maxlength="500" placeholder="Комментарий (необязательно)">' + escapeHtml(draft.comment || "") + "</textarea>" +
+        (draft.error ? '<p class="rv-err" role="alert">' + escapeHtml(draft.error) + "</p>" : "") +
+        '<button type="button" class="rv-submit" data-rv-submit' + (draft.busy ? " disabled" : "") + ">" + (draft.busy ? "Отправляем…" : "Отправить отзыв") + "</button>" +
+        '<p class="rv-note">После отправки оценку изменить нельзя</p>' +
+        "</div>"
+      : "";
+
+    return (
+      '<section class="cab-card rv-card" data-review-form="' + escapeHtml(key) + '">' +
+      '<h2 class="rv-title">Как вам заказ ' + escapeHtml(code) + "?</h2>" +
+      '<div class="rv-emojis" role="radiogroup" aria-label="Оценка заказа">' + emojisHtml + "</div>" +
+      detailsHtml +
+      "</section>"
+    );
+  }
+
+  function bindReviewForm(root, order) {
+    if (!root || !order) return;
+    const form = root.querySelector("[data-review-form]");
+    if (!form) return;
+    const key = String(order.id);
+    if (!reviewDrafts[key]) reviewDrafts[key] = { score: 0, tags: [], comment: "", busy: false, error: "" };
+
+    function rerenderCard() {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = reviewCardHTML(order);
+      const next = wrap.firstElementChild;
+      if (next && form.parentNode) {
+        form.parentNode.replaceChild(next, form);
+        bindReviewForm(root, order);
+      }
+    }
+
+    form.querySelectorAll("[data-rv-score]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const nextScore = Number(btn.getAttribute("data-rv-score"));
+        const prevScore = reviewDrafts[key].score || 0;
+        const prevPos = prevScore >= 4;
+        const nextPos = nextScore >= 4;
+        if (prevScore > 0 && prevPos !== nextPos) {
+          reviewDrafts[key].tags = [];
+        }
+        reviewDrafts[key].score = nextScore;
+        reviewDrafts[key].error = "";
+        rerenderCard();
+      });
+    });
+
+    form.querySelectorAll("[data-rv-tag]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const tag = btn.getAttribute("data-rv-tag");
+        const arr = reviewDrafts[key].tags;
+        const idx = arr.indexOf(tag);
+        if (idx === -1) arr.push(tag);
+        else arr.splice(idx, 1);
+        btn.classList.toggle("is-on", idx === -1);
+        btn.setAttribute("aria-pressed", idx === -1 ? "true" : "false");
+        btn.textContent = (idx === -1 ? "✓ " : "") + tag;
+      });
+    });
+
+    const ta = form.querySelector("[data-rv-comment]");
+    if (ta) {
+      ta.addEventListener("input", function () {
+        reviewDrafts[key].comment = ta.value;
+      });
+    }
+
+    const submitBtn = form.querySelector("[data-rv-submit]");
+    if (submitBtn) {
+      submitBtn.addEventListener("click", async function () {
+        const d = reviewDrafts[key];
+        if (!d || !d.score || d.busy) return;
+        d.busy = true;
+        d.error = "";
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Отправляем…";
+        let res;
+        if (window.HlebnoOS && typeof window.HlebnoOS.submitReview === "function" && order.live !== false) {
+          res = await window.HlebnoOS.submitReview(order, {
+            score: d.score,
+            tags: d.tags.slice(),
+            comment: d.comment || "",
+          });
+        } else {
+          const fakeRev = {
+            id: "local-" + Date.now(),
+            score: d.score,
+            tags: d.tags.slice(),
+            comment: (d.comment || "").trim() || null,
+            createdAt: new Date().toISOString(),
+          };
+          order.review = fakeRev;
+          res = { ok: true, review: fakeRev };
+        }
+        d.busy = false;
+        if (res && res.ok && res.review) {
+          order.review = res.review;
+          delete reviewDrafts[key];
+          rerenderCard();
+        } else {
+          d.error = (res && res.error) || "Не удалось отправить отзыв";
+          rerenderCard();
+        }
+      });
+    }
+  }
+
   function stepperHTML(stage) {
     const icons = stageIcons();
     const names = C.STAGES || ["Принят", "Печём", "В пути", "Доставлен"];
@@ -377,11 +614,8 @@
       }
       loyLine = '<div class="cab-loy">' + mini + "<p>" + bits.join(" · ") + (order.live ? "" : " · демо") + "</p></div>";
     }
-    const rateCard = delivered
-      ? '<section class="cab-card cab-rate"><h2>Как вам заказ?</h2>' +
-        starsHTML(order.id, rate, { label: "Как вам заказ?" }) +
-        "</section>"
-      : "";
+    const canReview = (delivered || order.osStatus === "DONE" || order.osStatus === "DELIVERED") && !order.cancelled && order.osStatus !== "CANCELLED";
+    const rateCard = canReview ? reviewCardHTML(order) : "";
     const stageHeadings = [
       "Заказ принят",
       "Печём ваш заказ",
@@ -431,9 +665,8 @@
       livePill +
       "</div>" +
       '<section class="cab-card cab-tracker-card">' +
-      '<p class="cab-status">' + escapeHtml(statusHeading) + "</p>" +
+      liveTrackHTML(order, stage) +
       eta +
-      stepperHTML(stage) +
       '<div class="cab-place cab-place-inline">' +
       "<div><b>" + typ + "</b><p>" + escapeHtml(addr) + "</p><p class=\"cab-city\">" + city + " · демо</p></div>" +
       '<a class="cab-route" href="' + escapeHtml(mapsUrl(addr)) + '" target="_blank" rel="noopener noreferrer">Маршрут</a>' +
@@ -458,6 +691,7 @@
       '<button type="button" class="btn cab-sticky-btn" data-repeat="' + escapeHtml(String(order.id)) + '">Повторить заказ</button>' +
       "</div></div>";
     bindStars(root);
+    bindReviewForm(root, order);
     bindRepeats(root);
     bindReceipt(root);
     restoreUiState(root, uiState);
