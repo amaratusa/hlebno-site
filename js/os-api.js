@@ -81,6 +81,7 @@
       updatedAt: o.updatedAt ? new Date(o.updatedAt).getTime() : createdMs,
       review: o.review ? { id: o.review.id, score: Number(o.review.score), tags: Array.isArray(o.review.tags) ? o.review.tags : [], comment: o.review.comment || "", createdAt: o.review.createdAt || "" } : null,
       stage: typeof o.stage === "number" ? Math.max(0, o.stage) : 0,
+      needsKitchen: Boolean(o.needsKitchen),
       osStatus: o.status,
       osStatusLabel: o.statusLabel || o.status,
       cancelled: o.status === "CANCELLED",
@@ -527,10 +528,20 @@
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     } else {
       resumeOrderPolling();
+      refreshSessionThrottled();
     }
   });
+  let lastSessionSyncAt = 0;
+  function refreshSessionThrottled() {
+    if (!getToken()) return;
+    const now = Date.now();
+    if (now - lastSessionSyncAt < 4000) return;
+    lastSessionSyncAt = now;
+    Promise.resolve(syncSession()).catch(function () {});
+  }
   w.addEventListener("focus", function () {
     if (pollEnabled || hasActiveWatched()) resumeOrderPolling();
+    refreshSessionThrottled();
   });
   w.addEventListener("pageshow", function (e) {
     if (e.persisted) resumeOrderPolling();

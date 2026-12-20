@@ -150,21 +150,15 @@
     return active[0];
   }
   function shortOrderStatus(order) {
-    const st = C.orderStage ? C.orderStage(order) : (typeof order.stage === "number" ? order.stage : 0);
-    if (st <= 0) return "Принят";
-    if (st === 1) return "Печём";
-    if (st === 2) {
-      const lbl = String(order.osStatusLabel || "");
-      if (order.method === "pickup" || /готов/i.test(lbl)) return "Готов";
-      return "В пути";
-    }
-    return "В работе";
+    if (C && C.orderStatusMeta) return C.orderStatusMeta(order).shortLabel;
+    return (order && order.osStatusLabel) || "Оформлен";
   }
   function orderProgressPct(order) {
+    if (C && C.orderStatusMeta) return C.orderStatusMeta(order).pct;
     const st = C.orderStage ? C.orderStage(order) : 0;
-    if (st <= 0) return 24;
-    if (st === 1) return 54;
-    return 82;
+    if (st <= 0) return 16;
+    if (st === 1) return 42;
+    return 75;
   }
   function orderItemsSummary(order) {
     const items = Array.isArray(order && order.items) ? order.items : [];

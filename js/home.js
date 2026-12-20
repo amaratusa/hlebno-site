@@ -216,15 +216,8 @@
   }
   function shortOrderStatus(order) {
     const C = w.HlebnoCart;
-    const st = C && C.orderStage ? C.orderStage(order) : (typeof order.stage === "number" ? order.stage : 0);
-    if (st <= 0) return "Принят";
-    if (st === 1) return "Печём";
-    if (st === 2) {
-      const lbl = String(order.osStatusLabel || "");
-      if (order.method === "pickup" || /готов/i.test(lbl)) return "Готов";
-      return "В пути";
-    }
-    return "В работе";
+    if (C && C.orderStatusMeta) return C.orderStatusMeta(order).shortLabel;
+    return order.osStatusLabel || "Оформлен";
   }
   function mountActiveOrder() {
     const hdr = document.querySelector("header.hdr .hdr-in");

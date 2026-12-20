@@ -188,33 +188,22 @@
   }
 
   function liveTrackHTML(order, stage) {
-    const isPickup = order.method === "pickup";
-    const cancelled = !!order.cancelled || order.osStatus === "CANCELLED";
-    const names = isPickup
-      ? ["Принят", "Печём", "Готов", "Выдан"]
-      : ["Принят", "Печём", "В пути", "Доставлен"];
-    const clamped = Math.max(0, Math.min(3, stage));
-    const title = cancelled ? "Отменён" : (names[clamped] || order.osStatusLabel || "Принят");
-    const subs = isPickup
-      ? [
-          "Заказ принят, передаём пекарям",
-          "Печём и собираем ваш заказ",
-          "Заказ готов — ждём вас в пекарне",
-          "Заказ выдан, приятного аппетита",
-        ]
-      : [
-          "Заказ принят, передаём пекарям",
-          "Печём и собираем ваш заказ",
-          "Курьер уже в пути",
-          "Заказ у вас, приятного аппетита",
-        ];
-    const sub = cancelled ? "Заказ отменён" : subs[clamped];
+    const meta = C.orderStatusMeta ? C.orderStatusMeta(order) : {
+      labels: order.method === "pickup" ? ["Оформлен", "Собираем", "Готов", "Выдан"] : ["Оформлен", "Собираем", "В пути", "Доставлен"],
+      title: order.osStatusLabel || "Оформлен",
+      subtitle: "",
+      stage: Math.max(0, Math.min(3, stage)),
+      pct: [16, 42, 75, 100][Math.max(0, Math.min(3, stage))],
+      cancelled: !!order.cancelled || order.osStatus === "CANCELLED",
+    };
+    const cancelled = meta.cancelled;
+    const clamped = cancelled ? -1 : Math.max(0, Math.min(3, meta.stage));
     const ts = order.doneAt || order.updatedAt || order.at;
     const tm = ts ? formatTime(ts) : "";
-    const badgeText = tm ? (title + " · " + tm) : title;
-    const pct = cancelled ? 0 : [16, 45, 72, 100][clamped];
+    const badgeText = tm ? (meta.title + " · " + tm) : meta.title;
+    const pct = meta.pct;
     const showDot = !cancelled && clamped < 3;
-    const labelsHtml = names
+    const labelsHtml = meta.labels
       .map(function (n, i) {
         const cls = !cancelled && i === clamped ? " is-on" : (!cancelled && i < clamped ? " is-done" : "");
         return '<span class="lt-lbl' + cls + '">' + escapeHtml(n) + "</span>";
@@ -223,9 +212,9 @@
     return (
       '<div class="lt-track' + (cancelled ? " is-cancelled" : "") + '">' +
       '<div class="lt-head"><b>Заказ ' + escapeHtml(order.code || String(order.id)) + '</b><span class="lt-badge">' + escapeHtml(badgeText) + "</span></div>" +
-      '<div class="lt-title">' + escapeHtml(title) + "</div>" +
-      '<div class="lt-sub">' + escapeHtml(sub) + "</div>" +
-      '<div class="lt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Статус заказа: ' + escapeHtml(title) + '">' +
+      '<div class="lt-title">' + escapeHtml(meta.title) + "</div>" +
+      '<div class="lt-sub">' + escapeHtml(meta.subtitle) + "</div>" +
+      '<div class="lt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Статус заказа: ' + escapeHtml(meta.title) + '">' +
       '<div class="lt-fill" style="width:' + pct + '%"></div>' +
       (showDot ? '<div class="lt-dot" style="left:calc(' + pct + '% - 7px)"></div>' : "") +
       "</div>" +
@@ -417,8 +406,9 @@
       if (order.method === "pickup") return "Самовывоз " + formatTime(C.orderDoneAt(order));
       return "Доставили " + formatTime(C.orderDoneAt(order));
     }
-    if (order.method === "pickup") return "Самовывоз · " + (C.STAGES[stage] || "");
-    return C.STAGES[stage] || "";
+    const stLbl = C.orderStatusMeta ? C.orderStatusMeta(order).title : (order.osStatusLabel || C.STAGES[stage] || "");
+    if (order.method === "pickup") return "Самовывоз · " + stLbl;
+    return stLbl;
   }
   function orderCardHTML(order) {
     const stage = C.orderStage(order);

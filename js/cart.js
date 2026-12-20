@@ -378,7 +378,7 @@
     const list = Array.isArray(bags[id]) ? bags[id] : [];
     let changed = false;
     list.forEach(function (order) {
-      if (!order || order.bonusCredited || !(order.bonusEarn > 0)) return;
+      if (!order || order.live || order.bonusCredited || !(order.bonusEarn > 0)) return;
       if (orderStage(order) < 3) return;
       L.creditEarn(user, order.bonusEarn);
       if (L.dropPending) L.dropPending(user, order.id);
@@ -426,9 +426,66 @@
   }
 
   /* Демо-заказы, статусы и оценки — только для прототипа, per-аккаунт в localStorage */
-  var STAGES = ["Принят", "Печём", "В пути", "Доставлен"];
+  var STAGES = ["Оформлен", "Собираем", "В пути", "Доставлен"];
   var RATINGS_KEY = "hlebno-ratings-v1";
   var PICKUP_ADDR = "Точка самовывоза, набережная реки Карповки, 5";
+
+  function orderStatusMeta(order) {
+    var o = order || {};
+    var isPickup = o.method === "pickup";
+    var nk = Boolean(o.needsKitchen);
+    var labels = isPickup
+      ? (nk ? ["Оформлен", "Печём", "Готов", "Выдан"] : ["Оформлен", "Собираем", "Готов", "Выдан"])
+      : (nk ? ["Оформлен", "Печём", "В пути", "Доставлен"] : ["Оформлен", "Собираем", "В пути", "Доставлен"]);
+    var st = String(o.osStatus || "").toUpperCase();
+    if (o.cancelled || st === "CANCELLED") {
+      return { labels: labels, title: "Отменён", shortLabel: "Отменён", subtitle: "Заказ отменён", stage: -1, pct: 0, cancelled: true };
+    }
+    if (st === "NEW") {
+      return { labels: labels, title: "Оформлен", shortLabel: "Оформлен", subtitle: "Ждёт подтверждения пекарни", stage: 0, pct: 16, cancelled: false };
+    }
+    if (st === "CONFIRMED" || st === "IN_PRODUCTION") {
+      return {
+        labels: labels,
+        title: nk ? "Печём" : "Собираем",
+        shortLabel: nk ? "Печём" : "Собираем",
+        subtitle: nk ? "Печём и собираем ваш заказ" : "Собираем ваш заказ на витрине",
+        stage: 1,
+        pct: 42,
+        cancelled: false,
+      };
+    }
+    if (st === "READY") {
+      if (isPickup) {
+        return { labels: labels, title: "Готов к выдаче", shortLabel: "Готов", subtitle: "Можно забирать в пекарне", stage: 2, pct: 75, cancelled: false };
+      }
+      return { labels: labels, title: "Собран", shortLabel: "Собран", subtitle: "Заказ собран и ждёт курьера", stage: 1, pct: 55, cancelled: false };
+    }
+    if (st === "DELIVERING") {
+      return { labels: labels, title: "В пути", shortLabel: "В пути", subtitle: "Курьер уже в пути", stage: 2, pct: 75, cancelled: false };
+    }
+    if (st === "DONE" || st === "DELIVERED") {
+      var doneTitle = isPickup ? "Выдан" : "Доставлен";
+      return { labels: labels, title: doneTitle, shortLabel: doneTitle, subtitle: "Заказ у вас, приятного аппетита", stage: 3, pct: 100, cancelled: false };
+    }
+    var s = orderStage(o);
+    var cl = Math.max(0, Math.min(3, s));
+    var fallbackSubs = [
+      "Ждёт подтверждения пекарни",
+      nk ? "Печём и собираем ваш заказ" : "Собираем ваш заказ на витрине",
+      isPickup ? "Можно забирать в пекарне" : "Курьер уже в пути",
+      "Заказ у вас, приятного аппетита",
+    ];
+    return {
+      labels: labels,
+      title: o.osStatusLabel || labels[cl] || "Оформлен",
+      shortLabel: labels[cl] || "Оформлен",
+      subtitle: fallbackSubs[cl],
+      stage: cl,
+      pct: [16, 42, 75, 100][cl],
+      cancelled: false,
+    };
+  }
 
   function orderStage(order) {
     if (order && order.stage != null && order.stage >= 0 && order.stage <= 3) {
@@ -646,6 +703,7 @@
     lastOrder: lastOrder,
     STAGES: STAGES,
     orderStage: orderStage,
+    orderStatusMeta: orderStatusMeta,
     orderEta: orderEta,
     orderDoneAt: orderDoneAt,
     orderById: orderById,
