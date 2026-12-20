@@ -213,7 +213,7 @@
       '<div class="lt-track' + (cancelled ? " is-cancelled" : "") + '">' +
       '<div class="lt-head"><b>Заказ ' + escapeHtml(order.code || String(order.id)) + '</b><span class="lt-badge">' + escapeHtml(badgeText) + "</span></div>" +
       '<div class="lt-title">' + escapeHtml(meta.title) + "</div>" +
-      '<div class="lt-sub">' + escapeHtml(meta.subtitle) + "</div>" +
+      '<div class="lt-sub">' + escapeHtml((!cancelled && order.dueAt && clamped <= 1 && C.formatDueAt && C.formatDueAt(order.dueAt)) ? ("Соберём свежим " + C.formatDueAt(order.dueAt).label) : meta.subtitle) + "</div>" +
       '<div class="lt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Статус заказа: ' + escapeHtml(meta.title) + '">' +
       '<div class="lt-fill" style="width:' + pct + '%"></div>' +
       (showDot ? '<div class="lt-dot" style="left:calc(' + pct + '% - 7px)"></div>' : "") +
@@ -589,7 +589,12 @@
     const typ = order.method === "pickup" ? "Самовывоз" : "Доставка";
     const addr = order.address || (order.method === "pickup" ? C.PICKUP_ADDR : "Адрес не указан");
     const city = "Санкт-Петербург";
-    const eta = delivered ? "" : '<p class="cab-eta">Ожидаем к ' + escapeHtml(C.orderEta(order)) + "</p>";
+    const dueInfo = order.dueAt && C.formatDueAt ? C.formatDueAt(order.dueAt) : null;
+    const eta = delivered
+      ? ""
+      : (dueInfo
+          ? '<p class="cab-eta">' + (order.method === "pickup" ? "Самовывоз " : "Доставка ") + escapeHtml(dueInfo.label) + "</p>"
+          : '<p class="cab-eta">Ожидаем к ' + escapeHtml(C.orderEta(order)) + "</p>");
     const view = L && L.state ? L.state(user) : null;
     const mini = view && L.cardHTML ? L.cardHTML(view, { mini: true }) : "";
     let loyLine = "";

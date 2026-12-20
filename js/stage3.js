@@ -650,6 +650,54 @@
     const free = sub >= (C.FREE_AT || 2000);
     return { fast: 349, std: free ? 0 : 199 };
   }
+  function mskParts(ms) {
+    const d = new Date(ms + 3 * 3600000);
+    return {
+      y: d.getUTCFullYear(),
+      m: d.getUTCMonth() + 1,
+      day: d.getUTCDate(),
+      hh: d.getUTCHours(),
+      mm: d.getUTCMinutes(),
+    };
+  }
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+  function buildPickupSlotsFor(dayKey) {
+    const nowMs = Date.now();
+    const baseMs = dayKey === "tomorrow" ? nowMs + 86400000 : nowMs;
+    const p = mskParts(baseMs);
+    const dateStr = p.y + "-" + pad2(p.m) + "-" + pad2(p.day);
+    let startMin = 8 * 60; // 08:00 MSK
+    const endMin = 21 * 60; // 21:00 MSK
+    if (dayKey === "today") {
+      const minStart = p.hh * 60 + p.mm + 30;
+      const rounded = Math.ceil(minStart / 30) * 30;
+      startMin = Math.max(8 * 60, rounded);
+    }
+    const out = [];
+    for (let t = startMin; t <= endMin; t += 30) {
+      const h = Math.floor(t / 60);
+      const m = t % 60;
+      const label = pad2(h) + ":" + pad2(m);
+      out.push({ label: label, iso: dateStr + "T" + label + ":00+03:00" });
+    }
+    return out;
+  }
+  function buildPickupSchedule(o) {
+    const todaySlots = buildPickupSlotsFor("today");
+    const tomorrowSlots = buildPickupSlotsFor("tomorrow");
+    let day = o.pickupDay === "tomorrow" ? "tomorrow" : "today";
+    if (day === "today" && !todaySlots.length) day = "tomorrow";
+    const slots = day === "tomorrow" ? tomorrowSlots : todaySlots;
+    let active = slots.find(function (s) { return s.iso === o.pickupSlotIso; }) || slots[0] || null;
+    return {
+      when: o.pickupWhen === "scheduled" ? "scheduled" : "asap",
+      day: day,
+      hasToday: todaySlots.length > 0,
+      slots: slots,
+      active: active,
+    };
+  }
+
   function totals() {
     const o = opts();
     const sub = selSub();
@@ -658,10 +706,11 @@
     const L = w.HlebnoLoyalty;
     const user = C.auth();
     if (C.settleLoyalty) C.settleLoyalty();
-    const base = sub + fee + o.tip;
+    const tip = o.pickup ? 0 : (o.tip || 0);
+    const base = sub + fee + tip;
     const q = L && L.quoteApply ? L.quoteApply(user, base) : null;
     const redeem = q ? q.redeem || 0 : 0;
-    return { o: o, sub: sub, fee: fee, fees: f, tip: o.tip, redeem: redeem, q: q, total: Math.max(0, base - redeem), save: selSave(), n: selCount(), user: user };
+    return { o: o, sub: sub, fee: fee, fees: f, tip: tip, redeem: redeem, q: q, total: Math.max(0, base - redeem), save: selSave(), n: selCount(), user: user };
   }
 
   function renderCheckout() {
@@ -676,6 +725,27 @@
     const zoneBad = !o.pickup && C.isPrimorsky && !C.isPrimorsky(addr);
     const minBad = !o.pickup && t.sub < (C.MIN_DEL || 700);
     const feeTxt = function (v) { return v === 0 ? "Бесплатно" : money(v); };
+
+    const pSched = o.pickup ? buildPickupSchedule(o) : null;
+    const pickupScheduleCard = !o.pickup ? "" :
+      '<section class="s3-card s3-sec" data-pickup-schedule><h2 class="s3-h2">Когда заберёте?</h2>' +
+      '<div class="s3-speeds" role="radiogroup" aria-label="Время самовывоза">' +
+      '<button type="button" class="s3-speed' + (pSched.when === "asap" ? " is-on" : "") + '" role="radio" aria-checked="' + (pSched.when === "asap") + '" data-s3-pwhen="asap"><b>Как можно скорее</b><span>~15–20 мин</span><em>Сразу</em></button>' +
+      '<button type="button" class="s3-speed' + (pSched.when === "scheduled" ? " is-on" : "") + '" role="radio" aria-checked="' + (pSched.when === "scheduled") + '" data-s3-pwhen="scheduled"><b>Ко времени</b><span>свежим к приходу</span><em>Выбрать</em></button></div>' +
+      (pSched.when === "scheduled"
+        ? '<div class="s3-pdays" role="radiogroup" aria-label="День самовывоза">' +
+          '<button type="button" class="s3-pday' + (pSched.day === "today" ? " is-on" : "") + '" data-s3-pday="today"' + (!pSched.hasToday ? " disabled" : "") + '>Сегодня</button>' +
+          '<button type="button" class="s3-pday' + (pSched.day === "tomorrow" ? " is-on" : "") + '" data-s3-pday="tomorrow">Завтра</button>' +
+          '</div>' +
+          '<div class="s3-pslots" role="radiogroup" aria-label="Слот самовывоза">' +
+          pSched.slots.map(function (sl) {
+            const on = pSched.active && pSched.active.iso === sl.iso;
+            return '<button type="button" class="s3-pslot' + (on ? " is-on" : "") + '" role="radio" aria-checked="' + (!!on) + '" data-s3-pslot="' + esc(sl.iso) + '">' + esc(sl.label) + "</button>";
+          }).join("") +
+          '</div>' +
+          (pSched.active ? '<p class="s3-hint s3-phint">Соберём заказ прямо перед вашим приходом — ' + (pSched.day === "tomorrow" ? "завтра к " : "к ") + esc(pSched.active.label) + "</p>" : "")
+        : '<p class="s3-hint s3-phint">Начнём собирать сразу после подтверждения пекарни.</p>') +
+      '</section>';
 
     const speedCards = o.pickup ? "" :
       '<div class="s3-speeds" role="radiogroup" aria-label="Вариант доставки">' +
@@ -721,12 +791,12 @@
       '<span class="s3-addr-chev">' + ICO.chev + "</span></button>" +
       '<div class="s3-modes" role="radiogroup" aria-label="Способ получения"><button type="button" class="' + (!o.pickup ? "is-on" : "") + '" data-s3-mode="delivery">Доставка</button><button type="button" class="' + (o.pickup ? "is-on" : "") + '" data-s3-mode="pickup">Самовывоз</button></div>' +
       warn +
-      (o.pickup ? "" : '<section class="s3-card s3-sec"><h2 class="s3-h2">Доставка</h2>' + speedCards +
-        '<div class="s3-tgls">' + toggle("door", "Оставить у двери", o.door, "Курьер оставит заказ у двери") + toggle("bag", "Привезти в пакете", o.bag, "") + "</div></section>") +
-      '<section class="s3-card s3-sec"><h2 class="s3-h2">Чаевые курьеру</h2><div class="s3-tips" role="radiogroup" aria-label="Чаевые курьеру">' +
-      TIPS.map(function (v) {
-        return '<button type="button" class="s3-tip' + (o.tip === v ? " is-on" : "") + '" role="radio" aria-checked="' + (o.tip === v) + '" data-s3-tip="' + v + '">' + (v ? money(v) : "Без чаевых") + "</button>";
-      }).join("") + "</div></section>" +
+      (o.pickup ? pickupScheduleCard : '<section class="s3-card s3-sec"><h2 class="s3-h2">Доставка</h2>' + speedCards +
+        '<div class="s3-tgls">' + toggle("door", "Оставить у двери", o.door, "Курьер оставит заказ у двери") + toggle("bag", "Привезти в пакете", o.bag, "") + "</div></section>" +
+        '<section class="s3-card s3-sec"><h2 class="s3-h2">Чаевые курьеру</h2><div class="s3-tips" role="radiogroup" aria-label="Чаевые курьеру">' +
+        TIPS.map(function (v) {
+          return '<button type="button" class="s3-tip' + (o.tip === v ? " is-on" : "") + '" role="radio" aria-checked="' + (o.tip === v) + '" data-s3-tip="' + v + '">' + (v ? money(v) : "Без чаевых") + "</button>";
+        }).join("") + "</div></section>") +
       '<section class="s3-card s3-sec"><h2 class="s3-h2">Способ оплаты <small>мок</small></h2><div class="s3-pays" role="radiogroup" aria-label="Способ оплаты">' +
       PAYS.map(function (p) {
         return '<button type="button" class="s3-pay' + (o.pay === p.id ? " is-on" : "") + '" role="radio" aria-checked="' + (o.pay === p.id) + '" data-s3-pay="' + p.id + '"><span class="s3-pay-ico">' + p.ico + "</span><span>" + p.t + "</span></button>";
@@ -735,7 +805,7 @@
       '<div class="s3-fields"><div class="s3-field-row">' +
       '<label class="s3-field"><span>Имя</span><input type="text" name="name" autocomplete="name" placeholder="Как к вам обращаться" data-s3-field="name" value="' + esc(o.name || (t.user && t.user.name) || "") + '"></label>' +
       '<label class="s3-field"><span>Телефон</span><input type="tel" name="phone" autocomplete="tel" placeholder="+7 999 000-00-00" data-s3-field="phone" value="' + esc(o.phone || (t.user && t.user.phone ? (C.formatPhone ? C.formatPhone(t.user.phone) : t.user.phone) : "")) + '"></label>' +
-      '</div><label class="s3-field"><span>Комментарий курьеру</span><input type="text" name="comment" placeholder="Домофон, подъезд или пожелания" data-s3-field="comment" value="' + esc(o.comment || "") + '"></label></div></section>' +
+      '</div><label class="s3-field"><span>' + (o.pickup ? "Комментарий для пекарни" : "Комментарий курьеру") + '</span><input type="text" name="comment" placeholder="' + (o.pickup ? "Порезать хлеб, положить в отдельный пакет..." : "Домофон, подъезд или пожелания") + '" data-s3-field="comment" value="' + esc(o.comment || "") + '"></label></div></section>' +
       '<section class="s3-card s3-sec"><h2 class="s3-h2">Баллы и бонусы</h2>' + bonusBlock + "</section>" +
       '<section class="s3-card s3-sec s3-order"><h2 class="s3-h2">Ваш заказ · ' + t.n + " " + plural(t.n, "товар", "товара", "товаров") + "</h2>" +
       lines.map(function (l) {
@@ -791,6 +861,8 @@
       const prevText = btn ? btn.textContent : "";
       placing = true;
       if (btn) { btn.textContent = "Отправляем заказ…"; btn.setAttribute("aria-disabled", "true"); }
+      const pSchedSubmit = o.pickup ? buildPickupSchedule(o) : null;
+      const dueAtIso = pSchedSubmit && pSchedSubmit.when === "scheduled" && pSchedSubmit.active ? pSchedSubmit.active.iso : null;
       w.HlebnoOS.createOrder({
         items: lines.map(function (l) { return { slug: l.id, qty: l.qty }; }),
         method: o.pickup ? "pickup" : "delivery",
@@ -799,6 +871,7 @@
         phone: (o.phone && o.phone.trim()) || (user && user.phone) || "+79990000000",
         email: (user && user.email) || "",
         comment: commentStr,
+        dueAt: dueAtIso,
         paymentMethod: payKey,
         useBonuses: useBon,
       }).then(function (res) {
@@ -916,6 +989,12 @@
     if (sl) { o.slot = sl.getAttribute("data-s3-slot"); changed = true; }
     const md = t.closest("[data-s3-mode]");
     if (md) { o.pickup = md.getAttribute("data-s3-mode") === "pickup"; changed = true; }
+    const pw = t.closest("[data-s3-pwhen]");
+    if (pw) { o.pickupWhen = pw.getAttribute("data-s3-pwhen"); changed = true; }
+    const pd = t.closest("[data-s3-pday]");
+    if (pd && !pd.disabled) { o.pickupDay = pd.getAttribute("data-s3-pday"); o.pickupSlotIso = ""; changed = true; }
+    const ps = t.closest("[data-s3-pslot]");
+    if (ps) { o.pickupSlotIso = ps.getAttribute("data-s3-pslot"); changed = true; }
     const tg = t.closest("[data-s3-tgl]");
     if (tg) { const k = tg.getAttribute("data-s3-tgl"); o[k] = !o[k]; changed = true; }
     const tp = t.closest("[data-s3-tip]");

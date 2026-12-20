@@ -5555,3 +5555,13 @@ body.lg-theme.catalog .m-search input{font-size:16px;border-radius:0}
 .rv-done-tag{font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(244,239,230,.07);border:1px solid rgba(244,239,230,.10);color:#F4EFE6}
 .rv-done-comment{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(22,15,13,.45);border:1px solid rgba(244,239,230,.08);font-size:14px;line-height:1.4;color:#F4EFE6}
 .rv-done-ok{margin-top:12px;font-size:14px;font-weight:500;color:#F4EFE6}
+
+/* Pickup Schedule (Liquid Glass) */
+.s3-pdays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.s3-pday{padding:10px 12px;border-radius:14px;background:rgba(244,239,230,.05);border:1px solid rgba(244,239,230,.10);color:#A99B90;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.s3-pday.is-on{background:rgba(195,77,37,.24);border-color:#C34D25;color:#F4EFE6}
+.s3-pday:disabled{opacity:.4;cursor:not-allowed}
+.s3-pslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;max-height:164px;overflow-y:auto;padding-right:2px}
+.s3-pslot{padding:9px 6px;border-radius:12px;background:rgba(244,239,230,.05);border:1px solid rgba(244,239,230,.10);color:#F4EFE6;font-family:inherit;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}
+.s3-pslot.is-on{background:rgba(195,77,37,.30);border-color:#C34D25;box-shadow:0 0 12px rgba(195,77,37,.35)}
+.s3-phint{margin-top:10px}

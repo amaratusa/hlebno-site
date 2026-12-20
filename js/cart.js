@@ -497,13 +497,38 @@
     if (hrs < 6) return 2;
     return 3;
   }
+  function formatDueAt(iso) {
+    if (!iso) return null;
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    var tz = "Europe/Moscow";
+    var hhmm = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+    var keyFmt = function (dt) {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(dt);
+    };
+    var now = new Date();
+    var dKey = keyFmt(d);
+    var tKey = keyFmt(now);
+    var tomKey = keyFmt(new Date(now.getTime() + 86400000));
+    var prefix = dKey === tKey ? "" : (dKey === tomKey ? "завтра " : d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", timeZone: tz }) + " ");
+    return { hhmm: hhmm, prefix: prefix, label: (prefix ? prefix + "к " : "к ") + hhmm };
+  }
   function orderDoneAt(order) {
     if (order && order.doneAt) return order.doneAt;
-    return ((order && order.at) || Date.now()) + 6 * 3600000;
+    if (order && order.dueAt) {
+      var ms = new Date(order.dueAt).getTime();
+      if (!isNaN(ms)) return ms;
+    }
+    var mins = order && order.method === "pickup" ? 20 : 45;
+    return ((order && order.at) || Date.now()) + mins * 60000;
   }
   function orderEta(order) {
+    if (order && order.dueAt) {
+      var f = formatDueAt(order.dueAt);
+      if (f) return f.prefix ? (f.prefix + f.hhmm) : f.hhmm;
+    }
     var eta = order && order.eta ? order.eta : orderDoneAt(order);
-    return new Date(eta).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    return new Date(eta).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
   }
   function orderById(id) {
     var want = String(id == null ? "" : id);
@@ -705,6 +730,7 @@
     orderStage: orderStage,
     orderStatusMeta: orderStatusMeta,
     orderEta: orderEta,
+    formatDueAt: formatDueAt,
     orderDoneAt: orderDoneAt,
     orderById: orderById,
     rating: rating,

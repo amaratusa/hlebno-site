@@ -77,6 +77,7 @@
       osNumber: o.number,
       code: o.code || ("LD-" + o.number),
       at: createdMs,
+      dueAt: o.dueAt || null,
       doneAt: o.status === "DONE" && o.updatedAt ? new Date(o.updatedAt).getTime() : null,
       updatedAt: o.updatedAt ? new Date(o.updatedAt).getTime() : createdMs,
       review: o.review ? { id: o.review.id, score: Number(o.review.score), tags: Array.isArray(o.review.tags) ? o.review.tags : [], comment: o.review.comment || "", createdAt: o.review.createdAt || "" } : null,
@@ -395,7 +396,7 @@
   function orderSig(o) {
     if (!o) return "";
     return [o.osId || o.id, o.osStatus || "", o.osStatusLabel || "", o.stage, o.cancelled ? 1 : 0,
-      o.bonusCredited ? 1 : 0, o.bonusEarn || 0, o.doneAt || "", o.total || 0, o.review ? o.review.score + ":" + (o.review.createdAt || "") : ""].join(":");
+      o.bonusCredited ? 1 : 0, o.bonusEarn || 0, o.doneAt || "", o.dueAt || "", o.total || 0, o.review ? o.review.score + ":" + (o.review.createdAt || "") : ""].join(":");
   }
   function listSig(list) {
     return (list || []).map(orderSig).sort().join("|");
