@@ -778,7 +778,7 @@
       const on = !!(q && q.wanted && can);
       bonusBlock = '<div class="s3-seg" role="radiogroup" aria-label="Бонусы"><button type="button" class="' + (on ? "" : "is-on") + '" role="radio" aria-checked="' + (!on) + '" data-s3-bonus="0">Не списывать</button>' +
         '<button type="button" class="' + (on ? "is-on" : "") + '" role="radio" aria-checked="' + on + '" data-s3-bonus="1"' + (can ? "" : " disabled") + ">Списать " + money(can ? maxR : (q ? q.bonus || 0 : 0)) + "</button></div>" +
-        '<p class="s3-hint">На карте ладно. ' + money(q ? q.bonus || 0 : 0) + " бонусов · 1 бонус = 1 ₽, не больше 30% суммы. Демо</p>";
+        '<p class="s3-hint">На карте ладно. ' + money(q ? q.bonus || 0 : 0) + " бонусов · 1 бонус = 1 ₽, не больше 30% суммы" + (t.user && t.user.osSynced ? "</p>" : ". Демо</p>");
     }
 
     const lines = selLines();
@@ -824,7 +824,7 @@
       (t.tip ? '<div class="s3-orow"><span>Чаевые курьеру</span><span>' + money(t.tip) + "</span></div>" : "") +
       (t.redeem ? '<div class="s3-orow s3-save"><span>Списано бонусами</span><span>−' + money(t.redeem) + "</span></div>" : "") +
       '<div class="s3-orow s3-total"><span>К оплате</span><span>' + money(t.total) + "</span></div>" +
-      (q && q.earn ? '<p class="s3-hint">Начислим +' + q.earn + " бонусов после доставки · демо</p>" : "") +
+      (q && q.earn ? '<p class="s3-hint">Начислим +' + q.earn + " бонусов после " + (o.pickup ? "выдачи" : "доставки") + (t.user && t.user.osSynced ? "" : " · демо") + "</p>" : "") +
       "</section>" +
       '<div class="s3-sticky s3-sticky-pay"><div class="s3-sticky-in s3-sticky-col">' +
       (t.save || t.redeem ? '<div class="s3-econ"><span>Ваша экономия</span><span>−' + money(t.save + t.redeem) + "</span></div>" : "") +
@@ -1048,9 +1048,11 @@
      Поэтому липкую панель на телефоне переносим прямо в body. */
   const mqNarrow = w.matchMedia("(max-width: 768px)");
   function placeSticky() {
-    const inMain = document.querySelector("main .s3-sticky");
-    const onPage = !!(document.querySelector("main [data-cart]") || document.querySelector("main [data-checkout]"));
-    if (inMain || !onPage) document.querySelectorAll("body > .s3-sticky").forEach(function (el) { el.remove(); });
+    /* На checkout.html панель оплаты .s3-sticky-pay остаётся в потоке сразу под блоком «Ваш заказ»
+       с position: sticky, чтобы двигаться со скроллом, но останавливаться перед футером. */
+    const inMain = document.querySelector("main .s3-sticky:not(.s3-sticky-pay)");
+    const onCart = !!document.querySelector("main [data-cart]");
+    if (inMain || !onCart) document.querySelectorAll("body > .s3-sticky").forEach(function (el) { el.remove(); });
     if (inMain && mqNarrow.matches) document.body.appendChild(inMain);
     if (!mqNarrow.matches) {
       /* Вернулись на широкий экран: панель обратно в поток. */

@@ -736,6 +736,12 @@
   window.addEventListener("hlebno:auth", function () {
       const profileRoot = document.querySelector("[data-cabinet]");
       if (profileRoot && C.auth()) paintProfile(profileRoot);
+      const orderRoot = document.querySelector("[data-order-page]");
+      if (orderRoot && C.auth()) paintOrder(orderRoot);
+    });
+    window.addEventListener("hlebno:loyalty", function () {
+      const orderRoot = document.querySelector("[data-order-page]");
+      if (orderRoot && C.auth()) paintOrder(orderRoot);
     });
   }
   mountCabinet();

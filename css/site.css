@@ -5565,3 +5565,99 @@ body.lg-theme.catalog .m-search input{font-size:16px;border-radius:0}
 .s3-pslot{padding:9px 6px;border-radius:12px;background:rgba(244,239,230,.05);border:1px solid rgba(244,239,230,.10);color:#F4EFE6;font-family:inherit;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}
 .s3-pslot.is-on{background:rgba(195,77,37,.30);border-color:#C34D25;box-shadow:0 0 12px rgba(195,77,37,.35)}
 .s3-phint{margin-top:10px}
+
+
+/* ==========================================================================
+   Мини-карта лояльности в заказе (Liquid Glass / Apple Wallet) + sticky «Оплатить» до конца «Ваш заказ»
+   ========================================================================== */
+.pw-mini-card{
+  position:relative;
+  flex:0 0 76px;
+  width:76px;
+  height:46px;
+  border-radius:11px;
+  padding:6px 8px 5px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 86% 16%, rgba(226,122,82,.58) 0%, rgba(195,77,37,.20) 42%, transparent 72%),
+    linear-gradient(148deg, rgba(64,38,28,.92) 0%, rgba(34,22,18,.96) 100%);
+  border:1px solid rgba(244,239,230,.22);
+  box-shadow:0 8px 18px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.26);
+  color:#F4EFE6;
+  user-select:none;
+}
+.pw-mini-card[data-level="korochka"]{
+  background:
+    radial-gradient(circle at 86% 16%, rgba(235,146,96,.62) 0%, rgba(195,77,37,.24) 44%, transparent 72%),
+    linear-gradient(148deg, rgba(78,46,32,.94) 0%, rgba(38,24,18,.96) 100%);
+}
+.pw-mini-card[data-level="zakvaska"]{
+  background:
+    radial-gradient(circle at 86% 16%, rgba(240,172,110,.65) 0%, rgba(195,77,37,.28) 44%, transparent 72%),
+    linear-gradient(148deg, rgba(86,52,34,.95) 0%, rgba(32,20,16,.98) 100%);
+}
+.pw-mini-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  line-height:1;
+}
+.pw-mini-brand{
+  font-size:10.5px;
+  font-weight:700;
+  letter-spacing:-.03em;
+  color:#F4EFE6;
+}
+.pw-mini-brand .brand-dot{color:#C34D25;margin-left:0}
+.pw-mini-pct{
+  font-size:9px;
+  font-weight:700;
+  padding:1.5px 4.5px;
+  border-radius:999px;
+  background:rgba(244,239,230,.14);
+  border:1px solid rgba(244,239,230,.18);
+  color:#FFFDF9;
+  line-height:1.1;
+}
+.pw-mini-tier{
+  font-size:9.5px;
+  font-weight:600;
+  letter-spacing:.01em;
+  color:rgba(244,239,230,.80);
+  line-height:1;
+}
+body.is-cab-order.lg-theme .cab-loy{
+  gap:12px;
+}
+
+/* Кнопка «Оплатить» на checkout.html: position:sticky внутри .s3 сразу после «Ваш заказ»,
+   прилипает над таббаром при скролле, но останавливается перед футером и не перекрывает его. */
+body.checkout-page .s3-sticky.s3-sticky-pay{
+  position:sticky;
+  bottom:12px;
+  margin:14px 0 0;
+  padding:0;
+  z-index:30;
+}
+@media (max-width:768px){
+  body.checkout-page .s3-sticky.s3-sticky-pay{
+    position:sticky;
+    left:auto;
+    right:auto;
+    bottom:calc(var(--tabbar-h, 52px) + var(--tabbar-gap, 10px) + 10px + env(safe-area-inset-bottom, 0px));
+    margin:14px 0 0;
+    padding:0;
+    z-index:30;
+  }
+  body.checkout-page.s3-has-sticky main{
+    padding-bottom:16px;
+  }
+  body.checkout-page.s3-has-sticky .mob-scroll,
+  body.checkout-page.lg-theme.s3-has-sticky .mob-scroll{
+    padding-bottom:calc(var(--tabbar-h, 52px) + var(--tabbar-gap, 10px) + 20px + env(safe-area-inset-bottom, 0px));
+  }
+}

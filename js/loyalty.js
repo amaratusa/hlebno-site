@@ -86,12 +86,41 @@
   }
   function state(user) {
     const rec = ensure(user);
+    if (user && user.osSynced) {
+      const sSpend = Number(user.totalSpent);
+      const sBonus = Number(user.bonusBalance);
+      let dirty = false;
+      if (Number.isFinite(sSpend) && rec.spend !== sSpend) { rec.spend = sSpend; dirty = true; }
+      if (Number.isFinite(sBonus) && rec.bonus !== sBonus) { rec.bonus = sBonus; dirty = true; }
+      if (user.cardNumber && rec.cardNumber !== user.cardNumber) {
+        rec.cardNumber = user.cardNumber;
+        rec.last4 = String(user.cardNumber).slice(-4);
+        dirty = true;
+      }
+      if (!rec.live) { rec.live = true; dirty = true; }
+      if (dirty && user.id) {
+        const all = load();
+        all[user.id] = rec;
+        save(all);
+      }
+    }
     const spend = rec.spend || 0;
     const level = levelForSpend(spend);
     const next = nextLevel(level);
     let progress = 100;
     let remain = 0;
     let hint = "Максимальный уровень";
+    if (mini) {
+      return (
+        '<span class="pw-mini-card" data-level="' + escapeHtml(level.id) + '" aria-hidden="true">' +
+          '<span class="pw-mini-top">' +
+            '<span class="pw-mini-brand">ладно<span class="brand-dot">.</span></span>' +
+            '<span class="pw-mini-pct">' + level.pct + "%</span>" +
+          "</span>" +
+          '<span class="pw-mini-tier">' + escapeHtml(level.name) + "</span>" +
+        "</span>"
+      );
+    }
     if (next) {
       const span = next.minSpend - level.minSpend;
       remain = Math.max(0, next.minSpend - spend);
@@ -103,7 +132,7 @@
       ? "До уровня «" + ({ myakish: "Старт", korochka: "Свой", zakvaska: "Про" }[next.id] || next.name) + "» · " + money(remain)
       : hint;
     return {
-      demo: true,
+      demo: !(user && user.osSynced) && !rec.live,
       spend: spend,
       bonus: rec.bonus || 0,
       last4: rec.last4,

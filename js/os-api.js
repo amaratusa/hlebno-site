@@ -330,6 +330,7 @@
     const qs = q.toString() ? "?" + q.toString() : "";
     try {
       const data = await api("/orders/" + encodeURIComponent(String(idOrNumber)) + qs);
+      if (data && data.user) applyUserState(data.user);
       const mapped = upsertSingleOrder(data.order);
       if (getToken()) await syncSession();
       return { ok: true, order: mapped };
@@ -462,7 +463,10 @@
         }
       } catch (e) { /* ignore */ }
     }
-    const userChanged = !!user && userSig(loadJson(AUTH_KEY, null)) !== userSig(user);
+    const mappedPolled = user ? mapOsUser(user) : null;
+    const loyRec = mappedPolled ? (loadJson(LOYALTY_KEY, {}) || {})[mappedPolled.id] : null;
+    const loyOutOfSync = !!mappedPolled && (!loyRec || Number(loyRec.bonus) !== mappedPolled.bonusBalance || Number(loyRec.spend) !== mappedPolled.totalSpent);
+    const userChanged = !!user && (userSig(loadJson(AUTH_KEY, null)) !== userSig(user) || loyOutOfSync);
     if (userChanged) applyUserState(user);
     if (changed) w.dispatchEvent(new CustomEvent("hlebno:orders"));
     return changed;
@@ -501,6 +505,7 @@
             "?token=" + encodeURIComponent(o.trackingToken), false);
           if (data && data.order && orderSig(mapOsOrder(data.order)) !== orderSig(o)) {
             upsertSingleOrder(data.order, { keepLast: true });
+            if (data.order.status === "DONE" && getToken()) refreshSessionThrottled();
           }
         } catch (e) { /* молча пробуем на следующем тике */ }
       }
@@ -524,11 +529,10 @@
     pollOrdersOnce();
   }
   document.addEventListener("visibilitychange", function () {
-    if (!isOrderStatusPage()) return;
     if (document.visibilityState === "hidden") {
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     } else {
-      resumeOrderPolling();
+      if (isOrderStatusPage()) resumeOrderPolling();
       refreshSessionThrottled();
     }
   });
@@ -545,7 +549,10 @@
     refreshSessionThrottled();
   });
   w.addEventListener("pageshow", function (e) {
-    if (e.persisted) resumeOrderPolling();
+    if (e.persisted) {
+      resumeOrderPolling();
+      refreshSessionThrottled();
+    }
   });
   /* Выход из аккаунта / вход — пересчитать, нужен ли опрос */
   w.addEventListener("hlebno:auth", function () {
