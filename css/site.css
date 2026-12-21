@@ -5656,8 +5656,13 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   body.checkout-page.s3-has-sticky main{
     padding-bottom:16px;
   }
+  /* В WebKit position:sticky bottom вычитает padding-bottom скролл-контейнера .mob-scroll;
+     переносим нижний отступ под таббар на footer, чтобы кнопка «Оплатить» прилипала ровно в 10px над таббаром. */
   body.checkout-page.s3-has-sticky .mob-scroll,
   body.checkout-page.lg-theme.s3-has-sticky .mob-scroll{
-    padding-bottom:calc(var(--tabbar-h, 52px) + var(--tabbar-gap, 10px) + 20px + env(safe-area-inset-bottom, 0px));
+    padding-bottom:0;
+  }
+  body.checkout-page.s3-has-sticky footer.ft{
+    padding-bottom:calc(var(--tabbar-h, 52px) + var(--tabbar-gap, 10px) + 24px + env(safe-area-inset-bottom, 0px));
   }
 }
