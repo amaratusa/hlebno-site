@@ -7,6 +7,10 @@
   const ORDERS_BAGS_KEY = "hlebno-orders-by-user-v1";
   const LAST_KEY = "hlebno-last-order";
   const LOYALTY_KEY = "hlebno-loyalty-v1";
+  const CARTS_KEY = "hlebno-carts-v1";
+  const LEGACY_USER_KEY = "hlebno-user-v1";
+  let phoneAutoSyncPromise = null;
+  let lastPhoneAutoSyncErrAt = 0;
 
   let catalogLoaded = false;
   let catalogPromise = null;
@@ -114,14 +118,51 @@
     };
   }
 
+  function phoneLast10(p) {
+    const d = String(p || "").replace(/\D/g, "");
+    if (d.length === 11 && (d[0] === "7" || d[0] === "8")) return d.slice(1);
+    if (d.length === 10) return d;
+    return "";
+  }
+
+  function migrateCartId(fromId, toId) {
+    if (!fromId || !toId || fromId === toId) return;
+    const bags = loadJson(CARTS_KEY, null);
+    if (!bags || typeof bags !== "object") return;
+    const src = bags[fromId];
+    if (!src || !src.items || !Object.keys(src.items).length) return;
+    const dst = bags[toId] && bags[toId].items ? bags[toId] : { items: {} };
+    Object.keys(src.items).forEach(function (k) {
+      const q = Number(src.items[k]) || 0;
+      if (q > 0) dst.items[k] = (Number(dst.items[k]) || 0) + q;
+    });
+    bags[toId] = dst;
+    delete bags[fromId];
+    saveJson(CARTS_KEY, bags);
+  }
+
   function applyUserState(u) {
     if (!u) return;
+    const prevAuth = loadJson(AUTH_KEY, null);
     const mapped = mapOsUser(u);
+    if (prevAuth && prevAuth.id && prevAuth.id !== mapped.id) {
+      migrateCartId(prevAuth.id, mapped.id);
+    }
     const accs = loadJson(ACCOUNTS_KEY, []);
     const list = Array.isArray(accs) ? accs : [];
-    const idx = list.findIndex(function (a) { return a && a.id === mapped.id; });
-    if (idx >= 0) list[idx] = Object.assign({}, list[idx], mapped);
-    else list.push(mapped);
+    const p10 = phoneLast10(mapped.phone);
+    let idx = list.findIndex(function (a) { return a && a.id === mapped.id; });
+    if (idx < 0 && p10) {
+      idx = list.findIndex(function (a) { return a && phoneLast10(a.phone) === p10; });
+    }
+    if (idx >= 0) {
+      if (list[idx] && list[idx].id && list[idx].id !== mapped.id) {
+        migrateCartId(list[idx].id, mapped.id);
+      }
+      list[idx] = Object.assign({}, list[idx], mapped);
+    } else {
+      list.push(mapped);
+    }
     saveJson(ACCOUNTS_KEY, list);
     saveJson(AUTH_KEY, mapped);
     const allLoy = loadJson(LOYALTY_KEY, {});
@@ -198,9 +239,79 @@
     return catalogPromise;
   }
 
+  function readLocalPhoneCandidate() {
+    let cand = null;
+    try {
+      if (w.HlebnoCart && typeof w.HlebnoCart.auth === "function") {
+        cand = w.HlebnoCart.auth();
+      }
+    } catch (e) { /* ignore */ }
+    if (!cand || !cand.phone) {
+      const rawAuth = loadJson(AUTH_KEY, null);
+      if (rawAuth && rawAuth.phone) {
+        cand = rawAuth;
+      } else if (rawAuth && rawAuth.id) {
+        const list = loadJson(ACCOUNTS_KEY, []);
+        if (Array.isArray(list)) {
+          const found = list.find(function (a) { return a && a.id === rawAuth.id; });
+          if (found && found.phone) cand = found;
+        }
+      }
+    }
+    if (!cand || !cand.phone) {
+      const legacy = loadJson(LEGACY_USER_KEY, null);
+      if (legacy && legacy.phone) cand = legacy;
+    }
+    if (!cand || !phoneLast10(cand.phone)) return null;
+    return { phone: String(cand.phone), name: String(cand.name || "").trim() };
+  }
+
+  async function loginByPhone(payload) {
+    try {
+      const data = await api("/auth/phone", {
+        method: "POST",
+        body: {
+          phone: payload && payload.phone ? String(payload.phone) : "",
+          code: payload && payload.code ? String(payload.code) : "1234",
+          name: payload && payload.name ? String(payload.name).trim() : undefined,
+        },
+      });
+      setToken(data.token);
+      applyUserState(data.user);
+      const ord = await api("/orders").catch(function () { return null; });
+      if (ord && Array.isArray(ord.orders)) applyOrdersState(data.user.id, ord.orders);
+      if (ord && ord.user) applyUserState(ord.user);
+      return { ok: true, user: data.user, created: Boolean(data.created), welcomeBonus: data.welcomeBonus || 0 };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || "Не удалось войти по телефону" };
+    }
+  }
+
+  async function autoSyncPhoneSession() {
+    if (getToken()) return null;
+    const cand = readLocalPhoneCandidate();
+    if (!cand) return null;
+    if (Date.now() - lastPhoneAutoSyncErrAt < 15000) return null;
+    if (phoneAutoSyncPromise) return phoneAutoSyncPromise;
+    phoneAutoSyncPromise = loginByPhone({ phone: cand.phone, name: cand.name, code: "1234" })
+      .then(function (res) {
+        if (res && res.ok && res.user) return res.user;
+        lastPhoneAutoSyncErrAt = Date.now();
+        return null;
+      })
+      .catch(function () {
+        lastPhoneAutoSyncErrAt = Date.now();
+        return null;
+      })
+      .finally(function () {
+        phoneAutoSyncPromise = null;
+      });
+    return phoneAutoSyncPromise;
+  }
+
   async function syncSession() {
     const tok = getToken();
-    if (!tok) return null;
+    if (!tok) return autoSyncPhoneSession();
     try {
       const me = await api("/auth/me");
       if (!me || !me.user) {
@@ -538,7 +649,7 @@
   });
   let lastSessionSyncAt = 0;
   function refreshSessionThrottled() {
-    if (!getToken()) return;
+    if (!getToken() && !readLocalPhoneCandidate()) return;
     const now = Date.now();
     if (now - lastSessionSyncAt < 4000) return;
     lastSessionSyncAt = now;
@@ -571,6 +682,8 @@
     syncSession: syncSession,
     register: register,
     login: login,
+    loginByPhone: loginByPhone,
+    autoSyncPhoneSession: autoSyncPhoneSession,
     logout: logout,
     createOrder: createOrder,
     refreshOrder: refreshOrder,
@@ -583,7 +696,7 @@
 
   /* Автоматическая синхронизация витрины и сессии при загрузке любой страницы */
   fetchCatalog();
-  if (getToken()) {
+  if (getToken() || readLocalPhoneCandidate()) {
     Promise.resolve(syncSession()).catch(function () { return null; }).then(startOrderPolling);
   } else {
     startOrderPolling();

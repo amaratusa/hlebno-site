@@ -1015,18 +1015,39 @@
             codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 4);
           });
         }
-        codeForm.addEventListener("submit", function (e) {
+        codeForm.addEventListener("submit", async function (e) {
           e.preventDefault();
           const code = (codeForm.querySelector("[name=code]") || {}).value || "";
           if (code.length !== 4) {
             showErr(codeForm, "Введите четырёхзначный код");
             return;
           }
+          showErr(codeForm, "");
+          if (window.HlebnoOS && window.HlebnoOS.loginByPhone) {
+            const btn = codeForm.querySelector("button[type=submit]");
+            if (btn) btn.disabled = true;
+            const res = await window.HlebnoOS.loginByPhone({ phone: pendingPhone, code: code });
+            if (btn) btn.disabled = false;
+            if (!res || !res.ok) {
+              showErr(codeForm, (res && res.error) || "Неверный код. Для демо введите 1234");
+              return;
+            }
+            const hasRealName = res.user && res.user.name && res.user.name !== "Гость";
+            if (!res.created && hasRealName) {
+              location.href = authNext();
+              return;
+            }
+            const np = loginRoot.querySelector("[data-new-phone]");
+            if (np) np.textContent = C.formatPhone(pendingPhone);
+            step("name");
+            const nameInput = loginRoot.querySelector("[data-name-form] [name=name]");
+            if (nameInput) nameInput.focus();
+            return;
+          }
           if (code !== "1234") {
             showErr(codeForm, "Неверный код. Для демо введите 1234");
             return;
           }
-          showErr(codeForm, "");
           const existing = C.findByPhone(pendingPhone);
           if (existing) {
             C.loginByPhone(pendingPhone);
@@ -1068,12 +1089,22 @@
 
       const nameForm = loginRoot.querySelector("[data-name-form]");
       if (nameForm) {
-        nameForm.addEventListener("submit", function (e) {
+        nameForm.addEventListener("submit", async function (e) {
           e.preventDefault();
           const name = ((nameForm.querySelector("[name=name]") || {}).value || "").trim();
           if (name.length < 2) {
             showErr(nameForm, "Введите имя");
             return;
+          }
+          if (window.HlebnoOS && window.HlebnoOS.loginByPhone) {
+            const btn = nameForm.querySelector("button[type=submit]");
+            if (btn) btn.disabled = true;
+            const res = await window.HlebnoOS.loginByPhone({ phone: pendingPhone, code: "1234", name: name });
+            if (btn) btn.disabled = false;
+            if (res && res.ok) {
+              location.href = authNext();
+              return;
+            }
           }
           C.createAccount({ name: name, phone: pendingPhone });
           location.href = authNext();

@@ -519,6 +519,9 @@
     paintAccountCard();
     if (window.HlebnoLoyalty && !cart.auth()) window.HlebnoLoyalty.closeQr();
   });
+  window.addEventListener("hlebno:loyalty", function () {
+    paintAccountCard();
+  });
 
   function pageName(pathAndSearch) {
     const u = new URL(pathAndSearch, location.origin);

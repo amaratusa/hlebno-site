@@ -333,7 +333,9 @@
   }
   function logout() {
     /* Корзина и заказы аккаунта уже лежат под его id; текущая сессия становится пустым гостем */
+    if (w.HlebnoOS && typeof w.HlebnoOS.logout === "function") w.HlebnoOS.logout();
     localStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem("hlebno-user-v1");
     try { sessionStorage.removeItem(LAST_KEY); } catch (e) {}
     const bags = cartBags();
     bags[GUEST] = { items: {} };

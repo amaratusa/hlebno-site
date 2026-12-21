@@ -735,7 +735,13 @@
     window.addEventListener("hlebno:orders", function () { const pr = document.querySelector("[data-cabinet]"); if (pr && C.auth()) { if (window.HlebnoStage3 && window.HlebnoStage3.renderProfile && pr.querySelector(".s3-profile")) { const sc = document.querySelector(".mob-scroll"); const sy = sc ? sc.scrollTop : 0; const wy = window.scrollY; window.HlebnoStage3.renderProfile(); if (sc && sc.scrollTop !== sy) sc.scrollTop = sy; if (window.scrollY !== wy) window.scrollTo(0, wy); } else paintProfile(pr); } const or = document.querySelector("[data-order-page]"); if (or && C.auth()) paintOrder(or); });
   window.addEventListener("hlebno:auth", function () {
       const profileRoot = document.querySelector("[data-cabinet]");
-      if (profileRoot && C.auth()) paintProfile(profileRoot);
+      if (profileRoot && C.auth()) {
+        if (window.HlebnoStage3 && window.HlebnoStage3.renderProfile && profileRoot.querySelector(".s3-profile")) {
+          window.HlebnoStage3.renderProfile();
+        } else {
+          paintProfile(profileRoot);
+        }
+      }
       const orderRoot = document.querySelector("[data-order-page]");
       if (orderRoot && C.auth()) paintOrder(orderRoot);
     });
