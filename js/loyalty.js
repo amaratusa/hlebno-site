@@ -110,17 +110,6 @@
     let progress = 100;
     let remain = 0;
     let hint = "Максимальный уровень";
-    if (mini) {
-      return (
-        '<span class="pw-mini-card" data-level="' + escapeHtml(level.id) + '" aria-hidden="true">' +
-          '<span class="pw-mini-top">' +
-            '<span class="pw-mini-brand">ладно<span class="brand-dot">.</span></span>' +
-            '<span class="pw-mini-pct">' + level.pct + "%</span>" +
-          "</span>" +
-          '<span class="pw-mini-tier">' + escapeHtml(level.name) + "</span>" +
-        "</span>"
-      );
-    }
     if (next) {
       const span = next.minSpend - level.minSpend;
       remain = Math.max(0, next.minSpend - spend);
@@ -204,6 +193,17 @@
       (mini ? " loy-card-mini" : "") +
       (next ? " loy-card-next" : "");
     const bg = '<span class="loy-card-bg" aria-hidden="true">' + techSVG() + "</span>";
+    if (mini) {
+      return (
+        '<span class="pw-mini-card" data-level="' + escapeHtml(level.id) + '" aria-hidden="true">' +
+          '<span class="pw-mini-top">' +
+            '<span class="pw-mini-brand">ладно<span class="brand-dot">.</span></span>' +
+            '<span class="pw-mini-pct">' + level.pct + "%</span>" +
+          "</span>" +
+          '<span class="pw-mini-tier">' + escapeHtml(level.name) + "</span>" +
+        "</span>"
+      );
+    }
     if (next) {
       return (
         '<span class="' + cls + '" aria-hidden="true">' + bg +
