@@ -926,20 +926,87 @@
       const lead = loginRoot.querySelector("[data-auth-lead]");
       const registerLink = loginRoot.querySelector("[data-auth-register-link]");
       let pendingPhone = "";
+      let pendingChallengeId = "";
+      let pendingMode = "link_required";
+      let pendingBotUsername = "ladno_agent";
       let resendLeft = 0;
       let resendTimer = null;
+      let statusPollTimer = null;
+
+      function stopStatusPolling() {
+        if (statusPollTimer) {
+          clearInterval(statusPollTimer);
+          statusPollTimer = null;
+        }
+      }
+
+      function syncCodeSubmitStyle() {
+        const submitBtn = loginRoot.querySelector("[data-code-submit]");
+        const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
+        if (!submitBtn) return;
+        const len = codeInput ? codeInput.value.replace(/\D/g, "").length : 0;
+        submitBtn.classList.toggle("is-secondary", pendingMode === "link_required" && len < 4);
+      }
+
+      function renderTelegramMode(res) {
+        pendingChallengeId = (res && res.challengeId) || "";
+        pendingBotUsername = (res && res.botUsername) || "ladno_agent";
+        pendingMode = (res && res.mode) === "sent" ? "sent" : "link_required";
+
+        const linkBox = loginRoot.querySelector("[data-tg-link-box]");
+        const deepLinkEl = loginRoot.querySelector("[data-tg-deeplink]");
+        const sentBox = loginRoot.querySelector("[data-tg-sent-box]");
+        const botHandleEl = loginRoot.querySelector("[data-tg-bot-handle]");
+        if (botHandleEl) botHandleEl.textContent = "@" + pendingBotUsername;
+
+        if (pendingMode === "sent") {
+          if (linkBox) linkBox.hidden = true;
+          if (sentBox) sentBox.hidden = false;
+          stopStatusPolling();
+        } else {
+          if (deepLinkEl) {
+            deepLinkEl.href = (res && res.deepLink) || ("https://t.me/" + pendingBotUsername);
+          }
+          if (linkBox) linkBox.hidden = false;
+          if (sentBox) sentBox.hidden = true;
+          startStatusPolling();
+        }
+        syncCodeSubmitStyle();
+      }
+
+      function startStatusPolling() {
+        stopStatusPolling();
+        if (!pendingChallengeId || !window.HlebnoOS || !window.HlebnoOS.getTelegramAuthStatus) return;
+        statusPollTimer = setInterval(async function () {
+          if (document.hidden || !pendingChallengeId) return;
+          const st = await window.HlebnoOS.getTelegramAuthStatus(pendingChallengeId);
+          if (!st || !st.ok) return;
+          if (st.status === "sent") {
+            pendingMode = "sent";
+            const sentBox = loginRoot.querySelector("[data-tg-sent-box]");
+            if (sentBox) sentBox.hidden = false;
+            syncCodeSubmitStyle();
+            stopStatusPolling();
+            const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
+            if (codeInput) codeInput.focus();
+          } else if (st.status === "verified" || st.status === "expired") {
+            stopStatusPolling();
+          }
+        }, 2500);
+      }
 
       function step(name) {
         loginRoot.querySelectorAll("[data-step]").forEach(function (el) {
           el.hidden = el.getAttribute("data-step") !== name;
         });
+        if (name !== "code") stopStatusPolling();
         const onPhoneFlow = name === "code" || name === "name";
         if (tabs) tabs.hidden = onPhoneFlow;
         if (registerLink) registerLink.hidden = onPhoneFlow;
         if (title) title.textContent = name === "name" ? "Регистрация" : "Вход";
         if (lead) {
           if (!lead.dataset.defaultHtml) lead.dataset.defaultHtml = lead.innerHTML;
-          if (name === "code") lead.textContent = "Введите код из SMS";
+          if (name === "code") lead.textContent = "Код из Telegram";
           else if (name === "name") lead.textContent = "Как к вам обращаться";
           else lead.innerHTML = lead.dataset.defaultHtml;
         }
@@ -951,13 +1018,11 @@
         step(which === "email" ? "email" : "phone");
       }
       function startResend() {
-        resendLeft = 60;
+        resendLeft = 30;
         const btn = loginRoot.querySelector("[data-resend]");
-        const timer = loginRoot.querySelector("[data-timer]");
         if (btn) btn.disabled = true;
         if (resendTimer) clearInterval(resendTimer);
         function tick() {
-          if (timer) timer.textContent = String(resendLeft);
           if (resendLeft <= 0) {
             clearInterval(resendTimer);
             resendTimer = null;
@@ -986,7 +1051,7 @@
 
       const phoneForm = loginRoot.querySelector("[data-phone-form]");
       if (phoneForm) {
-        phoneForm.addEventListener("submit", function (e) {
+        phoneForm.addEventListener("submit", async function (e) {
           e.preventDefault();
           const input = phoneForm.querySelector("[name=phone]");
           if (!C.isPhone(input.value)) {
@@ -995,14 +1060,35 @@
           }
           showErr(phoneForm, "");
           pendingPhone = C.toE164(input.value);
+          const btn = phoneForm.querySelector("button[type=submit]");
+          const origBtnText = btn ? btn.textContent : "";
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Запрашиваем код…";
+          }
+          let res = null;
+          if (window.HlebnoOS && window.HlebnoOS.requestTelegramCode) {
+            res = await window.HlebnoOS.requestTelegramCode({ phone: pendingPhone });
+          }
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origBtnText || "Получить код в Telegram";
+          }
+          if (!res || !res.ok) {
+            showErr(phoneForm, (res && res.error) || "Не удалось запросить код. Попробуйте ещё раз.");
+            return;
+          }
           const label = loginRoot.querySelector("[data-code-phone]");
           if (label) label.textContent = C.formatPhone(pendingPhone);
+          const resendNote = loginRoot.querySelector("[data-resend-ok]");
+          if (resendNote) resendNote.hidden = true;
+          renderTelegramMode(res);
           step("code");
           startResend();
           const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
           if (codeInput) {
             codeInput.value = "";
-            codeInput.focus();
+            if (pendingMode === "sent") codeInput.focus();
           }
         });
       }
@@ -1013,44 +1099,33 @@
         if (codeInput) {
           codeInput.addEventListener("input", function () {
             codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 4);
+            syncCodeSubmitStyle();
           });
         }
         codeForm.addEventListener("submit", async function (e) {
           e.preventDefault();
           const code = (codeForm.querySelector("[name=code]") || {}).value || "";
           if (code.length !== 4) {
-            showErr(codeForm, "Введите четырёхзначный код");
+            showErr(codeForm, "Введите четырёхзначный код из Telegram");
             return;
           }
           showErr(codeForm, "");
-          if (window.HlebnoOS && window.HlebnoOS.loginByPhone) {
-            const btn = codeForm.querySelector("button[type=submit]");
-            if (btn) btn.disabled = true;
-            const res = await window.HlebnoOS.loginByPhone({ phone: pendingPhone, code: code });
-            if (btn) btn.disabled = false;
-            if (!res || !res.ok) {
-              showErr(codeForm, (res && res.error) || "Неверный код. Для демо введите 1234");
-              return;
-            }
-            const hasRealName = res.user && res.user.name && res.user.name !== "Гость";
-            if (!res.created && hasRealName) {
-              location.href = authNext();
-              return;
-            }
-            const np = loginRoot.querySelector("[data-new-phone]");
-            if (np) np.textContent = C.formatPhone(pendingPhone);
-            step("name");
-            const nameInput = loginRoot.querySelector("[data-name-form] [name=name]");
-            if (nameInput) nameInput.focus();
+          if (!window.HlebnoOS || !window.HlebnoOS.verifyTelegramCode) {
+            showErr(codeForm, "Сервис авторизации временно недоступен");
             return;
           }
-          if (code !== "1234") {
-            showErr(codeForm, "Неверный код. Для демо введите 1234");
+          const btn = codeForm.querySelector("button[type=submit]");
+          if (btn) btn.disabled = true;
+          const res = await window.HlebnoOS.verifyTelegramCode({ phone: pendingPhone, code: code });
+          if (btn) btn.disabled = false;
+          if (!res || !res.ok) {
+            showErr(codeForm, (res && res.error) || "Неверный код. Проверьте сообщение в Telegram.");
             return;
           }
-          const existing = C.findByPhone(pendingPhone);
-          if (existing) {
-            C.loginByPhone(pendingPhone);
+          stopStatusPolling();
+          if (resendTimer) clearInterval(resendTimer);
+          const hasRealName = res.user && res.user.name && res.user.name !== "Гость";
+          if (!res.created && hasRealName) {
             location.href = authNext();
             return;
           }
@@ -1064,6 +1139,7 @@
         if (change) {
           change.addEventListener("click", function () {
             if (resendTimer) clearInterval(resendTimer);
+            stopStatusPolling();
             step("phone");
             const input = loginRoot.querySelector("[data-phone-form] [name=phone]");
             if (input) {
@@ -1074,14 +1150,26 @@
         }
         const resend = codeForm.querySelector("[data-resend]");
         if (resend) {
-          resend.addEventListener("click", function () {
+          resend.addEventListener("click", async function () {
             if (resendLeft > 0) return;
-            startResend();
             showErr(codeForm, "");
             const note = codeForm.querySelector("[data-resend-ok]");
+            if (note) note.hidden = true;
+            if (!window.HlebnoOS || !window.HlebnoOS.requestTelegramCode) return;
+            resend.disabled = true;
+            const res = await window.HlebnoOS.requestTelegramCode({ phone: pendingPhone });
+            if (!res || !res.ok) {
+              resend.disabled = false;
+              showErr(codeForm, (res && res.error) || "Не удалось отправить код повторно");
+              return;
+            }
+            renderTelegramMode(res);
+            startResend();
             if (note) {
               note.hidden = false;
-              note.textContent = "Код отправлен повторно. Демо: код 1234, SMS пока не отправляются.";
+              note.textContent = res.mode === "sent"
+                ? "Новый код отправлен в Telegram-бот @" + (res.botUsername || "ladno_agent")
+                : "Откройте Telegram-бот @" + (res.botUsername || "ladno_agent") + ", чтобы получить новый код";
             }
           });
         }
@@ -1096,15 +1184,18 @@
             showErr(nameForm, "Введите имя");
             return;
           }
-          if (window.HlebnoOS && window.HlebnoOS.loginByPhone) {
+          showErr(nameForm, "");
+          if (window.HlebnoOS && window.HlebnoOS.updateName) {
             const btn = nameForm.querySelector("button[type=submit]");
             if (btn) btn.disabled = true;
-            const res = await window.HlebnoOS.loginByPhone({ phone: pendingPhone, code: "1234", name: name });
+            const res = await window.HlebnoOS.updateName(name);
             if (btn) btn.disabled = false;
             if (res && res.ok) {
               location.href = authNext();
               return;
             }
+            showErr(nameForm, (res && res.error) || "Не удалось сохранить имя");
+            return;
           }
           C.createAccount({ name: name, phone: pendingPhone });
           location.href = authNext();

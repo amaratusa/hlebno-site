@@ -266,13 +266,45 @@
     return { phone: String(cand.phone), name: String(cand.name || "").trim() };
   }
 
-  async function loginByPhone(payload) {
+  async function requestTelegramCode(payload) {
     try {
-      const data = await api("/auth/phone", {
+      const data = await api("/auth/telegram/request", {
         method: "POST",
         body: {
           phone: payload && payload.phone ? String(payload.phone) : "",
-          code: payload && payload.code ? String(payload.code) : "1234",
+          name: payload && payload.name ? String(payload.name).trim() : undefined,
+        },
+      });
+      return {
+        ok: true,
+        mode: data.mode,
+        challengeId: data.challengeId,
+        botUsername: data.botUsername || "ladno_agent",
+        deepLink: data.deepLink || "",
+        expiresInSec: data.expiresInSec || 600,
+      };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || "Не удалось запросить код в Telegram" };
+    }
+  }
+
+  async function getTelegramAuthStatus(challengeId) {
+    try {
+      if (!challengeId) return { ok: false, status: "expired" };
+      const data = await api("/auth/telegram/status?challengeId=" + encodeURIComponent(String(challengeId)));
+      return { ok: true, status: (data && data.status) || "pending" };
+    } catch (e) {
+      return { ok: false, status: "pending" };
+    }
+  }
+
+  async function verifyTelegramCode(payload) {
+    try {
+      const data = await api("/auth/telegram/verify", {
+        method: "POST",
+        body: {
+          phone: payload && payload.phone ? String(payload.phone) : "",
+          code: payload && payload.code ? String(payload.code) : "",
           name: payload && payload.name ? String(payload.name).trim() : undefined,
         },
       });
@@ -283,30 +315,29 @@
       if (ord && ord.user) applyUserState(ord.user);
       return { ok: true, user: data.user, created: Boolean(data.created), welcomeBonus: data.welcomeBonus || 0 };
     } catch (e) {
-      return { ok: false, error: (e && e.message) || "Не удалось войти по телефону" };
+      return { ok: false, error: (e && e.message) || "Неверный код. Проверьте сообщение в Telegram." };
     }
   }
 
-  async function autoSyncPhoneSession() {
-    if (getToken()) return null;
-    const cand = readLocalPhoneCandidate();
-    if (!cand) return null;
-    if (Date.now() - lastPhoneAutoSyncErrAt < 15000) return null;
-    if (phoneAutoSyncPromise) return phoneAutoSyncPromise;
-    phoneAutoSyncPromise = loginByPhone({ phone: cand.phone, name: cand.name, code: "1234" })
-      .then(function (res) {
-        if (res && res.ok && res.user) return res.user;
-        lastPhoneAutoSyncErrAt = Date.now();
-        return null;
-      })
-      .catch(function () {
-        lastPhoneAutoSyncErrAt = Date.now();
-        return null;
-      })
-      .finally(function () {
-        phoneAutoSyncPromise = null;
+  async function updateName(name) {
+    try {
+      const data = await api("/auth/me", {
+        method: "POST",
+        body: { name: String(name || "").trim() },
       });
-    return phoneAutoSyncPromise;
+      if (data && data.user) applyUserState(data.user);
+      return { ok: true, user: data && data.user ? data.user : null };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || "Не удалось сохранить имя" };
+    }
+  }
+
+  async function loginByPhone(payload) {
+    return verifyTelegramCode(payload);
+  }
+
+  async function autoSyncPhoneSession() {
+    return null;
   }
 
   async function syncSession() {
@@ -682,6 +713,10 @@
     syncSession: syncSession,
     register: register,
     login: login,
+    requestTelegramCode: requestTelegramCode,
+    getTelegramAuthStatus: getTelegramAuthStatus,
+    verifyTelegramCode: verifyTelegramCode,
+    updateName: updateName,
     loginByPhone: loginByPhone,
     autoSyncPhoneSession: autoSyncPhoneSession,
     logout: logout,
