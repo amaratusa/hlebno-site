@@ -56,6 +56,16 @@
     return data;
   }
 
+  function mapTelegram(t) {
+    if (!t || !t.linked) return { linked: false, username: null, firstName: null, linkedAt: null };
+    return {
+      linked: true,
+      username: t.username ? String(t.username).replace(/^@/, "") : null,
+      firstName: t.firstName || null,
+      linkedAt: t.linkedAt || null,
+    };
+  }
+
   function mapOsUser(u) {
     if (!u) return null;
     return {
@@ -68,6 +78,7 @@
       bonusBalance: Number(u.bonusBalance || 0),
       totalSpent: Number(u.totalSpent || 0),
       tier: u.tier || null,
+      telegram: mapTelegram(u.telegram),
       osSynced: true,
     };
   }

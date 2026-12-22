@@ -518,6 +518,27 @@
     if (Math.abs(window.scrollY - st.y) > 1) window.scrollTo(0, st.y);
   }
 
+  function tgIcon() {
+    return '<svg class="tg-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.5 4.9 3.6c.6.4 1.4.1 1.6-.6L22.9 5.8c.2-.9-.6-1.6-1.4-1.3Z"/><path d="m7.5 15 10-7.5"/></svg>';
+  }
+  function telegramStatusHTML(user) {
+    const t = (user && user.telegram) || null;
+    let title, sub, cls = "tg-status";
+    if (t && t.linked) {
+      cls += " is-linked";
+      if (t.username) title = "Привязан к @" + t.username;
+      else if (t.firstName) title = "Привязан к " + t.firstName + " (Telegram)";
+      else title = "Привязан к Telegram (@ladno_agent)";
+      sub = "Коды входа приходят в @ladno_agent";
+    } else {
+      title = "Telegram не привязан";
+      sub = 'Войдите по номеру телефона — код придёт в @ladno_agent. <a href="login.html">Привязать</a>';
+    }
+    return '<div class="' + cls + '">' + tgIcon() +
+      '<span class="tg-status-txt"><b>' + escapeHtml(title) + "</b><span>" + sub + "</span></span></div>";
+  }
+  window.HlebnoTelegramStatusHTML = telegramStatusHTML;
+
   function paintProfile(root) {
     const user = C.auth();
     if (!user) return;
@@ -545,6 +566,7 @@
       '<span class="cab-person-txt"><b>' + escapeHtml(user.name || "Профиль") + "</b><span>" + escapeHtml(phone) + "</span></span>" +
       chevron() +
       "</a>" +
+      telegramStatusHTML(user) +
       '<section class="cab-sec" id="hlebno-club">' +
       '<a class="cab-sec-head" href="#hlebno-club"><h2>ладно<span class="brand-dot">.</span> клуб</h2>' + chevron() + "</a>" +
       '<div class="cab-tiles">' +
