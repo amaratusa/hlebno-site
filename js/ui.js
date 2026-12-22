@@ -165,19 +165,6 @@
     const close = drawer.querySelector(".drawer-close");
     if (close) close.focus();
   }
-  /* Тап по вкладке текущей страницы: без перехода, закрыть меню и плавно наверх. */
-  function samePage(a) {
-    const norm = function (p) { p = p.replace(/\/(index|home)\.html$/, "/"); return p; };
-    try { return norm(new URL(a.href, location.href).pathname) === norm(location.pathname); } catch (e) { return false; }
-  }
-  tabbar.addEventListener("click", function (e) {
-    const a = e.target.closest && e.target.closest("a[data-tab]");
-    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    if (!samePage(a)) return;
-    e.preventDefault();
-    if (document.body.classList.contains("nav-open")) closeNav();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
   function closeNav(opts) {
     opts = opts || {};
     const was = document.body.classList.contains("nav-open");
@@ -676,6 +663,13 @@
       paintTabs();
     });
   }
+  /* Наверх: окно и внутренний контейнер прокрутки телефона (.mob-scroll переживает смену страниц без перезагрузки). */
+  function scrollPageTop(smooth) {
+    const opt = smooth ? { top: 0, behavior: "smooth" } : { top: 0 };
+    window.scrollTo(opt);
+    const ms = document.querySelector(".mob-scroll");
+    if (ms) { if (smooth && ms.scrollTo) ms.scrollTo(opt); else ms.scrollTop = 0; }
+  }
   function navigate(href, opts) {
     opts = opts || {};
     const push = opts.push !== false;
@@ -684,7 +678,7 @@
     const here = location.pathname + location.search;
     if (push && pageName(key) === pageName(here)) {
       closeNav({ focus: false });
-      window.scrollTo(0, 0);
+      scrollPageTop(true);
       paintTabs();
       return Promise.resolve();
     }
@@ -700,8 +694,8 @@
       if (window.HlebnoSheet && window.HlebnoSheet.isOpen()) window.HlebnoSheet.close();
       applyShell(shell);
       if (push) history.pushState({ hlebno: 1 }, "", key);
-      window.scrollTo(0, 0);
-      return remount();
+      scrollPageTop(false);
+      return remount().then(function () { scrollPageTop(false); });
     });
   }
 
