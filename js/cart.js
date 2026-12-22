@@ -228,11 +228,57 @@
     var out = "+7";
     if (!d.length) return out;
     out += " (" + d.slice(0, 3);
-    if (d.length >= 3) out += ")";
-    if (d.length > 3) out += " " + d.slice(3, 6);
+    if (d.length > 3) out += ") " + d.slice(3, 6);
     if (d.length > 6) out += "-" + d.slice(6, 8);
     if (d.length > 8) out += "-" + d.slice(8, 10);
     return out;
+  }
+  /* Маска ввода телефона: без висячих разделителей, Backspace не упирается в ")" / "-" */
+  function localDigitsBefore(value, pos) {
+    var head = String(value || "").slice(0, pos);
+    var n = head.replace(/\D/g, "").length;
+    if (/^\s*\+?7/.test(String(value || "")) && n > 0) n -= 1;
+    else if (/^\s*8/.test(String(value || "")) && n > 0) n -= 1;
+    return n;
+  }
+  function applyPhoneMask(input, prev) {
+    var raw = input.value;
+    var caret = input.selectionStart == null ? raw.length : input.selectionStart;
+    var digits = phoneDigits(raw);
+    var k = localDigitsBefore(raw, caret);
+    var prevDigits = phoneDigits(prev || "");
+    if (prev != null && raw.length < prev.length && digits.length === prevDigits.length && digits.length > 0) {
+      // стёрли разделитель — стираем цифру слева от него
+      if (k > 0) {
+        digits = digits.slice(0, k - 1) + digits.slice(k);
+        k -= 1;
+      }
+    }
+    if (k > digits.length) k = digits.length;
+    var out = formatPhone(digits);
+    if (!digits.length && raw.replace(/\s/g, "") === "") out = "";
+    input.value = out;
+    var pos = out.length;
+    if (k < digits.length) {
+      var seen = 0; pos = 2;
+      if (k === 0) { pos = 4 <= out.length ? 4 : out.length; }
+      else for (var i = 2; i < out.length; i++) {
+        if (/\d/.test(out.charAt(i))) { seen++; if (seen === k) { pos = i + 1; break; } }
+      }
+    }
+    try { if (document.activeElement === input) input.setSelectionRange(pos, pos); } catch (e) {}
+    return out;
+  }
+  function bindPhoneMask(input) {
+    if (!input || input.dataset.masked === "1") return;
+    input.dataset.masked = "1";
+    var prev = input.value;
+    input.addEventListener("focus", function () {
+      if (!input.value) { input.value = "+7"; prev = "+7"; }
+    });
+    input.addEventListener("input", function () {
+      prev = applyPhoneMask(input, prev);
+    });
   }
   function toE164(value) {
     var d = phoneDigits(value);
@@ -718,6 +764,8 @@
     quote: quote,
     auth: auth,
     formatPhone: formatPhone,
+    bindPhoneMask: bindPhoneMask,
+    applyPhoneMask: applyPhoneMask,
     toE164: toE164,
     isPhone: isPhone,
     isEmail: isEmail,

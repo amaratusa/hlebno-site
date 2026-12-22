@@ -539,15 +539,9 @@
     }
   }
   function bindPhoneMask(input) {
-    if (!input || input.dataset.masked === "1") return;
-    input.dataset.masked = "1";
+    if (!input) return;
     if (!input.value) input.value = "+7";
-    input.addEventListener("focus", function () {
-      if (!input.value) input.value = "+7";
-    });
-    input.addEventListener("input", function () {
-      input.value = C.formatPhone(input.value);
-    });
+    C.bindPhoneMask(input);
   }
 
   /* —— auth navigation helpers (back button + ?next= preservation) —— */

@@ -919,6 +919,11 @@
     location.href = "success.html";
   }
 
+  document.addEventListener("focusin", function (e) {
+    const f = e.target && e.target.closest ? e.target.closest('[data-s3-field="phone"]') : null;
+    if (f && C.bindPhoneMask) C.bindPhoneMask(f);
+  });
+
   document.addEventListener("input", function (e) {
     const f = e.target && e.target.closest ? e.target.closest("[data-s3-field]") : null;
     if (!f) return;
