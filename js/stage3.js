@@ -502,8 +502,8 @@
       a.__pfLogout = true;
       a.addEventListener("click", function (e) {
         e.preventDefault();
-        C.logout();
-        w.location.href = "index.html";
+        C.logout({ silent: true });
+        w.location.replace("index.html");
       });
     });
     paintQuick();

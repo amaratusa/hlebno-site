@@ -503,13 +503,20 @@
     });
   });
 
-  document.querySelectorAll("[data-logout]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      e.preventDefault();
-      window.HlebnoCart.logout();
-      window.location.href = "index.html";
-    });
-  });
+  /* Выход: один делегированный обработчик (работает и после переходов без перезагрузки).
+     Сессию чистим тихо, без hlebno:auth — текущий экран не перерисовывается в гостевой
+     и settings.html не уводит на login.html; сразу открываем главную. */
+  document.addEventListener("click", function (e) {
+    const a = e.target.closest && e.target.closest("[data-logout]");
+    if (!a) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (window.__hlebnoLoggingOut) return;
+    window.__hlebnoLoggingOut = true;
+    try { window.HlebnoCart.logout({ silent: true }); } catch (err) {}
+    try { sessionStorage.setItem("hlebno-scroll-top", "1"); } catch (err) {}
+    window.location.replace("index.html");
+  }, true);
 
   window.addEventListener("hlebno:orders", function () {
     paintAccountCard();

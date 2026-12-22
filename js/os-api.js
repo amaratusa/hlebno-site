@@ -406,6 +406,7 @@
         method: "POST",
         headers: { Authorization: "Bearer " + tok },
         mode: "cors",
+        keepalive: true,
       }).catch(function () {});
     }
   }

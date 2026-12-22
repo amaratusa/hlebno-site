@@ -331,7 +331,8 @@
     }
     return cur;
   }
-  function logout() {
+  function logout(opts) {
+    const silent = !!(opts && opts.silent);
     /* Корзина и заказы аккаунта уже лежат под его id; текущая сессия становится пустым гостем */
     if (w.HlebnoOS && typeof w.HlebnoOS.logout === "function") w.HlebnoOS.logout();
     localStorage.removeItem(AUTH_KEY);
@@ -340,6 +341,8 @@
     const bags = cartBags();
     bags[GUEST] = { items: {} };
     save(CARTS_KEY, bags);
+    /* silent: уходим со страницы — не перерисовываем текущий экран в гостевой (иначе мелькает «Войти / Создать аккаунт»). */
+    if (silent) return;
     w.dispatchEvent(new CustomEvent("hlebno:cart"));
     w.dispatchEvent(new CustomEvent("hlebno:auth"));
   }
