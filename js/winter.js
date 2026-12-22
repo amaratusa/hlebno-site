@@ -1,3 +1,12 @@
+/* Каждая страница открывается с самого верха (в т.ч. возврат из bfcache на iOS Safari). */
+(function (w) {
+  try { if ("scrollRestoration" in w.history) w.history.scrollRestoration = "manual"; } catch (e) {}
+  function top() { if (!w.location.hash || w.location.hash.length < 2) w.scrollTo(0, 0); }
+  top();
+  w.document.addEventListener("DOMContentLoaded", top);
+  w.addEventListener("load", top);
+  w.addEventListener("pageshow", top);
+})(window);
 /* Тёмная тема витрины и зимнее оформление. ?winter=off отключает только сезонный логотип и снег. */
 (function (w) {
   const root = document.documentElement;

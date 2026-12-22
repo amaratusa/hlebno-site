@@ -165,6 +165,19 @@
     const close = drawer.querySelector(".drawer-close");
     if (close) close.focus();
   }
+  /* Тап по вкладке текущей страницы: без перехода, закрыть меню и плавно наверх. */
+  function samePage(a) {
+    const norm = function (p) { p = p.replace(/\/(index|home)\.html$/, "/"); return p; };
+    try { return norm(new URL(a.href, location.href).pathname) === norm(location.pathname); } catch (e) { return false; }
+  }
+  tabbar.addEventListener("click", function (e) {
+    const a = e.target.closest && e.target.closest("a[data-tab]");
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!samePage(a)) return;
+    e.preventDefault();
+    if (document.body.classList.contains("nav-open")) closeNav();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   function closeNav(opts) {
     opts = opts || {};
     const was = document.body.classList.contains("nav-open");
