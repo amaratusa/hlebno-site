@@ -486,6 +486,7 @@
           '<div class="pw-col-main">' +
             headHTML +
             walletCardHTML +
+            (w.HlebnoTelegramStatusHTML ? w.HlebnoTelegramStatusHTML(user) : "") +
             liveCapHTML +
           "</div>" +
           '<div class="pw-col-side">' +

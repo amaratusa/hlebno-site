@@ -5684,3 +5684,4 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
 .tg-status-txt span{font-size:13px;line-height:1.35;color:rgba(244,239,230,.6);overflow-wrap:anywhere}
 .tg-status-txt a{color:#C34D25;font-weight:600;text-decoration:none}
 .cab-settings [data-tg-status] .tg-status{margin:2px 0 6px}
+.pw-card + .tg-status{margin:12px 0 0}
