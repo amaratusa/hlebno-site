@@ -89,10 +89,16 @@
           <p class="auth-tg-hint" data-tg-hint>Нажмите «Старт» и «Поделиться номером» — бот сразу пришлёт 4-значный код</p>
         </div>
         <div class="auth-tg-sent" data-tg-sent-box hidden>Код отправлен в Telegram-бот <b data-tg-bot-handle>@ladno_agent</b></div>
-        <label class="auth-field">
-          <span class="auth-field-lab">Код из Telegram</span>
-          <input type="text" name="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••">
-        </label>
+        <div class="otp-field">
+          <span class="auth-field-lab" id="otp-lab">Код из Telegram</span>
+          <div class="otp" role="group" aria-labelledby="otp-lab" data-otp>
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="Цифра 1 из 4" data-otp-cell>
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Цифра 2 из 4" data-otp-cell>
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Цифра 3 из 4" data-otp-cell>
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Цифра 4 из 4" data-otp-cell>
+          </div>
+          <input type="hidden" name="code" value="">
+        </div>
         <p class="field-err" data-err hidden></p>
         <button class="btn auth-submit" type="submit" data-code-submit>Войти</button>
         <div class="auth-links-col">

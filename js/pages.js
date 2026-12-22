@@ -585,6 +585,69 @@
         }
       }
 
+      function otpCells() {
+        return Array.prototype.slice.call(loginRoot.querySelectorAll("[data-otp-cell]"));
+      }
+      function otpSync() {
+        const hidden = loginRoot.querySelector("[data-code-form] [name=code]");
+        if (hidden) hidden.value = otpCells().map(function (c) { return c.value; }).join("");
+        syncCodeSubmitStyle();
+      }
+      function otpFocus(i) {
+        const cells = otpCells();
+        const c = cells[Math.max(0, Math.min(cells.length - 1, i || 0))];
+        if (c) { c.focus(); try { c.select(); } catch (_) {} }
+      }
+      function otpReset(focus) {
+        otpCells().forEach(function (c) { c.value = ""; });
+        otpSync();
+        if (focus) otpFocus(0);
+      }
+      function otpFill(from, digits) {
+        const cells = otpCells();
+        let i = from;
+        for (let k = 0; k < digits.length && i < cells.length; k++, i++) cells[i].value = digits[k];
+        otpSync();
+        otpFocus(Math.min(i, cells.length - 1));
+      }
+      function bindOtp() {
+        const cells = otpCells();
+        cells.forEach(function (cell, idx) {
+          if (cell.dataset.otpBound) return;
+          cell.dataset.otpBound = "1";
+          cell.addEventListener("input", function () {
+            const d = cell.value.replace(/\D/g, "");
+            if (d.length > 1) { cell.value = ""; otpFill(d.length >= 4 ? 0 : idx, d.slice(0, 4)); return; }
+            cell.value = d;
+            otpSync();
+            if (d && idx < cells.length - 1) otpFocus(idx + 1);
+          });
+          cell.addEventListener("paste", function (e) {
+            const t = ((e.clipboardData || window.clipboardData) || { getData: function () { return ""; } }).getData("text") || "";
+            const d = t.replace(/\D/g, "").slice(0, 4);
+            if (!d) return;
+            e.preventDefault();
+            otpFill(d.length >= 4 ? 0 : idx, d);
+          });
+          cell.addEventListener("keydown", function (e) {
+            if (e.key === "Backspace") {
+              e.preventDefault();
+              if (cell.value) { cell.value = ""; otpSync(); }
+              else if (idx > 0) { cells[idx - 1].value = ""; otpSync(); otpFocus(idx - 1); }
+            } else if (e.key === "ArrowLeft") { e.preventDefault(); otpFocus(idx - 1); }
+            else if (e.key === "ArrowRight") { e.preventDefault(); otpFocus(idx + 1); }
+            else if (e.key === "Enter") {
+              e.preventDefault();
+              const f = loginRoot.querySelector("[data-code-form]");
+              if (f && f.requestSubmit) f.requestSubmit(); else if (f) f.dispatchEvent(new Event("submit", { cancelable: true }));
+            } else if (e.key.length === 1 && /\d/.test(e.key) && cell.value) {
+              cell.value = "";
+            }
+          });
+          cell.addEventListener("focus", function () { try { cell.select(); } catch (_) {} });
+        });
+      }
+
       function syncCodeSubmitStyle() {
         const submitBtn = loginRoot.querySelector("[data-code-submit]");
         const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
@@ -632,8 +695,7 @@
             if (sentBox) sentBox.hidden = false;
             syncCodeSubmitStyle();
             stopStatusPolling();
-            const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
-            if (codeInput) codeInput.focus();
+            otpFocus(0);
           } else if (st.status === "verified" || st.status === "expired") {
             stopStatusPolling();
           }
@@ -730,23 +792,13 @@
           renderTelegramMode(res);
           step("code");
           startResend();
-          const codeInput = loginRoot.querySelector("[data-code-form] [name=code]");
-          if (codeInput) {
-            codeInput.value = "";
-            if (pendingMode === "sent") codeInput.focus();
-          }
+          otpReset(pendingMode === "sent");
         });
       }
 
       const codeForm = loginRoot.querySelector("[data-code-form]");
       if (codeForm) {
-        const codeInput = codeForm.querySelector("[name=code]");
-        if (codeInput) {
-          codeInput.addEventListener("input", function () {
-            codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 4);
-            syncCodeSubmitStyle();
-          });
-        }
+        bindOtp();
         codeForm.addEventListener("submit", async function (e) {
           e.preventDefault();
           const code = (codeForm.querySelector("[name=code]") || {}).value || "";
@@ -785,6 +837,7 @@
           change.addEventListener("click", function () {
             if (resendTimer) clearInterval(resendTimer);
             stopStatusPolling();
+            otpReset(false);
             step("phone");
             const input = loginRoot.querySelector("[data-phone-form] [name=phone]");
             if (input) {

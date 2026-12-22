@@ -5685,3 +5685,11 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
 .tg-status-txt a{color:#C34D25;font-weight:600;text-decoration:none}
 .cab-settings [data-tg-status] .tg-status{margin:2px 0 6px}
 .pw-card + .tg-status{margin:12px 0 0}
+
+/* Код входа: 4 стеклянные ячейки */
+.otp-field{display:block;margin:4px 0 14px}
+.otp-field .auth-field-lab{display:block;margin-bottom:8px}
+.otp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.otp .otp-cell{display:block;width:100%;min-width:0;height:64px;box-sizing:border-box;margin:0;padding:0;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(244,239,230,.16);color:#F4EFE6;font-family:inherit;font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-align:center;caret-color:#C34D25;outline:none;box-shadow:none;-webkit-appearance:none;appearance:none;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:border-color .15s ease,box-shadow .15s ease}
+.otp .otp-cell:focus{border-color:#C34D25;box-shadow:0 0 0 3px rgba(195,77,37,.22)}
+.otp .otp-cell:-webkit-autofill{-webkit-text-fill-color:#F4EFE6;-webkit-box-shadow:0 0 0 64px rgba(45,33,28,1) inset;transition:background-color 9999s}
