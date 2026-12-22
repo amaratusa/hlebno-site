@@ -1,13 +1,36 @@
 {
   "cleanUrls": true,
   "redirects": [
-    { "source": "/menu", "destination": "/catalog", "permanent": false },
-    { "source": "/menu.html", "destination": "/catalog", "permanent": false }
+    {
+      "source": "/menu",
+      "destination": "/catalog",
+      "permanent": false
+    },
+    {
+      "source": "/menu.html",
+      "destination": "/catalog",
+      "permanent": false
+    },
+    {
+      "source": "/home",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/home.html",
+      "destination": "/",
+      "permanent": false
+    }
   ],
   "headers": [
     {
       "source": "/img/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
     }
   ]
 }

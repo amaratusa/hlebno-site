@@ -1038,6 +1038,7 @@
     if (document.querySelector("[data-cabinet]")) setTimeout(renderProfile, 0);
   });
   w.addEventListener("hlebno:loyalty", function () {
+    if (document.querySelector("[data-cart]")) { renderCart(); placeSticky(); }
     if (document.querySelector("[data-checkout]")) { renderCheckout(); placeSticky(); }
     if (document.querySelector("[data-cabinet]")) setTimeout(renderProfile, 0);
   });

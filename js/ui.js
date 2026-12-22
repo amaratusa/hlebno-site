@@ -585,8 +585,11 @@
       footer: footer ? footer.outerHTML : "",
     };
   }
+  function shellKey(pathAndSearch) {
+    return pageName(pathAndSearch);
+  }
   function snapshotHere() {
-    shells.set(location.pathname + location.search, shellFrom(document, document.title, document.body.className));
+    shells.set(shellKey(location.pathname + location.search), shellFrom(document, document.title, document.body.className));
   }
   function parseShell(html) {
     const doc = new DOMParser().parseFromString(html, "text/html");
@@ -594,7 +597,7 @@
   }
   function prefetch(href) {
     const abs = new URL(href, location.href);
-    const key = abs.pathname + abs.search;
+    const key = shellKey(abs.pathname + abs.search);
     if (shells.has(key)) return Promise.resolve();
     if (inflight.has(key)) return inflight.get(key);
     const link = document.createElement("link");
@@ -640,28 +643,32 @@
       document.body.appendChild(s);
     });
   }
-  function remount() {
+  /* Подгружаем недостающие скрипты ДО подмены <main>, чтобы applyShell + remountSync
+     прошли синхронно за один кадр без мелькания пустого или старого экрана. */
+  function preloadForShell(shell) {
     const jobs = [];
-    if (document.getElementById("carousel")) {
-      if (window.HlebnoCarouselBoot) window.HlebnoCarouselBoot();
-      else jobs.push(loadScript("js/carousel.js"));
+    const cls = " " + (shell.className || "") + " ";
+    const html = shell.main || "";
+    if (cls.indexOf(" home ") >= 0 && !window.HlebnoHome) {
+      jobs.push(loadScript("js/home.js"));
     }
-    if (document.body.classList.contains("home") && !window.HlebnoHome) jobs.push(loadScript("js/home.js"));
-    const cab = document.querySelector("[data-cabinet], [data-order-page]");
-    if (cab) {
-      if (window.HlebnoCabinet && window.HlebnoCabinet.mount) window.HlebnoCabinet.mount();
-      else jobs.push(loadScript("js/cabinet.js"));
+    if ((html.indexOf("data-cabinet") >= 0 || html.indexOf("data-order-page") >= 0) && !window.HlebnoCabinet) {
+      jobs.push(loadScript("js/cabinet.js"));
     }
-    return Promise.all(jobs).then(function () {
-      if (window.HlebnoPages && window.HlebnoPages.mount) window.HlebnoPages.mount();
-      if (window.HlebnoHome) window.HlebnoHome.mount();
-      if (window.HlebnoQuick) window.HlebnoQuick.paint();
-      ensureScroll();
-      paintAccountLinks();
-      paintAccountCard();
-      paintDrawerCart();
-      paintTabs();
-    });
+    return jobs.length ? Promise.all(jobs) : Promise.resolve();
+  }
+  function remountSync() {
+    if (document.querySelector("[data-order-page]") && window.HlebnoCabinet && window.HlebnoCabinet.mount) {
+      window.HlebnoCabinet.mount();
+    }
+    if (window.HlebnoPages && window.HlebnoPages.mount) window.HlebnoPages.mount();
+    if (window.HlebnoHome && window.HlebnoHome.mount) window.HlebnoHome.mount();
+    if (window.HlebnoQuick && window.HlebnoQuick.paint) window.HlebnoQuick.paint();
+    ensureScroll();
+    paintAccountLinks();
+    paintAccountCard();
+    paintDrawerCart();
+    paintTabs();
   }
   /* Наверх: окно и внутренний контейнер прокрутки телефона (.mob-scroll переживает смену страниц без перезагрузки). */
   function scrollPageTop(smooth) {
@@ -670,32 +677,38 @@
     const ms = document.querySelector(".mob-scroll");
     if (ms) { if (smooth && ms.scrollTo) ms.scrollTo(opt); else ms.scrollTop = 0; }
   }
+  let navSeq = 0;
   function navigate(href, opts) {
     opts = opts || {};
     const push = opts.push !== false;
     const abs = new URL(href, location.href);
-    const key = abs.pathname + abs.search;
-    const here = location.pathname + location.search;
-    if (push && pageName(key) === pageName(here)) {
+    const destUrl = abs.pathname + abs.search;
+    const key = shellKey(destUrl);
+    const hereKey = shellKey(location.pathname + location.search);
+    if (push && key === hereKey) {
       closeNav({ focus: false });
       scrollPageTop(true);
       paintTabs();
       return Promise.resolve();
     }
+    const seq = ++navSeq;
     const pending = shells.has(key) ? Promise.resolve() : prefetch(abs.href);
     return pending.then(function () {
+      if (seq !== navSeq) return;
       const shell = shells.get(key);
       if (!shell) {
         location.href = abs.href;
         return;
       }
-      if (window.HlebnoCarousel && window.HlebnoCarousel.pause) window.HlebnoCarousel.pause();
-      closeNav();
-      if (window.HlebnoSheet && window.HlebnoSheet.isOpen()) window.HlebnoSheet.close();
-      applyShell(shell);
-      if (push) history.pushState({ hlebno: 1 }, "", key);
-      scrollPageTop(false);
-      return remount().then(function () { scrollPageTop(false); });
+      return preloadForShell(shell).then(function () {
+        if (seq !== navSeq) return;
+        closeNav();
+        if (window.HlebnoSheet && window.HlebnoSheet.isOpen()) window.HlebnoSheet.close();
+        applyShell(shell);
+        if (push) history.pushState({ hlebno: 1 }, "", destUrl);
+        remountSync();
+        scrollPageTop(false);
+      });
     });
   }
 

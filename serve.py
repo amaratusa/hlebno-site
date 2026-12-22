@@ -24,8 +24,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _redirect_menu(self):
         path = self.path.split("?", 1)[0]
-        if path in ("/menu", "/menu.html"):
-            dest = "/catalog.html"
+        if path in ("/menu", "/menu.html", "/home", "/home.html"):
+            dest = "/catalog.html" if path.startswith("/menu") else "/index.html"
             if "?" in self.path:
                 dest += "?" + self.path.split("?", 1)[1]
             self.send_response(302)
