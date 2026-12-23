@@ -748,86 +748,21 @@
     };
   }
 
-  function bakery3dSvg() {
+  const MAP_SPRITE_BAKERY = "img/map/ladno-bakery.webp";
+  const MAP_SPRITE_HOUSE = "img/map/ladno-house.webp";
+  const MAP_SPRITE_COURIER = "img/map/ladno-courier.webp";
+
+  function bakery3dImg() {
     return (
-      '<svg class="trk-3d-svg" viewBox="0 0 64 74" width="56" height="66" aria-hidden="true">' +
-        '<defs>' +
-          '<linearGradient id="trkBakTop" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#47352D"/>' +
-            '<stop offset="55%" stop-color="#2D211C"/>' +
-            '<stop offset="100%" stop-color="#1E1512"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="trkBakSideL" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0%" stop-color="#241915"/>' +
-            '<stop offset="100%" stop-color="#140D0B"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="trkBakSideR" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#352721"/>' +
-            '<stop offset="100%" stop-color="#1A120F"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="trkDotGrad" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#E87143"/>' +
-            '<stop offset="60%" stop-color="#C34D25"/>' +
-            '<stop offset="100%" stop-color="#963414"/>' +
-          '</linearGradient>' +
-        '</defs>' +
-        '<ellipse cx="32" cy="66" rx="19" ry="5.5" fill="rgba(12,7,5,0.48)"/>' +
-        '<polygon points="32,63 26,53 38,53" fill="#1C1310"/>' +
-        '<path d="M11 26 L32 39 L32 54 L11 41 Z" fill="url(#trkBakSideL)"/>' +
-        '<path d="M53 26 L32 39 L32 54 L53 41 Z" fill="url(#trkBakSideR)"/>' +
-        '<path d="M32 10 L53 23.5 C54.5 24.4 54.5 26.6 53 27.5 L34 39.2 C32.8 40 31.2 40 30 39.2 L11 27.5 C9.5 26.6 9.5 24.4 11 23.5 Z" fill="url(#trkBakTop)" stroke="rgba(244,239,230,0.34)" stroke-width="1.2"/>' +
-        '<path d="M15 24.5 L32 14 L49 24.5" fill="none" stroke="rgba(244,239,230,0.22)" stroke-width="1.1" stroke-linecap="round"/>' +
-        '<g transform="translate(0, 1.5)">' +
-          '<text x="27" y="33.5" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="22" fill="rgba(10,6,4,0.55)">л</text>' +
-          '<text x="26.5" y="32" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="22" fill="#F4EFE6">л</text>' +
-          '<circle cx="40.5" cy="30.2" r="4.3" fill="rgba(10,6,4,0.5)"/>' +
-          '<circle cx="40" cy="29" r="4.3" fill="url(#trkDotGrad)" stroke="rgba(255,235,220,0.45)" stroke-width="0.8"/>' +
-          '<circle cx="38.6" cy="27.5" r="1.2" fill="rgba(255,244,235,0.75)"/>' +
-        '</g>' +
-      '</svg>'
+      '<img class="trk-3d-img trk-3d-img-bakery" src="' + MAP_SPRITE_BAKERY + '" ' +
+      'width="60" height="60" alt="" aria-hidden="true" decoding="async" draggable="false">'
     );
   }
 
-  function house3dSvg() {
+  function house3dImg() {
     return (
-      '<svg class="trk-3d-svg" viewBox="0 0 64 74" width="56" height="66" aria-hidden="true">' +
-        '<defs>' +
-          '<linearGradient id="trkRoofL" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#DF6A3E"/>' +
-            '<stop offset="100%" stop-color="#B8441E"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="trkRoofR" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#9E3A1A"/>' +
-            '<stop offset="100%" stop-color="#74270F"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="trkWallL" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0%" stop-color="#44332C"/>' +
-            '<stop offset="100%" stop-color="#2A1F1A"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="trkWallR" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0%" stop-color="#2C201B"/>' +
-            '<stop offset="100%" stop-color="#19110E"/>' +
-          '</linearGradient>' +
-          '<linearGradient id="trkWinGlow" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#FFF2DC"/>' +
-            '<stop offset="100%" stop-color="#F3C99F"/>' +
-          '</linearGradient>' +
-        '</defs>' +
-        '<ellipse cx="32" cy="66" rx="19" ry="5.5" fill="rgba(12,7,5,0.48)"/>' +
-        '<polygon points="32,63 26.5,54 37.5,54" fill="#1B120F"/>' +
-        '<polygon points="15,34 32,44 32,57 15,47" fill="url(#trkWallL)"/>' +
-        '<polygon points="49,34 32,44 32,57 49,47" fill="url(#trkWallR)"/>' +
-        '<polygon points="40,14 45,17 45,25 40,22" fill="#7D2C13"/>' +
-        '<polygon points="45,17 48,15.5 48,23.5 45,25" fill="#591E0C"/>' +
-        '<polygon points="32,12 10,29 14,32 32,20 50,32 54,29" fill="url(#trkRoofL)" stroke="rgba(255,235,220,0.32)" stroke-width="0.9"/>' +
-        '<polygon points="32,12 54,29 50,32 32,20" fill="url(#trkRoofR)"/>' +
-        '<polygon points="14,32 32,20 50,32 32,43" fill="#32241E" opacity="0.22"/>' +
-        '<polygon points="19,38.5 26.5,43 26.5,50 19,45.5" fill="url(#trkWinGlow)" stroke="#1E1512" stroke-width="0.9"/>' +
-        '<line x1="22.75" y1="40.75" x2="22.75" y2="47.75" stroke="#3A271F" stroke-width="0.8"/>' +
-        '<line x1="19" y1="42" x2="26.5" y2="46.5" stroke="#3A271F" stroke-width="0.8"/>' +
-        '<polygon points="36.5,45.5 43,41.8 43,50.5 36.5,54.2" fill="#634030" stroke="#1C1310" stroke-width="0.9"/>' +
-        '<circle cx="41.2" cy="46.5" r="0.9" fill="#F3C99F"/>' +
-      '</svg>'
+      '<img class="trk-3d-img trk-3d-img-house" src="' + MAP_SPRITE_HOUSE + '" ' +
+      'width="62" height="62" alt="" aria-hidden="true" decoding="async" draggable="false">'
     );
   }
 
@@ -835,15 +770,8 @@
     return (
       '<div class="trk-courier' + (stale ? " is-stale" : "") + '">' +
         '<span class="trk-courier-pulse" aria-hidden="true"></span>' +
-        '<span class="trk-courier-core">' +
-          '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-            '<circle cx="6.5" cy="17.5" r="2.5"/>' +
-            '<circle cx="17.5" cy="17.5" r="2.5"/>' +
-            '<path d="M9 17.5h4l2-6.5h2.5"/>' +
-            '<path d="M12.5 8h3l1.5 3"/>' +
-            '<path d="M6.5 15l2.5-4h4"/>' +
-          '</svg>' +
-        '</span>' +
+        '<img class="trk-3d-img trk-courier-img" src="' + MAP_SPRITE_COURIER + '" ' +
+        'width="60" height="60" alt="" aria-hidden="true" decoding="async" draggable="false">' +
       '</div>'
     );
   }
@@ -853,11 +781,11 @@
       className: "trk-marker-wrap trk-marker-bakery",
       html:
         '<div class="trk-3d-pin">' +
-          bakery3dSvg() +
+          bakery3dImg() +
           '<span class="trk-pin-tag">' + escapeHtml(label || "пекарня ладно.") + "</span>" +
         "</div>",
-      iconSize: [56, 66],
-      iconAnchor: [28, 56],
+      iconSize: [64, 74],
+      iconAnchor: [32, 54],
     });
   }
 
@@ -866,11 +794,11 @@
       className: "trk-marker-wrap trk-marker-house",
       html:
         '<div class="trk-3d-pin">' +
-          house3dSvg() +
+          house3dImg() +
           '<span class="trk-pin-tag">Ваш дом</span>' +
         "</div>",
-      iconSize: [56, 66],
-      iconAnchor: [28, 56],
+      iconSize: [64, 76],
+      iconAnchor: [32, 56],
     });
   }
 
@@ -878,8 +806,8 @@
     return L.divIcon({
       className: "trk-marker-wrap track-courier-marker" + (stale ? " is-stale" : ""),
       html: courierMarkerHtml(stale),
-      iconSize: [44, 44],
-      iconAnchor: [22, 22],
+      iconSize: [60, 60],
+      iconAnchor: [30, 46],
     });
   }
 
@@ -1023,9 +951,9 @@
         '</div>' +
         '<div class="trk-map-frame" data-track-map-slot></div>' +
         '<div class="trk-legend" aria-label="Обозначения на карте">' +
-          '<span class="trk-leg-item"><span class="trk-leg-l">л<i class="brand-dot">.</i></span> Пекарня</span>' +
-          '<span class="trk-leg-item"><span class="trk-leg-home" aria-hidden="true"></span> Ваш дом</span>' +
-          '<span class="trk-leg-item"><span class="trk-leg-courier" aria-hidden="true"></span> Курьер</span>' +
+          '<span class="trk-leg-item"><img class="trk-leg-img" src="' + MAP_SPRITE_BAKERY + '" width="22" height="22" alt="" aria-hidden="true" decoding="async"> Пекарня</span>' +
+          '<span class="trk-leg-item"><img class="trk-leg-img" src="' + MAP_SPRITE_HOUSE + '" width="22" height="22" alt="" aria-hidden="true" decoding="async"> Ваш дом</span>' +
+          '<span class="trk-leg-item"><img class="trk-leg-img" src="' + MAP_SPRITE_COURIER + '" width="22" height="22" alt="" aria-hidden="true" decoding="async"> Курьер</span>' +
         '</div>' +
       '</section>'
     );

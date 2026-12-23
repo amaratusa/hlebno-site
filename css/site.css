@@ -6119,7 +6119,7 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   background:rgba(45,33,28,.96) !important;
 }
 
-/* 3D-маркеры «л.» и домика + плавный маркер курьера */
+/* 3D-маркеры Blender («л.», домик, курьер) + плавный переход */
 .trk-marker-wrap{
   background:transparent !important;
   border:0 !important;
@@ -6131,20 +6131,23 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   align-items:center;
   pointer-events:auto;
 }
-.trk-3d-svg{
+.trk-3d-img{
   display:block;
-  filter:drop-shadow(0 8px 12px rgba(10,5,3,.48));
+  object-fit:contain;
+  user-select:none;
+  -webkit-user-drag:none;
+  filter:drop-shadow(0 8px 12px rgba(12,6,4,.44));
   transition:transform .2s ease;
 }
-.trk-3d-pin:hover .trk-3d-svg{
-  transform:translateY(-2px) scale(1.04);
+.trk-3d-pin:hover .trk-3d-img{
+  transform:translateY(-2px) scale(1.05);
 }
 .trk-pin-tag{
-  margin-top:-4px;
+  margin-top:-6px;
   padding:2px 8px;
   border-radius:999px;
-  background:rgba(22,15,13,.9);
-  border:1px solid rgba(244,239,230,.22);
+  background:rgba(22,15,13,.92);
+  border:1px solid rgba(244,239,230,.24);
   color:#F4EFE6;
   font-size:10.5px;
   font-weight:700;
@@ -6161,44 +6164,45 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
 }
 .trk-courier{
   position:relative;
-  width:44px;
-  height:44px;
+  width:60px;
+  height:60px;
   display:flex;
   align-items:center;
   justify-content:center;
 }
 .trk-courier-pulse{
   position:absolute;
-  inset:4px;
+  left:50%;
+  bottom:3px;
+  width:38px;
+  height:18px;
+  margin-left:-19px;
   border-radius:999px;
-  background:rgba(195,77,37,.32);
+  background:rgba(195,77,37,.40);
+  border:2px solid rgba(195,77,37,.72);
   animation:trkCourierRing 2.1s ease-out infinite;
+  pointer-events:none;
 }
 .trk-courier.is-stale .trk-courier-pulse{
-  background:rgba(214,158,86,.24);
+  background:rgba(214,158,86,.26);
+  border-color:rgba(214,158,86,.58);
   animation:none;
 }
 @keyframes trkCourierRing{
-  0%{transform:scale(.85);opacity:.85}
-  75%{transform:scale(1.55);opacity:0}
-  100%{transform:scale(1.55);opacity:0}
+  0%{transform:scale(.82);opacity:.92}
+  75%{transform:scale(1.65);opacity:0}
+  100%{transform:scale(1.65);opacity:0}
 }
-.trk-courier-core{
+.trk-courier-img{
   position:relative;
   z-index:2;
-  width:34px;
-  height:34px;
-  border-radius:999px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:linear-gradient(145deg,#3B2B24,#211713);
-  border:2.5px solid #C34D25;
-  color:#F4EFE6;
-  box-shadow:0 6px 16px rgba(0,0,0,.48),0 0 0 2px rgba(22,15,13,.65);
+  width:60px;
+  height:60px;
+  filter:drop-shadow(0 8px 14px rgba(10,5,3,.50));
 }
-.trk-courier.is-stale .trk-courier-core{
-  border-color:#D69E56;
+.trk-courier.is-stale .trk-courier-img{
+  opacity:.82;
+  filter:saturate(.75) drop-shadow(0 6px 10px rgba(10,5,3,.42));
 }
 
 .trk-legend{
@@ -6207,43 +6211,19 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   align-items:center;
   gap:12px 16px;
   font-size:12px;
-  color:rgba(244,239,230,.76);
+  color:rgba(244,239,230,.78);
 }
 .trk-leg-item{
   display:inline-flex;
   align-items:center;
   gap:6px;
 }
-.trk-leg-l{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:20px;
-  height:20px;
-  border-radius:6px;
-  background:#2D211C;
-  border:1px solid rgba(244,239,230,.24);
-  color:#F4EFE6;
-  font-size:12px;
-  font-weight:800;
-  line-height:1;
-}
-.trk-leg-l i{font-style:normal}
-.trk-leg-home{
-  display:inline-block;
-  width:14px;
-  height:14px;
-  border-radius:4px;
-  background:linear-gradient(135deg,#C34D25 50%,#382A24 50%);
-  border:1px solid rgba(244,239,230,.24);
-}
-.trk-leg-courier{
-  display:inline-block;
-  width:12px;
-  height:12px;
-  border-radius:999px;
-  background:#2D211C;
-  border:2.5px solid #C34D25;
+.trk-leg-img{
+  display:block;
+  width:22px;
+  height:22px;
+  object-fit:contain;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.38));
 }
 @media (max-width:440px){
   .trk-head{flex-wrap:wrap}
