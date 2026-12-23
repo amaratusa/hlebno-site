@@ -116,6 +116,7 @@
       bonusEarn: Number(o.bonusEarned || 0),
       bonusCredited: !!o.bonusCredited,
       trackingToken: o.trackingToken || "",
+      tracking: o.tracking && typeof o.tracking === "object" ? o.tracking : { visible: false },
       items: Array.isArray(o.items) ? o.items.map(function (it) {
         return {
           id: it.slug || it.productId || "",
@@ -549,10 +550,28 @@
   function hasActiveWatched() {
     return watchedOrders().some(function (o) { return !isFinalOrder(o); });
   }
+  function trackingSig(t) {
+    if (!t || !t.visible) return "0";
+    const c = t.courier;
+    const cSig = c && typeof c.lat === "number" && typeof c.lng === "number"
+      ? [c.lat.toFixed(5), c.lng.toFixed(5), c.stale ? 1 : 0, c.updatedAt || ""].join(",")
+      : "none";
+    const d = t.destination;
+    const dSig = d && typeof d.lat === "number" && typeof d.lng === "number"
+      ? d.lat.toFixed(5) + "," + d.lng.toFixed(5)
+      : "none";
+    const out = t.outlet;
+    const oSig = out && typeof out.lat === "number" && typeof out.lng === "number"
+      ? out.lat.toFixed(5) + "," + out.lng.toFixed(5)
+      : "none";
+    return ["1", t.deliveryStatus || "", cSig, dSig, oSig].join("/");
+  }
   function orderSig(o) {
     if (!o) return "";
     return [o.osId || o.id, o.osStatus || "", o.osStatusLabel || "", o.stage, o.cancelled ? 1 : 0,
-      o.bonusCredited ? 1 : 0, o.bonusEarn || 0, o.doneAt || "", o.dueAt || "", o.total || 0, o.review ? o.review.score + ":" + (o.review.createdAt || "") : ""].join(":");
+      o.bonusCredited ? 1 : 0, o.bonusEarn || 0, o.doneAt || "", o.dueAt || "", o.total || 0,
+      o.review ? o.review.score + ":" + (o.review.createdAt || "") : "",
+      trackingSig(o.tracking)].join(":");
   }
   function listSig(list) {
     return (list || []).map(orderSig).sort().join("|");

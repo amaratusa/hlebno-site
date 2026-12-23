@@ -868,10 +868,25 @@
       if (btn) { btn.textContent = "Отправляем заказ…"; btn.setAttribute("aria-disabled", "true"); }
       const pSchedSubmit = o.pickup ? buildPickupSchedule(o) : null;
       const dueAtIso = pSchedSubmit && pSchedSubmit.when === "scheduled" && pSchedSubmit.active ? pSchedSubmit.active.iso : null;
+      let addrLat = null;
+      let addrLng = null;
+      if (!o.pickup) {
+        try {
+          const meta = JSON.parse(sessionStorage.getItem("hlebno-addr-meta") || "null");
+          const rawLat = meta && meta.lat != null ? Number(meta.lat) : NaN;
+          const rawLng = meta && (meta.lon != null ? Number(meta.lon) : meta.lng != null ? Number(meta.lng) : NaN);
+          if (Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180) {
+            addrLat = rawLat;
+            addrLng = rawLng;
+          }
+        } catch (e) { /* ignore */ }
+      }
       w.HlebnoOS.createOrder({
         items: lines.map(function (l) { return { slug: l.id, qty: l.qty }; }),
         method: o.pickup ? "pickup" : "delivery",
         address: o.pickup ? "" : addr,
+        addressLat: addrLat,
+        addressLng: addrLng,
         name: (o.name && o.name.trim()) || (user && user.name) || "Покупатель сайта",
         phone: (o.phone && o.phone.trim()) || (user && user.phone) || "+79990000000",
         email: (user && user.email) || "",

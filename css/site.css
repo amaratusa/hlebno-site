@@ -5987,3 +5987,265 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
 .s2-map-wrap .leaflet-control-attribution a{
   color:#F3B994 !important;
 }
+
+
+/* ——— Живой трекинг курьера на странице заказа (order.html) ——— */
+.cab-track-map-card{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:16px;
+}
+.trk-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+}
+.trk-head-copy{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0;
+}
+.trk-status-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.trk-dot{
+  width:9px;
+  height:9px;
+  border-radius:999px;
+  flex:0 0 auto;
+  background:#C34D25;
+}
+.trk-dot.is-live{
+  background:#C34D25;
+  box-shadow:0 0 0 4px rgba(195,77,37,.24);
+  animation:trkDotPulse 2s ease-out infinite;
+}
+.trk-dot.is-waiting{
+  background:#E3A857;
+  box-shadow:0 0 0 4px rgba(227,168,87,.2);
+}
+.trk-dot.is-stale{
+  background:#C7884A;
+}
+@keyframes trkDotPulse{
+  0%{box-shadow:0 0 0 0 rgba(195,77,37,.45)}
+  70%{box-shadow:0 0 0 7px rgba(195,77,37,0)}
+  100%{box-shadow:0 0 0 0 rgba(195,77,37,0)}
+}
+.trk-badge{
+  font-size:15px;
+  font-weight:700;
+  color:#F4EFE6;
+  line-height:1.25;
+}
+.trk-sub{
+  margin:0;
+  font-size:12.5px;
+  color:rgba(244,239,230,.68);
+  line-height:1.35;
+}
+.trk-fit-btn{
+  flex:0 0 auto;
+  padding:7px 12px;
+  border-radius:999px;
+  border:1px solid rgba(244,239,230,.18);
+  background:rgba(45,33,28,.75);
+  color:#F4EFE6;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .16s ease,border-color .16s ease;
+}
+.trk-fit-btn:hover{
+  background:rgba(62,46,39,.95);
+  border-color:rgba(244,239,230,.32);
+}
+.trk-map-frame{
+  position:relative;
+  width:100%;
+  height:272px;
+  border-radius:18px;
+  overflow:hidden;
+  border:1px solid rgba(244,239,230,.14);
+  background:#1D1512;
+  box-shadow:inset 0 1px 0 rgba(244,239,230,.08);
+}
+@media (min-width:900px){
+  .trk-map-frame{height:340px}
+}
+.trk-map-canvas{
+  width:100%;
+  height:100%;
+  background:#1D1512;
+}
+.trk-map-fallback{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:100%;
+  padding:16px;
+  text-align:center;
+  font-size:13px;
+  color:rgba(244,239,230,.72);
+}
+.trk-map-frame .leaflet-control-attribution{
+  background:rgba(22,15,13,.76) !important;
+  color:rgba(244,239,230,.78) !important;
+  font-size:10px !important;
+  padding:1px 6px !important;
+}
+.trk-map-frame .leaflet-control-attribution a{
+  color:#F3B994 !important;
+}
+.trk-map-frame .leaflet-bar{
+  border:1px solid rgba(244,239,230,.16) !important;
+  border-radius:12px !important;
+  overflow:hidden;
+  box-shadow:0 6px 18px rgba(0,0,0,.35) !important;
+}
+.trk-map-frame .leaflet-bar a{
+  background:rgba(22,15,13,.88) !important;
+  color:#F4EFE6 !important;
+  border-bottom-color:rgba(244,239,230,.14) !important;
+}
+.trk-map-frame .leaflet-bar a:hover{
+  background:rgba(45,33,28,.96) !important;
+}
+
+/* 3D-маркеры «л.» и домика + плавный маркер курьера */
+.trk-marker-wrap{
+  background:transparent !important;
+  border:0 !important;
+}
+.trk-3d-pin{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  pointer-events:auto;
+}
+.trk-3d-svg{
+  display:block;
+  filter:drop-shadow(0 8px 12px rgba(10,5,3,.48));
+  transition:transform .2s ease;
+}
+.trk-3d-pin:hover .trk-3d-svg{
+  transform:translateY(-2px) scale(1.04);
+}
+.trk-pin-tag{
+  margin-top:-4px;
+  padding:2px 8px;
+  border-radius:999px;
+  background:rgba(22,15,13,.9);
+  border:1px solid rgba(244,239,230,.22);
+  color:#F4EFE6;
+  font-size:10.5px;
+  font-weight:700;
+  line-height:1.3;
+  white-space:nowrap;
+  box-shadow:0 4px 12px rgba(0,0,0,.38);
+}
+
+.leaflet-marker-icon.track-courier-marker{
+  transition:transform .85s cubic-bezier(.22,1,.36,1);
+}
+.trk-map-canvas.is-map-zooming .leaflet-marker-icon.track-courier-marker{
+  transition:none !important;
+}
+.trk-courier{
+  position:relative;
+  width:44px;
+  height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.trk-courier-pulse{
+  position:absolute;
+  inset:4px;
+  border-radius:999px;
+  background:rgba(195,77,37,.32);
+  animation:trkCourierRing 2.1s ease-out infinite;
+}
+.trk-courier.is-stale .trk-courier-pulse{
+  background:rgba(214,158,86,.24);
+  animation:none;
+}
+@keyframes trkCourierRing{
+  0%{transform:scale(.85);opacity:.85}
+  75%{transform:scale(1.55);opacity:0}
+  100%{transform:scale(1.55);opacity:0}
+}
+.trk-courier-core{
+  position:relative;
+  z-index:2;
+  width:34px;
+  height:34px;
+  border-radius:999px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(145deg,#3B2B24,#211713);
+  border:2.5px solid #C34D25;
+  color:#F4EFE6;
+  box-shadow:0 6px 16px rgba(0,0,0,.48),0 0 0 2px rgba(22,15,13,.65);
+}
+.trk-courier.is-stale .trk-courier-core{
+  border-color:#D69E56;
+}
+
+.trk-legend{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px 16px;
+  font-size:12px;
+  color:rgba(244,239,230,.76);
+}
+.trk-leg-item{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.trk-leg-l{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:20px;
+  height:20px;
+  border-radius:6px;
+  background:#2D211C;
+  border:1px solid rgba(244,239,230,.24);
+  color:#F4EFE6;
+  font-size:12px;
+  font-weight:800;
+  line-height:1;
+}
+.trk-leg-l i{font-style:normal}
+.trk-leg-home{
+  display:inline-block;
+  width:14px;
+  height:14px;
+  border-radius:4px;
+  background:linear-gradient(135deg,#C34D25 50%,#382A24 50%);
+  border:1px solid rgba(244,239,230,.24);
+}
+.trk-leg-courier{
+  display:inline-block;
+  width:12px;
+  height:12px;
+  border-radius:999px;
+  background:#2D211C;
+  border:2.5px solid #C34D25;
+}
+@media (max-width:440px){
+  .trk-head{flex-wrap:wrap}
+  .trk-fit-btn{width:100%;text-align:center}
+}

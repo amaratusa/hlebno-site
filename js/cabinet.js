@@ -603,6 +603,526 @@
     restoreUiState(root, uiState);
   }
 
+
+  /* —— Живой трекинг курьера на карте Leaflet + OSM с 3D-метками «л.» и домика —— */
+  let trackLeafletPromise = null;
+  let trackMapConfigPromise = null;
+  const trackMapState = {
+    orderKey: null,
+    hostEl: null,
+    map: null,
+    tileLayer: null,
+    markers: { outlet: null, destination: null, courier: null },
+    routeLines: [],
+    userInteracted: false,
+    fittedOnce: false,
+    programmaticMove: false,
+    lastTracking: null,
+    initToken: 0,
+  };
+
+  function hasValidCoord(p) {
+    return !!(p && typeof p.lat === "number" && typeof p.lng === "number" && Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  }
+
+  function isTrackingVisible(order) {
+    if (!order || order.cancelled) return false;
+    if (order.osStatus === "DONE" || order.osStatus === "CANCELLED") return false;
+    const tr = order.tracking;
+    if (!tr || tr.visible !== true) return false;
+    return hasValidCoord(tr.outlet) || hasValidCoord(tr.destination) || hasValidCoord(tr.courier);
+  }
+
+  function destroyTrackMap() {
+    trackMapState.initToken += 1;
+    if (trackMapState.map) {
+      try { trackMapState.map.remove(); } catch (e) { /* ignore */ }
+    }
+    if (trackMapState.hostEl && trackMapState.hostEl.parentNode) {
+      trackMapState.hostEl.parentNode.removeChild(trackMapState.hostEl);
+    }
+    trackMapState.orderKey = null;
+    trackMapState.hostEl = null;
+    trackMapState.map = null;
+    trackMapState.tileLayer = null;
+    trackMapState.markers = { outlet: null, destination: null, courier: null };
+    trackMapState.routeLines = [];
+    trackMapState.userInteracted = false;
+    trackMapState.fittedOnce = false;
+    trackMapState.programmaticMove = false;
+    trackMapState.lastTracking = null;
+  }
+
+  function ensureTrackLeaflet() {
+    if (window.L && typeof window.L.map === "function") return Promise.resolve(window.L);
+    if (trackLeafletPromise) return trackLeafletPromise;
+    trackLeafletPromise = new Promise(function (resolve, reject) {
+      if (!document.querySelector('link[data-hlebno-leaflet]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "js/vendor/leaflet.css";
+        link.setAttribute("data-hlebno-leaflet", "1");
+        document.head.appendChild(link);
+      }
+      const existingScript = document.querySelector('script[src*="js/vendor/leaflet.js"]');
+      if (existingScript) {
+        existingScript.addEventListener("load", function () {
+          if (window.L && typeof window.L.map === "function") resolve(window.L);
+          else reject(new Error("Leaflet не загрузился"));
+        });
+        existingScript.addEventListener("error", function () {
+          trackLeafletPromise = null;
+          reject(new Error("Не удалось загрузить карту"));
+        });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "js/vendor/leaflet.js";
+      script.async = true;
+      script.onload = function () {
+        if (window.L && typeof window.L.map === "function") resolve(window.L);
+        else reject(new Error("Leaflet не загрузился"));
+      };
+      script.onerror = function () {
+        trackLeafletPromise = null;
+        reject(new Error("Не удалось загрузить карту"));
+      };
+      document.head.appendChild(script);
+    });
+    return trackLeafletPromise;
+  }
+
+  function getTrackMapConfig() {
+    if (trackMapConfigPromise) return trackMapConfigPromise;
+    const fallback = {
+      provider: "osm",
+      tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      attribution: "&copy; OpenStreetMap",
+      maxZoom: 19,
+    };
+    if (!window.HlebnoOS || typeof window.HlebnoOS.getAddressConfig !== "function") {
+      trackMapConfigPromise = Promise.resolve(fallback);
+      return trackMapConfigPromise;
+    }
+    trackMapConfigPromise = window.HlebnoOS.getAddressConfig()
+      .then(function (cfg) {
+        if (cfg && cfg.map && cfg.map.tileUrl) return cfg.map;
+        return fallback;
+      })
+      .catch(function () { return fallback; });
+    return trackMapConfigPromise;
+  }
+
+  function formatCourierAge(iso) {
+    if (!iso) return "";
+    const ts = new Date(iso).getTime();
+    if (!Number.isFinite(ts)) return "";
+    const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (diffSec < 15) return "обновлено только что";
+    if (diffSec < 60) return "обновлено " + diffSec + " с назад";
+    const mins = Math.round(diffSec / 60);
+    if (mins < 60) return "обновлено " + mins + " мин назад";
+    return "обновлено в " + new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function trackingStatusMeta(tr) {
+    const c = tr && tr.courier;
+    if (!c || !hasValidCoord(c)) {
+      return {
+        tone: "waiting",
+        badge: "Ждём геопозицию курьера",
+        sub: "Точка появится, как только курьер откроет маршрут на телефоне",
+      };
+    }
+    if (c.stale) {
+      return {
+        tone: "stale",
+        badge: "Сигнал был давно",
+        sub: formatCourierAge(c.updatedAt) || "Ожидаем обновление GPS с телефона курьера",
+      };
+    }
+    return {
+      tone: "live",
+      badge: "Курьер в пути",
+      sub: formatCourierAge(c.updatedAt) || "Обновляется в реальном времени",
+    };
+  }
+
+  function bakery3dSvg() {
+    return (
+      '<svg class="trk-3d-svg" viewBox="0 0 64 74" width="56" height="66" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="trkBakTop" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#47352D"/>' +
+            '<stop offset="55%" stop-color="#2D211C"/>' +
+            '<stop offset="100%" stop-color="#1E1512"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="trkBakSideL" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#241915"/>' +
+            '<stop offset="100%" stop-color="#140D0B"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="trkBakSideR" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#352721"/>' +
+            '<stop offset="100%" stop-color="#1A120F"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="trkDotGrad" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#E87143"/>' +
+            '<stop offset="60%" stop-color="#C34D25"/>' +
+            '<stop offset="100%" stop-color="#963414"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<ellipse cx="32" cy="66" rx="19" ry="5.5" fill="rgba(12,7,5,0.48)"/>' +
+        '<polygon points="32,63 26,53 38,53" fill="#1C1310"/>' +
+        '<path d="M11 26 L32 39 L32 54 L11 41 Z" fill="url(#trkBakSideL)"/>' +
+        '<path d="M53 26 L32 39 L32 54 L53 41 Z" fill="url(#trkBakSideR)"/>' +
+        '<path d="M32 10 L53 23.5 C54.5 24.4 54.5 26.6 53 27.5 L34 39.2 C32.8 40 31.2 40 30 39.2 L11 27.5 C9.5 26.6 9.5 24.4 11 23.5 Z" fill="url(#trkBakTop)" stroke="rgba(244,239,230,0.34)" stroke-width="1.2"/>' +
+        '<path d="M15 24.5 L32 14 L49 24.5" fill="none" stroke="rgba(244,239,230,0.22)" stroke-width="1.1" stroke-linecap="round"/>' +
+        '<g transform="translate(0, 1.5)">' +
+          '<text x="27" y="33.5" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="22" fill="rgba(10,6,4,0.55)">л</text>' +
+          '<text x="26.5" y="32" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="22" fill="#F4EFE6">л</text>' +
+          '<circle cx="40.5" cy="30.2" r="4.3" fill="rgba(10,6,4,0.5)"/>' +
+          '<circle cx="40" cy="29" r="4.3" fill="url(#trkDotGrad)" stroke="rgba(255,235,220,0.45)" stroke-width="0.8"/>' +
+          '<circle cx="38.6" cy="27.5" r="1.2" fill="rgba(255,244,235,0.75)"/>' +
+        '</g>' +
+      '</svg>'
+    );
+  }
+
+  function house3dSvg() {
+    return (
+      '<svg class="trk-3d-svg" viewBox="0 0 64 74" width="56" height="66" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="trkRoofL" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#DF6A3E"/>' +
+            '<stop offset="100%" stop-color="#B8441E"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="trkRoofR" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#9E3A1A"/>' +
+            '<stop offset="100%" stop-color="#74270F"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="trkWallL" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#44332C"/>' +
+            '<stop offset="100%" stop-color="#2A1F1A"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="trkWallR" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#2C201B"/>' +
+            '<stop offset="100%" stop-color="#19110E"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="trkWinGlow" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#FFF2DC"/>' +
+            '<stop offset="100%" stop-color="#F3C99F"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<ellipse cx="32" cy="66" rx="19" ry="5.5" fill="rgba(12,7,5,0.48)"/>' +
+        '<polygon points="32,63 26.5,54 37.5,54" fill="#1B120F"/>' +
+        '<polygon points="15,34 32,44 32,57 15,47" fill="url(#trkWallL)"/>' +
+        '<polygon points="49,34 32,44 32,57 49,47" fill="url(#trkWallR)"/>' +
+        '<polygon points="40,14 45,17 45,25 40,22" fill="#7D2C13"/>' +
+        '<polygon points="45,17 48,15.5 48,23.5 45,25" fill="#591E0C"/>' +
+        '<polygon points="32,12 10,29 14,32 32,20 50,32 54,29" fill="url(#trkRoofL)" stroke="rgba(255,235,220,0.32)" stroke-width="0.9"/>' +
+        '<polygon points="32,12 54,29 50,32 32,20" fill="url(#trkRoofR)"/>' +
+        '<polygon points="14,32 32,20 50,32 32,43" fill="#32241E" opacity="0.22"/>' +
+        '<polygon points="19,38.5 26.5,43 26.5,50 19,45.5" fill="url(#trkWinGlow)" stroke="#1E1512" stroke-width="0.9"/>' +
+        '<line x1="22.75" y1="40.75" x2="22.75" y2="47.75" stroke="#3A271F" stroke-width="0.8"/>' +
+        '<line x1="19" y1="42" x2="26.5" y2="46.5" stroke="#3A271F" stroke-width="0.8"/>' +
+        '<polygon points="36.5,45.5 43,41.8 43,50.5 36.5,54.2" fill="#634030" stroke="#1C1310" stroke-width="0.9"/>' +
+        '<circle cx="41.2" cy="46.5" r="0.9" fill="#F3C99F"/>' +
+      '</svg>'
+    );
+  }
+
+  function courierMarkerHtml(stale) {
+    return (
+      '<div class="trk-courier' + (stale ? " is-stale" : "") + '">' +
+        '<span class="trk-courier-pulse" aria-hidden="true"></span>' +
+        '<span class="trk-courier-core">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<circle cx="6.5" cy="17.5" r="2.5"/>' +
+            '<circle cx="17.5" cy="17.5" r="2.5"/>' +
+            '<path d="M9 17.5h4l2-6.5h2.5"/>' +
+            '<path d="M12.5 8h3l1.5 3"/>' +
+            '<path d="M6.5 15l2.5-4h4"/>' +
+          '</svg>' +
+        '</span>' +
+      '</div>'
+    );
+  }
+
+  function createBakeryIcon(L, label) {
+    return L.divIcon({
+      className: "trk-marker-wrap trk-marker-bakery",
+      html:
+        '<div class="trk-3d-pin">' +
+          bakery3dSvg() +
+          '<span class="trk-pin-tag">' + escapeHtml(label || "пекарня ладно.") + "</span>" +
+        "</div>",
+      iconSize: [56, 66],
+      iconAnchor: [28, 56],
+    });
+  }
+
+  function createHouseIcon(L) {
+    return L.divIcon({
+      className: "trk-marker-wrap trk-marker-house",
+      html:
+        '<div class="trk-3d-pin">' +
+          house3dSvg() +
+          '<span class="trk-pin-tag">Ваш дом</span>' +
+        "</div>",
+      iconSize: [56, 66],
+      iconAnchor: [28, 56],
+    });
+  }
+
+  function createCourierIcon(L, stale) {
+    return L.divIcon({
+      className: "trk-marker-wrap track-courier-marker" + (stale ? " is-stale" : ""),
+      html: courierMarkerHtml(stale),
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
+    });
+  }
+
+  function collectTrackingPoints(tr) {
+    const pts = [];
+    if (tr && hasValidCoord(tr.outlet)) pts.push([tr.outlet.lat, tr.outlet.lng]);
+    if (tr && hasValidCoord(tr.courier)) pts.push([tr.courier.lat, tr.courier.lng]);
+    if (tr && hasValidCoord(tr.destination)) pts.push([tr.destination.lat, tr.destination.lng]);
+    return pts;
+  }
+
+  function fitTrackBounds(L, map, tr, force) {
+    if (!map || !tr) return;
+    if (!force && trackMapState.userInteracted) return;
+    const pts = collectTrackingPoints(tr);
+    if (!pts.length) return;
+    trackMapState.programmaticMove = true;
+    try {
+      if (pts.length === 1) {
+        map.setView(pts[0], 15, { animate: !!force });
+      } else {
+        const bounds = L.latLngBounds(pts);
+        map.fitBounds(bounds, { padding: [46, 46], maxZoom: 16, animate: !!force });
+      }
+      trackMapState.fittedOnce = true;
+    } finally {
+      setTimeout(function () { trackMapState.programmaticMove = false; }, 350);
+    }
+  }
+
+  function syncTrackLayers(L, map, tr) {
+    if (!L || !map || !tr) return;
+    trackMapState.lastTracking = tr;
+
+    // 1. Outlet 3D «л.»
+    if (hasValidCoord(tr.outlet)) {
+      const ll = [tr.outlet.lat, tr.outlet.lng];
+      if (!trackMapState.markers.outlet) {
+        trackMapState.markers.outlet = L.marker(ll, {
+          icon: createBakeryIcon(L, "пекарня ладно."),
+          zIndexOffset: 200,
+          keyboard: false,
+        }).addTo(map);
+      } else {
+        trackMapState.markers.outlet.setLatLng(ll);
+      }
+    } else if (trackMapState.markers.outlet) {
+      map.removeLayer(trackMapState.markers.outlet);
+      trackMapState.markers.outlet = null;
+    }
+
+    // 2. Destination 3D house
+    if (hasValidCoord(tr.destination)) {
+      const ll = [tr.destination.lat, tr.destination.lng];
+      if (!trackMapState.markers.destination) {
+        trackMapState.markers.destination = L.marker(ll, {
+          icon: createHouseIcon(L),
+          zIndexOffset: 210,
+          keyboard: false,
+        }).addTo(map);
+      } else {
+        trackMapState.markers.destination.setLatLng(ll);
+      }
+    } else if (trackMapState.markers.destination) {
+      map.removeLayer(trackMapState.markers.destination);
+      trackMapState.markers.destination = null;
+    }
+
+    // 3. Courier live beacon
+    if (hasValidCoord(tr.courier)) {
+      const ll = [tr.courier.lat, tr.courier.lng];
+      const stale = Boolean(tr.courier.stale);
+      if (!trackMapState.markers.courier) {
+        trackMapState.markers.courier = L.marker(ll, {
+          icon: createCourierIcon(L, stale),
+          zIndexOffset: 350,
+          keyboard: false,
+        }).addTo(map);
+      } else {
+        trackMapState.markers.courier.setLatLng(ll);
+        trackMapState.markers.courier.setIcon(createCourierIcon(L, stale));
+      }
+    } else if (trackMapState.markers.courier) {
+      map.removeLayer(trackMapState.markers.courier);
+      trackMapState.markers.courier = null;
+    }
+
+    // 4. Route dashed lines
+    trackMapState.routeLines.forEach(function (line) {
+      try { map.removeLayer(line); } catch (e) { /* ignore */ }
+    });
+    trackMapState.routeLines = [];
+
+    const hasOut = hasValidCoord(tr.outlet);
+    const hasCour = hasValidCoord(tr.courier);
+    const hasDest = hasValidCoord(tr.destination);
+
+    if (hasOut && hasCour && hasDest) {
+      const doneLine = L.polyline(
+        [[tr.outlet.lat, tr.outlet.lng], [tr.courier.lat, tr.courier.lng]],
+        { color: "#F4EFE6", weight: 3, opacity: 0.45, dashArray: "4 7", lineCap: "round" }
+      ).addTo(map);
+      const activeLine = L.polyline(
+        [[tr.courier.lat, tr.courier.lng], [tr.destination.lat, tr.destination.lng]],
+        { color: "#C34D25", weight: 3.5, opacity: 0.92, dashArray: "8 7", lineCap: "round" }
+      ).addTo(map);
+      trackMapState.routeLines.push(doneLine, activeLine);
+    } else if (hasOut && hasDest) {
+      const planned = L.polyline(
+        [[tr.outlet.lat, tr.outlet.lng], [tr.destination.lat, tr.destination.lng]],
+        { color: "#D86B43", weight: 3, opacity: 0.78, dashArray: "7 8", lineCap: "round" }
+      ).addTo(map);
+      trackMapState.routeLines.push(planned);
+    } else if (hasCour && hasDest) {
+      const active = L.polyline(
+        [[tr.courier.lat, tr.courier.lng], [tr.destination.lat, tr.destination.lng]],
+        { color: "#C34D25", weight: 3.5, opacity: 0.92, dashArray: "8 7", lineCap: "round" }
+      ).addTo(map);
+      trackMapState.routeLines.push(active);
+    }
+
+    if (!trackMapState.fittedOnce) {
+      fitTrackBounds(L, map, tr, false);
+    }
+  }
+
+  function trackingCardHTML(order) {
+    const tr = order.tracking;
+    const meta = trackingStatusMeta(tr);
+    return (
+      '<section class="cab-card cab-track-map-card" data-track-map>' +
+        '<div class="trk-head">' +
+          '<div class="trk-head-copy">' +
+            '<div class="trk-status-row">' +
+              '<span class="trk-dot is-' + meta.tone + '" aria-hidden="true"></span>' +
+              '<b class="trk-badge" data-track-badge>' + escapeHtml(meta.badge) + '</b>' +
+            '</div>' +
+            '<p class="trk-sub" data-track-sub>' + escapeHtml(meta.sub) + '</p>' +
+          '</div>' +
+          '<button type="button" class="trk-fit-btn" data-track-fit>Показать маршрут</button>' +
+        '</div>' +
+        '<div class="trk-map-frame" data-track-map-slot></div>' +
+        '<div class="trk-legend" aria-label="Обозначения на карте">' +
+          '<span class="trk-leg-item"><span class="trk-leg-l">л<i class="brand-dot">.</i></span> Пекарня</span>' +
+          '<span class="trk-leg-item"><span class="trk-leg-home" aria-hidden="true"></span> Ваш дом</span>' +
+          '<span class="trk-leg-item"><span class="trk-leg-courier" aria-hidden="true"></span> Курьер</span>' +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function mountOrUpdateTrackMap(root, order, detachedHost) {
+    const card = root.querySelector("[data-track-map]");
+    if (!card || !isTrackingVisible(order)) {
+      destroyTrackMap();
+      return;
+    }
+    const slot = card.querySelector("[data-track-map-slot]");
+    if (!slot) return;
+    const orderKey = String(order.osId || order.id);
+    const tr = order.tracking;
+
+    const fitBtn = card.querySelector("[data-track-fit]");
+    if (fitBtn) {
+      fitBtn.addEventListener("click", function () {
+        trackMapState.userInteracted = false;
+        if (window.L && trackMapState.map) {
+          fitTrackBounds(window.L, trackMapState.map, trackMapState.lastTracking || tr, true);
+        }
+      });
+    }
+
+    // Reuse existing map instance without recreation on 8s poll
+    if (detachedHost && trackMapState.map && trackMapState.orderKey === orderKey) {
+      slot.appendChild(detachedHost);
+      trackMapState.hostEl = detachedHost;
+      if (window.L) {
+        syncTrackLayers(window.L, trackMapState.map, tr);
+        setTimeout(function () {
+          if (trackMapState.map) trackMapState.map.invalidateSize(false);
+        }, 40);
+      }
+      return;
+    }
+
+    destroyTrackMap();
+    trackMapState.orderKey = orderKey;
+    const myToken = ++trackMapState.initToken;
+    const canvas = document.createElement("div");
+    canvas.className = "trk-map-canvas";
+    canvas.setAttribute("role", "region");
+    canvas.setAttribute("aria-label", "Карта доставки заказа");
+    slot.appendChild(canvas);
+    trackMapState.hostEl = canvas;
+
+    Promise.all([ensureTrackLeaflet(), getTrackMapConfig()])
+      .then(function (res) {
+        if (trackMapState.initToken !== myToken) return;
+        if (!canvas.isConnected) return;
+        const L = res[0];
+        const cfg = res[1];
+        const pts = collectTrackingPoints(tr);
+        const start = pts[0] || [60.006, 30.254];
+        const map = L.map(canvas, {
+          center: start,
+          zoom: 14,
+          zoomControl: true,
+          attributionControl: true,
+        });
+        if (map.attributionControl && typeof map.attributionControl.setPrefix === "function") {
+          map.attributionControl.setPrefix("Leaflet");
+        }
+        const tileClass = cfg.provider === "osm" ? "s2-map-tiles-warm" : "";
+        const tileLayer = L.tileLayer(cfg.tileUrl, {
+          attribution: cfg.attribution || "&copy; OpenStreetMap",
+          maxZoom: cfg.maxZoom || 19,
+          className: tileClass,
+        }).addTo(map);
+
+        map.on("dragstart zoomstart", function () {
+          if (!trackMapState.programmaticMove) trackMapState.userInteracted = true;
+          canvas.classList.add("is-map-zooming");
+        });
+        map.on("zoomend moveend", function () {
+          canvas.classList.remove("is-map-zooming");
+        });
+
+        trackMapState.map = map;
+        trackMapState.tileLayer = tileLayer;
+        syncTrackLayers(L, map, tr);
+        setTimeout(function () {
+          if (trackMapState.map === map) {
+            map.invalidateSize(false);
+            if (!trackMapState.userInteracted) fitTrackBounds(L, map, tr, false);
+          }
+        }, 120);
+      })
+      .catch(function () {
+        if (trackMapState.initToken !== myToken) return;
+        slot.innerHTML = '<div class="trk-map-fallback">Карта временно недоступна — статус заказа обновляется автоматически</div>';
+      });
+  }
+
   function paintOrder(root) {
     const user = C.auth();
     if (!user) return;
@@ -612,6 +1132,7 @@
     const params = new URLSearchParams(location.search);
     const order = C.orderById(params.get("id"));
     if (!order) {
+      destroyTrackMap();
       root.innerHTML =
         '<div class="cab">' +
         '<a class="cab-back" href="profile.html#orders">' + backSvg() + " К заказам</a>" +
@@ -689,6 +1210,16 @@
       '<div class="cab-item-row is-total"><span>Итого</span><b>' +
       moneySuper(order.total, { kop: true }) +
       "</b></div>";
+    const showTrackMap = isTrackingVisible(order);
+    const orderKey = String(order.osId || order.id);
+    let detachedTrackHost = null;
+    if (showTrackMap && trackMapState.map && trackMapState.orderKey === orderKey && trackMapState.hostEl) {
+      detachedTrackHost = trackMapState.hostEl;
+      if (detachedTrackHost.parentNode) detachedTrackHost.parentNode.removeChild(detachedTrackHost);
+    } else if (!showTrackMap) {
+      destroyTrackMap();
+    }
+    const trackCard = showTrackMap ? trackingCardHTML(order) : "";
     root.innerHTML =
       '<div class="cab cab-track">' +
       '<div class="cab-top">' +
@@ -704,6 +1235,7 @@
       '<a class="cab-route" href="' + escapeHtml(mapsUrl(addr)) + '" target="_blank" rel="noopener noreferrer">Маршрут</a>' +
       "</div>" +
       "</section>" +
+      trackCard +
       rateCard +
       '<section class="cab-card cab-detail">' +
       '<div class="cab-detail-top">' +
@@ -728,6 +1260,8 @@
     bindRepeats(root);
     bindReceipt(root);
     restoreUiState(root, uiState);
+    if (showTrackMap) mountOrUpdateTrackMap(root, order, detachedTrackHost);
+    else destroyTrackMap();
   }
 
   function bindRepeats(root) {
