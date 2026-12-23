@@ -5763,6 +5763,7 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   font-size:15px;
   outline:none;
 }
+.s2-addr-in:focus,.s2-addr-in:focus-visible{outline:none !important;box-shadow:none !important;border:none !important}
 .s2-addr-in::placeholder{color:rgba(244,239,230,.46)}
 .s2-addr-clr{
   flex:0 0 auto;

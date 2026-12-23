@@ -689,12 +689,12 @@
             '<div class="s2-addr-pane" data-pane-input>' +
               '<div class="s2-addr-search">' +
                 '<span class="s2-addr-search-ico" aria-hidden="true">' + ICO.pin + "</span>" +
-                '<input type="text" class="s2-addr-in" data-addr-in placeholder="Улица и дом, например: Авиационная, 10" aria-label="Адрес доставки" autocomplete="street-address">' +
+                '<input type="text" class="s2-addr-in" data-addr-in placeholder="Начните вводить улицу и дом" aria-label="Адрес доставки" autocomplete="street-address">' +
                 '<button type="button" class="s2-addr-clr" data-addr-clr aria-label="Очистить" hidden>×</button>' +
               "</div>" +
               '<div class="s2-suggest-box" data-suggest-box hidden></div>' +
               '<p class="s2-dadata-hint" data-dadata-hint hidden>Автоподсказки появятся после подключения ключа DaData — сейчас можно ввести адрес вручную или выбрать точку на карте.</p>' +
-              '<input type="text" class="s2-addr-extra" data-addr-details placeholder="Кв./офис, подъезд, этаж, домофон (необязательно)" aria-label="Квартира, подъезд, этаж, домофон">' +
+              '<input type="text" class="s2-addr-extra" data-addr-details placeholder="Кв./офис, подъезд, этаж, домофон" aria-label="Квартира, подъезд, этаж, домофон">' +
               '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
               '<div class="s2-addr-sec">Сохранённые адреса</div>' +
               '<ul class="s2-addr-list" role="radiogroup" aria-label="Сохранённые адреса" data-addr-list></ul>' +
@@ -716,7 +716,7 @@
               "</div>" +
               '<p class="s2-map-loc-msg" data-map-loc-msg hidden></p>' +
               '<input type="text" class="s2-addr-extra" data-map-manual placeholder="Улица и дом для выбранной точки" aria-label="Улица и дом" hidden>' +
-              '<input type="text" class="s2-addr-extra" data-map-details placeholder="Кв./офис, подъезд, этаж, домофон (необязательно)" aria-label="Квартира, подъезд, этаж, домофон">' +
+              '<input type="text" class="s2-addr-extra" data-map-details placeholder="Кв./офис, подъезд, этаж, домофон" aria-label="Квартира, подъезд, этаж, домофон">' +
               '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
             "</div>" +
           "</div>"
