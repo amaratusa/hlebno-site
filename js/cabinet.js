@@ -539,6 +539,20 @@
   }
   window.HlebnoTelegramStatusHTML = telegramStatusHTML;
 
+  const SUPPORT_BOT = "ladno_support_agent";
+  function supportUrl(orderNumber) {
+    const n = orderNumber == null ? "" : String(orderNumber).trim();
+    return "https://t.me/" + SUPPORT_BOT + (n && /^[A-Za-z0-9_-]+$/.test(n) ? "?start=order_" + n : "");
+  }
+  function supportRowHTML() {
+    return '<a class="tg-support" href="' + supportUrl() + '" target="_blank" rel="noopener noreferrer">' +
+      '<span class="tg-support-dot" aria-hidden="true"></span>' +
+      '<span class="tg-support-txt"><b>Поддержка в Telegram</b><span>@' + SUPPORT_BOT + "</span></span>" +
+      '<span class="tg-support-go" aria-hidden="true">Написать</span></a>';
+  }
+  window.HlebnoSupportUrl = supportUrl;
+  window.HlebnoSupportRowHTML = supportRowHTML;
+
   function paintProfile(root) {
     const user = C.auth();
     if (!user) return;
@@ -567,6 +581,7 @@
       chevron() +
       "</a>" +
       telegramStatusHTML(user) +
+      supportRowHTML() +
       '<section class="cab-sec" id="hlebno-club">' +
       '<a class="cab-sec-head" href="#hlebno-club"><h2>ладно<span class="brand-dot">.</span> клуб</h2>' + chevron() + "</a>" +
       '<div class="cab-tiles">' +
@@ -702,6 +717,7 @@
       '<div class="cab-actions">' +
       '<button type="button" class="cab-btn-ghost" data-open-receipt>Чек</button>' +
       '<a class="cab-btn-ghost" href="contacts.html">Связаться с нами</a>' +
+      '<a class="cab-btn-ghost cab-support-btn" data-support-order href="' + escapeHtml(supportUrl(order.osNumber)) + '" target="_blank" rel="noopener noreferrer">Проблема с заказом</a>' +
       "</div>" +
       receiptHTML(order) +
       '<div class="cab-sticky">' +

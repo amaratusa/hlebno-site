@@ -487,6 +487,7 @@
             headHTML +
             walletCardHTML +
             (w.HlebnoTelegramStatusHTML ? w.HlebnoTelegramStatusHTML(user) : "") +
+            (w.HlebnoSupportRowHTML ? w.HlebnoSupportRowHTML() : "") +
             liveCapHTML +
           "</div>" +
           '<div class="pw-col-side">' +

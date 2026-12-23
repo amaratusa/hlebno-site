@@ -1074,7 +1074,7 @@
     if (addr) addr.value = u.address || "";
     const paintTg = function () {
       const box = document.querySelector("[data-tg-status]");
-      if (box && window.HlebnoTelegramStatusHTML) box.innerHTML = window.HlebnoTelegramStatusHTML(C.auth());
+      if (box && window.HlebnoTelegramStatusHTML) box.innerHTML = window.HlebnoTelegramStatusHTML(C.auth()) + (window.HlebnoSupportRowHTML ? window.HlebnoSupportRowHTML() : "");
     };
     paintTg();
     window.addEventListener("hlebno:auth", paintTg);
