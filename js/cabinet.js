@@ -902,7 +902,7 @@
         map.setView(pts[0], 15, { animate: !!force });
       } else {
         const bounds = L.latLngBounds(pts);
-        map.fitBounds(bounds, { padding: [46, 46], maxZoom: 16, animate: !!force });
+        map.fitBounds(bounds, { paddingTopLeft: [56, 78], paddingBottomRight: [56, 44], maxZoom: 15, animate: !!force });
       }
       trackMapState.fittedOnce = true;
     } finally {
