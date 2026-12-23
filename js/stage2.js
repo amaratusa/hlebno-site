@@ -250,6 +250,10 @@
     mode: "input",
     baseAddress: "",
     details: "",
+    apt: "",
+    entrance: "",
+    floor: "",
+    intercom: "",
     lat: null,
     lon: null,
     zoneMatch: null,
@@ -273,6 +277,70 @@
       if (meta) sessionStorage.setItem(ADDR_META_KEY, JSON.stringify(meta));
       else sessionStorage.removeItem(ADDR_META_KEY);
     } catch (e) { /* ignore */ }
+  }
+  function composeDetailsFields(st) {
+    const parts = [];
+    const apt = String((st && st.apt) || "").trim();
+    const entrance = String((st && st.entrance) || "").trim();
+    const floor = String((st && st.floor) || "").trim();
+    const intercom = String((st && st.intercom) || "").trim();
+    if (apt) parts.push("кв. " + apt);
+    if (entrance) parts.push("под. " + entrance);
+    if (floor) parts.push("эт. " + floor);
+    if (intercom) parts.push("домофон " + intercom);
+    return parts.join(", ");
+  }
+  function parseDetailsFields(detailsStr, meta) {
+    const out = {
+      apt: meta && typeof meta.apt === "string" ? meta.apt.trim() : "",
+      entrance: meta && typeof meta.entrance === "string" ? meta.entrance.trim() : "",
+      floor: meta && typeof meta.floor === "string" ? meta.floor.trim() : "",
+      intercom: meta && typeof meta.intercom === "string" ? meta.intercom.trim() : "",
+    };
+    if (out.apt || out.entrance || out.floor || out.intercom) return out;
+    const raw = String(detailsStr || "").trim();
+    if (!raw) return out;
+    raw.split(",").forEach(function (chunk) {
+      const s = chunk.trim();
+      if (!s) return;
+      let m;
+      if ((m = s.match(/^(?:кв.?|квартира|офис|оф.?)s*(.+)$/i))) { out.apt = m[1].trim(); return; }
+      if ((m = s.match(/^(?:под.?|подъезд|под-д)s*(.+)$/i))) { out.entrance = m[1].trim(); return; }
+      if ((m = s.match(/^(?:эт.?|этаж)s*(.+)$/i))) { out.floor = m[1].trim(); return; }
+      if ((m = s.match(/^(?:домофон|дом.?|код)s*(.+)$/i))) { out.intercom = m[1].trim(); return; }
+      if (!out.apt) out.apt = s;
+    });
+    return out;
+  }
+  function renderDetailsGridHtml(scope) {
+    return (
+      '<div class="s2-addr-grid4" data-addr-grid4="' + scope + '">' +
+        '<label class="s2-addr-cell">' +
+          '<span class="s2-addr-cell-lbl">Кв./офис</span>' +
+          '<input type="text" class="s2-addr-cell-in" data-det-scope="' + scope + '" data-det-field="apt" placeholder="12" autocomplete="off">' +
+        '</label>' +
+        '<label class="s2-addr-cell">' +
+          '<span class="s2-addr-cell-lbl">Подъезд</span>' +
+          '<input type="text" inputmode="numeric" class="s2-addr-cell-in" data-det-scope="' + scope + '" data-det-field="entrance" placeholder="1" autocomplete="off">' +
+        '</label>' +
+        '<label class="s2-addr-cell">' +
+          '<span class="s2-addr-cell-lbl">Этаж</span>' +
+          '<input type="text" inputmode="numeric" class="s2-addr-cell-in" data-det-scope="' + scope + '" data-det-field="floor" placeholder="3" autocomplete="off">' +
+        '</label>' +
+        '<label class="s2-addr-cell">' +
+          '<span class="s2-addr-cell-lbl">Домофон</span>' +
+          '<input type="text" class="s2-addr-cell-in" data-det-scope="' + scope + '" data-det-field="intercom" placeholder="42#" autocomplete="off">' +
+        '</label>' +
+      '</div>'
+    );
+  }
+  function syncDetailsInputsFromState() {
+    if (!addrSheet) return;
+    ["apt", "entrance", "floor", "intercom"].forEach(function (field) {
+      addrSheet.root.querySelectorAll('[data-det-field="' + field + '"]').forEach(function (el) {
+        if (el.value !== (addrState[field] || "")) el.value = addrState[field] || "";
+      });
+    });
   }
   function composeFullAddress(base, details) {
     const b = String(base || "").trim();
@@ -636,7 +704,7 @@
     const isMap = addrState.mode === "map";
     const manualIn = addrSheet.root.querySelector("[data-map-manual]");
     const searchIn = addrSheet.root.querySelector("[data-addr-in]");
-    const detailsIn = addrSheet.root.querySelector(isMap ? "[data-map-details]" : "[data-addr-details]");
+
 
     let base = "";
     if (isMap) {
@@ -656,13 +724,18 @@
       return;
     }
 
-    const details = detailsIn ? detailsIn.value.trim() : "";
+    const details = composeDetailsFields(addrState);
+    addrState.details = details;
     const full = composeFullAddress(base, details);
     addAddr(full);
     saveAddrMeta({
       fullAddress: full,
       baseAddress: base,
       details: details,
+      apt: addrState.apt.trim(),
+      entrance: addrState.entrance.trim(),
+      floor: addrState.floor.trim(),
+      intercom: addrState.intercom.trim(),
       lat: addrState.lat,
       lon: addrState.lon,
       zoneMatch: addrState.zoneMatch,
@@ -694,7 +767,7 @@
               "</div>" +
               '<div class="s2-suggest-box" data-suggest-box hidden></div>' +
               '<p class="s2-dadata-hint" data-dadata-hint hidden>Автоподсказки появятся после подключения ключа DaData — сейчас можно ввести адрес вручную или выбрать точку на карте.</p>' +
-              '<input type="text" class="s2-addr-extra" data-addr-details placeholder="Кв./офис, подъезд, этаж, домофон" aria-label="Квартира, подъезд, этаж, домофон">' +
+              renderDetailsGridHtml("input") +
               '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
               '<div class="s2-addr-sec">Сохранённые адреса</div>' +
               '<ul class="s2-addr-list" role="radiogroup" aria-label="Сохранённые адреса" data-addr-list></ul>' +
@@ -716,7 +789,7 @@
               "</div>" +
               '<p class="s2-map-loc-msg" data-map-loc-msg hidden></p>' +
               '<input type="text" class="s2-addr-extra" data-map-manual placeholder="Улица и дом для выбранной точки" aria-label="Улица и дом" hidden>' +
-              '<input type="text" class="s2-addr-extra" data-map-details placeholder="Кв./офис, подъезд, этаж, домофон" aria-label="Квартира, подъезд, этаж, домофон">' +
+              renderDetailsGridHtml("map") +
               '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
             "</div>" +
           "</div>"
@@ -724,8 +797,7 @@
 
       const searchIn = addrSheet.root.querySelector("[data-addr-in]");
       const clrBtn = addrSheet.root.querySelector("[data-addr-clr]");
-      const detailsInput = addrSheet.root.querySelector("[data-addr-details]");
-      const detailsMap = addrSheet.root.querySelector("[data-map-details]");
+      const firstAptInput = addrSheet.root.querySelector('[data-det-scope="input"][data-det-field="apt"]');
 
       searchIn.addEventListener("input", function () {
         const val = searchIn.value;
@@ -739,13 +811,22 @@
           confirmSelectedAddress();
         }
       });
-      detailsInput.addEventListener("input", function () {
-        addrState.details = detailsInput.value;
-        if (detailsMap) detailsMap.value = detailsInput.value;
-      });
-      detailsMap.addEventListener("input", function () {
-        addrState.details = detailsMap.value;
-        if (detailsInput) detailsInput.value = detailsMap.value;
+      addrSheet.root.querySelectorAll("[data-det-field]").forEach(function (inp) {
+        inp.addEventListener("input", function () {
+          const field = inp.getAttribute("data-det-field");
+          if (!field) return;
+          addrState[field] = inp.value;
+          addrState.details = composeDetailsFields(addrState);
+          addrSheet.root.querySelectorAll('[data-det-field="' + field + '"]').forEach(function (other) {
+            if (other !== inp && other.value !== inp.value) other.value = inp.value;
+          });
+        });
+        inp.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            confirmSelectedAddress();
+          }
+        });
       });
 
       addrSheet.root.addEventListener("click", function (e) {
@@ -779,7 +860,7 @@
             if (mapInst && item.lat != null && item.lon != null) {
               mapInst.setView([item.lat, item.lon], 16, { animate: false });
             }
-            detailsInput.focus();
+            if (firstAptInput) firstAptInput.focus();
           }
           return;
         }
@@ -846,24 +927,30 @@
     const meta = readAddrMeta();
     const searchIn = addrSheet.root.querySelector("[data-addr-in]");
     const clrBtn = addrSheet.root.querySelector("[data-addr-clr]");
-    const detailsInput = addrSheet.root.querySelector("[data-addr-details]");
-    const detailsMap = addrSheet.root.querySelector("[data-map-details]");
     if (meta && meta.baseAddress) {
       addrState.baseAddress = meta.baseAddress;
       addrState.details = meta.details || "";
+      const parsedDet = parseDetailsFields(addrState.details, meta);
+      addrState.apt = parsedDet.apt;
+      addrState.entrance = parsedDet.entrance;
+      addrState.floor = parsedDet.floor;
+      addrState.intercom = parsedDet.intercom;
       addrState.lat = meta.lat != null ? meta.lat : null;
       addrState.lon = meta.lon != null ? meta.lon : null;
       addrState.zoneMatch = meta.zoneMatch || null;
     } else {
       addrState.baseAddress = "";
       addrState.details = "";
+      addrState.apt = "";
+      addrState.entrance = "";
+      addrState.floor = "";
+      addrState.intercom = "";
     }
     if (searchIn) {
       searchIn.value = addrState.baseAddress;
       if (clrBtn) clrBtn.hidden = !searchIn.value;
     }
-    if (detailsInput) detailsInput.value = addrState.details;
-    if (detailsMap) detailsMap.value = addrState.details;
+    syncDetailsInputsFromState();
 
     loadAddrConfig().then(function () {
       renderSuggestBox();

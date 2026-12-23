@@ -6249,3 +6249,56 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   .trk-head{flex-wrap:wrap}
   .trk-fit-btn{width:100%;text-align:center}
 }
+
+
+/* ——— 4 поля деталей адреса в один ряд (Кв./офис, Подъезд, Этаж, Домофон) ——— */
+.s2-addr-grid4{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+  gap:8px;
+  width:100%;
+  box-sizing:border-box;
+}
+.s2-addr-cell{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+.s2-addr-cell-lbl{
+  font-size:11.5px;
+  font-weight:500;
+  line-height:1.15;
+  color:rgba(244,239,230,.64);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  padding-left:2px;
+}
+.s2-addr-cell-in{
+  width:100%;
+  min-width:0;
+  height:44px;
+  padding:0 6px;
+  box-sizing:border-box;
+  border-radius:14px;
+  border:1px solid rgba(244,239,230,.16);
+  background:rgba(45,33,28,.86);
+  color:#F4EFE6;
+  font-family:inherit;
+  font-size:16px;
+  font-weight:500;
+  text-align:center;
+  outline:none;
+  transition:border-color .16s ease, background .16s ease;
+}
+.s2-addr-cell-in::placeholder{
+  color:rgba(244,239,230,.38);
+}
+.s2-addr-cell-in:focus,
+.s2-addr-cell-in:focus-visible{
+  border-color:rgba(195,77,37,.72);
+  background:rgba(52,38,32,.95);
+  outline:none;
+  box-shadow:none;
+}
