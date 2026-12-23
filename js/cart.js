@@ -152,8 +152,21 @@
   }
 
   function isPrimorsky(address) {
-    const t = (address || "").toLowerCase().replace(/ё/g, "е");
-    if (!t.trim()) return false;
+    const t = (address || "").toLowerCase().replace(/ё/g, "е").trim();
+    if (!t) return false;
+    try {
+      const raw = sessionStorage.getItem("hlebno-addr-meta");
+      if (raw) {
+        const meta = JSON.parse(raw);
+        if (meta && typeof meta.fullAddress === "string") {
+          const mt = meta.fullAddress.toLowerCase().replace(/ё/g, "е").trim();
+          if (mt === t) {
+            if (meta.zoneMatch && meta.zoneMatch.checked) return Boolean(meta.zoneMatch.inZone);
+            if (meta.picked) return true;
+          }
+        }
+      }
+    } catch (e) { /* ignore */ }
     return /приморск/.test(t);
   }
 

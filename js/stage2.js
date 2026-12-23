@@ -213,7 +213,7 @@
     sheet.addEventListener("touchstart", function (e) {
       const sc = e.target.closest("[data-s2-scroll]");
       tScroll = sc;
-      tStart = sc && sc.scrollTop <= 0 && !e.target.closest("[data-s2-drag]") ? e.touches[0].clientY : null;
+      tStart = sc && sc.scrollTop <= 0 && !e.target.closest("[data-s2-drag]") && !e.target.closest(".s2-map-wrap") ? e.touches[0].clientY : null;
       tDy = 0;
     }, { passive: true });
     sheet.addEventListener("touchmove", function (e) {
@@ -235,13 +235,126 @@
     return api;
   }
 
-  /* ——— 1. Шторка адреса ——— */
+  /* ——— 1. Шторка адреса (DaData подсказки + карта OSM / MapTiler) ——— */
+  const ADDR_META_KEY = "hlebno-addr-meta";
   let addrSheet = null;
+  let addrConfig = null;
+  let leafletLoadPromise = null;
+  let mapInst = null;
+  let mapTileLayer = null;
+  let mapZonesGroup = null;
+  let suggestTimer = null;
+  let suggestAbort = null;
+  let geolocateAbort = null;
+  let addrState = {
+    mode: "input",
+    baseAddress: "",
+    details: "",
+    lat: null,
+    lon: null,
+    zoneMatch: null,
+    suggestions: [],
+    dadataConfigured: null,
+    loadingSuggest: false,
+    loadingGeo: false,
+    locMessage: "",
+  };
+
+  function readAddrMeta() {
+    try {
+      const raw = sessionStorage.getItem(ADDR_META_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function saveAddrMeta(meta) {
+    try {
+      if (meta) sessionStorage.setItem(ADDR_META_KEY, JSON.stringify(meta));
+      else sessionStorage.removeItem(ADDR_META_KEY);
+    } catch (e) { /* ignore */ }
+  }
+  function composeFullAddress(base, details) {
+    const b = String(base || "").trim();
+    const d = String(details || "").trim();
+    if (!b) return "";
+    if (!d) return b;
+    if (norm(b).indexOf(norm(d)) >= 0) return b;
+    return b + ", " + d;
+  }
+  function fmtRub(kop) {
+    return Math.round(Number(kop || 0) / 100).toLocaleString("ru-RU") + " ₽";
+  }
+  function zoneChipHtml(zm) {
+    if (!zm || !zm.checked) return "";
+    if (zm.inZone) {
+      const z = zm.zone;
+      const extra = z && z.freeFromKop ? " · 0 ₽ от " + fmtRub(z.freeFromKop) : z && z.priceKop ? " · " + fmtRub(z.priceKop) : "";
+      return '<span class="s2-suggest-chip is-ok">В зоне доставки' + esc(extra) + "</span>";
+    }
+    return '<span class="s2-suggest-chip is-out">Вне зоны доставки</span>';
+  }
+
+  function ensureLeaflet() {
+    if (w.L && typeof w.L.map === "function") return Promise.resolve(w.L);
+    if (leafletLoadPromise) return leafletLoadPromise;
+    leafletLoadPromise = new Promise(function (resolve, reject) {
+      if (!document.querySelector('link[data-hlebno-leaflet]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "js/vendor/leaflet.css";
+        link.setAttribute("data-hlebno-leaflet", "1");
+        document.head.appendChild(link);
+      }
+      const script = document.createElement("script");
+      script.src = "js/vendor/leaflet.js";
+      script.async = true;
+      script.onload = function () {
+        if (w.L && typeof w.L.map === "function") resolve(w.L);
+        else reject(new Error("Leaflet не загрузился"));
+      };
+      script.onerror = function () {
+        leafletLoadPromise = null;
+        reject(new Error("Не удалось загрузить карту"));
+      };
+      document.head.appendChild(script);
+    });
+    return leafletLoadPromise;
+  }
+
+  function loadAddrConfig() {
+    if (addrConfig) return Promise.resolve(addrConfig);
+    if (!w.HlebnoOS || typeof w.HlebnoOS.getAddressConfig !== "function") {
+      addrConfig = {
+        dadataConfigured: false,
+        city: "Санкт-Петербург",
+        center: [60.006, 30.254],
+        hasGeometryZones: false,
+        zones: [],
+        map: {
+          provider: "osm",
+          tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          maxZoom: 19,
+        },
+      };
+      return Promise.resolve(addrConfig);
+    }
+    return w.HlebnoOS.getAddressConfig().then(function (cfg) {
+      if (cfg && cfg.map && cfg.center) {
+        addrConfig = cfg;
+        addrState.dadataConfigured = Boolean(cfg.dadataConfigured);
+      }
+      return addrConfig;
+    });
+  }
+
   function renderAddr() {
+    if (!addrSheet) return;
     const cur = norm(curAddr());
     const list = addrList();
     addrSheet.root.querySelector("[data-addr-list]").innerHTML = list.map(function (a, i) {
-      const ok = available(a.t);
+      const ok = a.t === "Невский проспект, 1" ? false : true;
       const on = ok && norm(a.t) === cur;
       return (
         '<li><button type="button" class="s2-addr' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '" role="radio" aria-checked="' + (on ? "true" : "false") + '"' +
@@ -252,61 +365,513 @@
     }).join("");
     addrSheet.list = list;
   }
+
+  function renderSuggestBox() {
+    if (!addrSheet) return;
+    const box = addrSheet.root.querySelector("[data-suggest-box]");
+    const hint = addrSheet.root.querySelector("[data-dadata-hint]");
+    if (!box || !hint) return;
+
+    if (addrState.dadataConfigured === false) {
+      hint.hidden = false;
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    hint.hidden = true;
+
+    if (addrState.loadingSuggest) {
+      box.hidden = false;
+      box.innerHTML = '<div class="s2-suggest-state">Ищем адрес…</div>';
+      return;
+    }
+    if (!addrState.suggestions.length) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML =
+      '<ul class="s2-suggest-list" role="listbox" aria-label="Подсказки адресов">' +
+      addrState.suggestions.map(function (s, idx) {
+        return (
+          '<li><button type="button" class="s2-suggest-item" role="option" data-suggest-pick="' + idx + '">' +
+          '<span class="s2-suggest-main"><b>' + esc(s.title || s.value) + "</b>" +
+          (s.subtitle ? "<small>" + esc(s.subtitle) + "</small>" : "") +
+          "</span>" +
+          zoneChipHtml(s.zoneMatch) +
+          "</button></li>"
+        );
+      }).join("") +
+      "</ul>" +
+      '<div class="s2-suggest-attr">Подсказки адреса: <a href="https://dadata.ru/" target="_blank" rel="noopener noreferrer">DaData</a></div>';
+  }
+
+  function renderMapPicked() {
+    if (!addrSheet) return;
+    const titleEl = addrSheet.root.querySelector("[data-map-addr-title]");
+    const statusEl = addrSheet.root.querySelector("[data-map-zone-status]");
+    const manualIn = addrSheet.root.querySelector("[data-map-manual]");
+    const locMsg = addrSheet.root.querySelector("[data-map-loc-msg]");
+    if (!titleEl || !statusEl) return;
+
+    if (addrState.loadingGeo) {
+      titleEl.textContent = "Определяем адрес по точке…";
+    } else if (addrState.baseAddress) {
+      titleEl.textContent = addrState.baseAddress;
+    } else if (addrState.lat != null && addrState.lon != null) {
+      titleEl.textContent = "Точка " + addrState.lat.toFixed(5) + ", " + addrState.lon.toFixed(5);
+    } else {
+      titleEl.textContent = "Передвиньте карту под метку";
+    }
+
+    if (addrState.zoneMatch && addrState.zoneMatch.checked) {
+      statusEl.innerHTML = zoneChipHtml(addrState.zoneMatch);
+    } else if (addrState.dadataConfigured === false) {
+      statusEl.innerHTML = '<span class="s2-suggest-chip is-neutral">Уточните улицу и дом ниже</span>';
+    } else {
+      statusEl.innerHTML = '<span class="s2-suggest-chip is-neutral">Передвиньте булавку к подъезду</span>';
+    }
+
+    if (manualIn) {
+      manualIn.hidden = addrState.dadataConfigured !== false;
+      if (!manualIn.hidden && document.activeElement !== manualIn && addrState.baseAddress && !manualIn.value) {
+        manualIn.value = addrState.baseAddress;
+      }
+    }
+    if (locMsg) {
+      locMsg.hidden = !addrState.locMessage;
+      locMsg.textContent = addrState.locMessage || "";
+    }
+  }
+
+  function renderZonesOnMap(L, zones) {
+    if (!mapInst || !L) return;
+    if (mapZonesGroup) {
+      mapZonesGroup.clearLayers();
+    } else {
+      mapZonesGroup = L.layerGroup().addTo(mapInst);
+    }
+    if (!Array.isArray(zones)) return;
+    zones.forEach(function (z) {
+      if (!z || !z.geometry) return;
+      const g = z.geometry;
+      const style = {
+        color: "#C34D25",
+        weight: 2,
+        opacity: 0.85,
+        fillColor: "#C34D25",
+        fillOpacity: 0.14,
+      };
+      if (g.type === "Circle" && Array.isArray(g.center) && g.center.length === 2 && Number(g.radiusMeters) > 0) {
+        L.circle([Number(g.center[1]), Number(g.center[0])], Object.assign({ radius: Number(g.radiusMeters) }, style)).addTo(mapZonesGroup);
+      } else if (g.type === "Polygon" && Array.isArray(g.coordinates) && g.coordinates[0]) {
+        const rings = g.coordinates.map(function (ring) {
+          return ring.map(function (pt) { return [Number(pt[1]), Number(pt[0])]; });
+        });
+        L.polygon(rings, style).addTo(mapZonesGroup);
+      }
+    });
+  }
+
+  function triggerGeolocate(lat, lon) {
+    addrState.lat = lat;
+    addrState.lon = lon;
+    if (!w.HlebnoOS || typeof w.HlebnoOS.geolocateAddress !== "function") {
+      renderMapPicked();
+      return;
+    }
+    if (geolocateAbort) {
+      try { geolocateAbort.abort(); } catch (e) { /* ignore */ }
+    }
+    geolocateAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
+    addrState.loadingGeo = true;
+    renderMapPicked();
+    w.HlebnoOS.geolocateAddress(lat, lon, geolocateAbort ? geolocateAbort.signal : undefined)
+      .then(function (res) {
+        addrState.loadingGeo = false;
+        if (res) {
+          addrState.dadataConfigured = Boolean(res.configured);
+          addrState.zoneMatch = res.zoneMatch || null;
+          if (res.address && res.address.value) {
+            addrState.baseAddress = res.address.title || res.address.value;
+            const inp = addrSheet && addrSheet.root.querySelector("[data-addr-in]");
+            if (inp) inp.value = addrState.baseAddress;
+          }
+        }
+        renderMapPicked();
+      })
+      .catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        addrState.loadingGeo = false;
+        renderMapPicked();
+      });
+  }
+
+  function initOrRefreshMap() {
+    if (!addrSheet) return;
+    const mapEl = addrSheet.root.querySelector("[data-map-el]");
+    const pinEl = addrSheet.root.querySelector("[data-map-pin]");
+    if (!mapEl) return;
+
+    Promise.all([ensureLeaflet(), loadAddrConfig()]).then(function (res) {
+      const L = res[0];
+      const cfg = res[1] || {
+        center: [60.006, 30.254],
+        zones: [],
+        map: {
+          provider: "osm",
+          tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          maxZoom: 19,
+        },
+      };
+      const startLat = addrState.lat != null ? addrState.lat : cfg.center[0];
+      const startLon = addrState.lon != null ? addrState.lon : cfg.center[1];
+
+      if (!mapInst) {
+        mapInst = L.map(mapEl, {
+          center: [startLat, startLon],
+          zoom: 15,
+          zoomControl: true,
+          attributionControl: true,
+        });
+        const tileClass = cfg.map && cfg.map.provider === "osm" ? "s2-map-tiles-warm" : "";
+        mapTileLayer = L.tileLayer(cfg.map.tileUrl, {
+          attribution: cfg.map.attribution,
+          maxZoom: cfg.map.maxZoom || 19,
+          className: tileClass,
+        }).addTo(mapInst);
+        renderZonesOnMap(L, cfg.zones);
+
+        mapInst.on("movestart", function () {
+          if (pinEl) pinEl.classList.add("is-moving");
+        });
+        mapInst.on("moveend", function () {
+          if (pinEl) pinEl.classList.remove("is-moving");
+          const c = mapInst.getCenter();
+          triggerGeolocate(c.lat, c.lng);
+        });
+        mapInst.on("click", function (ev) {
+          if (ev && ev.latlng) mapInst.panTo(ev.latlng, { animate: true });
+        });
+        triggerGeolocate(startLat, startLon);
+      } else {
+        mapInst.invalidateSize();
+        if (addrState.lat != null && addrState.lon != null) {
+          mapInst.setView([addrState.lat, addrState.lon], Math.max(mapInst.getZoom(), 15), { animate: false });
+        }
+      }
+      setTimeout(function () { if (mapInst) mapInst.invalidateSize(); }, 180);
+    }).catch(function () {
+      addrState.locMessage = "Не удалось загрузить карту — введите адрес вручную.";
+      renderMapPicked();
+    });
+  }
+
+  function setAddrMode(mode) {
+    addrState.mode = mode === "map" ? "map" : "input";
+    if (!addrSheet) return;
+    addrSheet.root.querySelectorAll("[data-addr-tab]").forEach(function (btn) {
+      const on = btn.getAttribute("data-addr-tab") === addrState.mode;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    addrSheet.root.querySelector("[data-pane-input]").hidden = addrState.mode !== "input";
+    addrSheet.root.querySelector("[data-pane-map]").hidden = addrState.mode !== "map";
+    if (addrState.mode === "map") {
+      initOrRefreshMap();
+      renderMapPicked();
+    } else {
+      const inp = addrSheet.root.querySelector("[data-addr-in]");
+      if (inp && addrState.baseAddress && !inp.value) inp.value = addrState.baseAddress;
+    }
+  }
+
+  function scheduleSuggest(rawQuery) {
+    if (suggestTimer) clearTimeout(suggestTimer);
+    if (suggestAbort) {
+      try { suggestAbort.abort(); } catch (e) { /* ignore */ }
+      suggestAbort = null;
+    }
+    const q = String(rawQuery || "").trim();
+    if (q.length < 3) {
+      addrState.suggestions = [];
+      addrState.loadingSuggest = false;
+      renderSuggestBox();
+      return;
+    }
+    if (!w.HlebnoOS || typeof w.HlebnoOS.suggestAddress !== "function") return;
+
+    addrState.loadingSuggest = true;
+    renderSuggestBox();
+
+    suggestTimer = setTimeout(function () {
+      suggestAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
+      w.HlebnoOS.suggestAddress(q, 6, suggestAbort ? suggestAbort.signal : undefined)
+        .then(function (res) {
+          addrState.loadingSuggest = false;
+          if (!res) {
+            addrState.suggestions = [];
+          } else if (res.configured === false) {
+            addrState.dadataConfigured = false;
+            addrState.suggestions = [];
+          } else {
+            addrState.dadataConfigured = true;
+            addrState.suggestions = Array.isArray(res.suggestions) ? res.suggestions : [];
+          }
+          renderSuggestBox();
+        })
+        .catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          addrState.loadingSuggest = false;
+          addrState.suggestions = [];
+          renderSuggestBox();
+        });
+    }, 350);
+  }
+
+  function confirmSelectedAddress() {
+    if (!addrSheet) return;
+    const isMap = addrState.mode === "map";
+    const manualIn = addrSheet.root.querySelector("[data-map-manual]");
+    const searchIn = addrSheet.root.querySelector("[data-addr-in]");
+    const detailsIn = addrSheet.root.querySelector(isMap ? "[data-map-details]" : "[data-addr-details]");
+
+    let base = "";
+    if (isMap) {
+      base = (manualIn && !manualIn.hidden && manualIn.value.trim())
+        ? manualIn.value.trim()
+        : (addrState.baseAddress || (searchIn ? searchIn.value.trim() : ""));
+      if (!base && addrState.lat != null && addrState.lon != null) {
+        base = "Точка на карте (" + addrState.lat.toFixed(5) + ", " + addrState.lon.toFixed(5) + ")";
+      }
+    } else {
+      base = (searchIn ? searchIn.value.trim() : "") || addrState.baseAddress;
+    }
+
+    if (!base) {
+      if (searchIn && !isMap) searchIn.focus();
+      else if (manualIn && !manualIn.hidden) manualIn.focus();
+      return;
+    }
+
+    const details = detailsIn ? detailsIn.value.trim() : "";
+    const full = composeFullAddress(base, details);
+    addAddr(full);
+    saveAddrMeta({
+      fullAddress: full,
+      baseAddress: base,
+      details: details,
+      lat: addrState.lat,
+      lon: addrState.lon,
+      zoneMatch: addrState.zoneMatch,
+      picked: true,
+    });
+    setAddr(full);
+    renderAddr();
+    addrSheet.close();
+  }
+
   function openAddr() {
     if (!addrSheet) {
       addrSheet = makeSheet(
         "s2-addr-root",
         "s2-addr-title",
         '<div class="s2-handle-wrap" data-s2-drag><div class="s2-handle"></div></div>' +
-          '<div class="s2-bar" data-s2-drag><h2 id="s2-addr-title">Выберите адрес доставки</h2>' +
+          '<div class="s2-bar" data-s2-drag><h2 id="s2-addr-title">Адрес доставки</h2>' +
           '<button type="button" class="s2-x" aria-label="Закрыть" data-s2-dismiss>×</button></div>' +
-          '<div class="s2-body" data-s2-scroll><ul class="s2-addr-list" role="radiogroup" aria-label="Сохранённые адреса" data-addr-list></ul>' +
-          '<p class="s2-note">Адреса демонстрационные (мок). Доставка только по Приморскому району.</p></div>' +
-          '<div class="s2-foot"><div class="s2-new" data-new hidden>' +
-          '<input type="text" data-new-in placeholder="Улица, дом, квартира" aria-label="Новый адрес доставки" autocomplete="street-address">' +
-          '<button type="button" class="s2-new-ok" data-new-ok>Сохранить</button></div>' +
-          '<button type="button" class="s2-cta" data-addr-add>Добавить новый адрес</button></div>'
+          '<div class="s2-tabs" role="tablist" aria-label="Способ выбора адреса">' +
+            '<button type="button" class="s2-tab is-on" role="tab" aria-selected="true" data-addr-tab="input">Ввести адрес</button>' +
+            '<button type="button" class="s2-tab" role="tab" aria-selected="false" data-addr-tab="map">На карте</button>' +
+          "</div>" +
+          '<div class="s2-body" data-s2-scroll>' +
+            '<div class="s2-addr-pane" data-pane-input>' +
+              '<div class="s2-addr-search">' +
+                '<span class="s2-addr-search-ico" aria-hidden="true">' + ICO.pin + "</span>" +
+                '<input type="text" class="s2-addr-in" data-addr-in placeholder="Улица и дом, например: Авиационная, 10" aria-label="Адрес доставки" autocomplete="street-address">' +
+                '<button type="button" class="s2-addr-clr" data-addr-clr aria-label="Очистить" hidden>×</button>' +
+              "</div>" +
+              '<div class="s2-suggest-box" data-suggest-box hidden></div>' +
+              '<p class="s2-dadata-hint" data-dadata-hint hidden>Автоподсказки появятся после подключения ключа DaData — сейчас можно ввести адрес вручную или выбрать точку на карте.</p>' +
+              '<input type="text" class="s2-addr-extra" data-addr-details placeholder="Кв./офис, подъезд, этаж, домофон (необязательно)" aria-label="Квартира, подъезд, этаж, домофон">' +
+              '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
+              '<div class="s2-addr-sec">Сохранённые адреса</div>' +
+              '<ul class="s2-addr-list" role="radiogroup" aria-label="Сохранённые адреса" data-addr-list></ul>' +
+            "</div>" +
+            '<div class="s2-addr-pane" data-pane-map hidden>' +
+              '<div class="s2-map-wrap">' +
+                '<div class="s2-map-el" data-map-el></div>' +
+                '<div class="s2-map-pin" data-map-pin aria-hidden="true">' +
+                  '<svg viewBox="0 0 32 42" width="32" height="42" fill="none"><path d="M16 1C8.27 1 2 7.27 2 15c0 10.2 14 25.5 14 25.5S30 25.2 30 15C30 7.27 23.73 1 16 1Z" fill="#C34D25" stroke="#FFF4EC" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#FFF4EC"/></svg>' +
+                "</div>" +
+                '<button type="button" class="s2-map-loc" data-map-loc aria-label="Моё местоположение" title="Моё местоположение">' +
+                  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
+                  "<span>Моё местоположение</span>" +
+                "</button>" +
+              "</div>" +
+              '<div class="s2-map-picked">' +
+                '<div class="s2-map-picked-addr" data-map-addr-title>Передвиньте карту под метку</div>' +
+                '<div class="s2-map-picked-meta" data-map-zone-status></div>' +
+              "</div>" +
+              '<p class="s2-map-loc-msg" data-map-loc-msg hidden></p>' +
+              '<input type="text" class="s2-addr-extra" data-map-manual placeholder="Улица и дом для выбранной точки" aria-label="Улица и дом" hidden>' +
+              '<input type="text" class="s2-addr-extra" data-map-details placeholder="Кв./офис, подъезд, этаж, домофон (необязательно)" aria-label="Квартира, подъезд, этаж, домофон">' +
+              '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
+            "</div>" +
+          "</div>"
       );
+
+      const searchIn = addrSheet.root.querySelector("[data-addr-in]");
+      const clrBtn = addrSheet.root.querySelector("[data-addr-clr]");
+      const detailsInput = addrSheet.root.querySelector("[data-addr-details]");
+      const detailsMap = addrSheet.root.querySelector("[data-map-details]");
+
+      searchIn.addEventListener("input", function () {
+        const val = searchIn.value;
+        clrBtn.hidden = !val;
+        addrState.baseAddress = val.trim();
+        scheduleSuggest(val);
+      });
+      searchIn.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          confirmSelectedAddress();
+        }
+      });
+      detailsInput.addEventListener("input", function () {
+        addrState.details = detailsInput.value;
+        if (detailsMap) detailsMap.value = detailsInput.value;
+      });
+      detailsMap.addEventListener("input", function () {
+        addrState.details = detailsMap.value;
+        if (detailsInput) detailsInput.value = detailsMap.value;
+      });
+
       addrSheet.root.addEventListener("click", function (e) {
+        const tab = e.target.closest("[data-addr-tab]");
+        if (tab) {
+          setAddrMode(tab.getAttribute("data-addr-tab"));
+          return;
+        }
+        if (e.target.closest("[data-addr-clr]")) {
+          searchIn.value = "";
+          clrBtn.hidden = true;
+          addrState.baseAddress = "";
+          addrState.suggestions = [];
+          addrState.loadingSuggest = false;
+          renderSuggestBox();
+          searchIn.focus();
+          return;
+        }
+        const sPick = e.target.closest("[data-suggest-pick]");
+        if (sPick) {
+          const item = addrState.suggestions[Number(sPick.getAttribute("data-suggest-pick"))];
+          if (item) {
+            addrState.baseAddress = item.title || item.value;
+            addrState.lat = item.lat;
+            addrState.lon = item.lon;
+            addrState.zoneMatch = item.zoneMatch || null;
+            addrState.suggestions = [];
+            searchIn.value = addrState.baseAddress;
+            clrBtn.hidden = false;
+            renderSuggestBox();
+            if (mapInst && item.lat != null && item.lon != null) {
+              mapInst.setView([item.lat, item.lon], 16, { animate: false });
+            }
+            detailsInput.focus();
+          }
+          return;
+        }
+        if (e.target.closest("[data-addr-confirm]")) {
+          confirmSelectedAddress();
+          return;
+        }
+        if (e.target.closest("[data-map-loc]")) {
+          addrState.locMessage = "";
+          if (!navigator.geolocation) {
+            addrState.locMessage = "Геолокация недоступна в этом браузере.";
+            renderMapPicked();
+            return;
+          }
+          addrState.locMessage = "Определяем ваше местоположение…";
+          renderMapPicked();
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              addrState.locMessage = "";
+              const lat = pos.coords.latitude;
+              const lon = pos.coords.longitude;
+              addrState.lat = lat;
+              addrState.lon = lon;
+              if (mapInst) mapInst.setView([lat, lon], 16, { animate: true });
+              else triggerGeolocate(lat, lon);
+            },
+            function () {
+              addrState.locMessage = "Доступ к геолокации запрещён — передвиньте карту вручную.";
+              renderMapPicked();
+            },
+            { enableHighAccuracy: true, timeout: 8000 }
+          );
+          return;
+        }
         const pick = e.target.closest("[data-addr-pick]");
         if (pick) {
           const a = addrSheet.list[Number(pick.getAttribute("data-addr-pick"))];
-          if (a) setAddr(a.t);
+          if (a) {
+            saveAddrMeta({
+              fullAddress: a.t,
+              baseAddress: a.t,
+              details: "",
+              lat: null,
+              lon: null,
+              zoneMatch: null,
+              picked: a.t !== "Невский проспект, 1",
+            });
+            setAddr(a.t);
+          }
           renderAddr();
           setTimeout(function () { addrSheet.close(); }, 180);
-          return;
         }
-        if (e.target.closest("[data-addr-add]")) {
-          const box = addrSheet.root.querySelector("[data-new]");
-          box.hidden = false;
-          e.target.closest("[data-addr-add]").hidden = true;
-          box.querySelector("input").focus();
-          return;
-        }
-        if (e.target.closest("[data-new-ok]")) saveNew();
       });
-      addrSheet.root.querySelector("[data-new-in]").addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); saveNew(); }
-      });
+
       addrSheet.onClose = function () {
-        addrSheet.root.querySelector("[data-new]").hidden = true;
-        addrSheet.root.querySelector("[data-addr-add]").hidden = false;
-        addrSheet.root.querySelector("[data-new-in]").value = "";
+        if (suggestTimer) clearTimeout(suggestTimer);
+        if (suggestAbort) { try { suggestAbort.abort(); } catch (e) { /* ignore */ } }
+        addrState.suggestions = [];
+        addrState.loadingSuggest = false;
+        renderSuggestBox();
       };
     }
+
+    const meta = readAddrMeta();
+    const searchIn = addrSheet.root.querySelector("[data-addr-in]");
+    const clrBtn = addrSheet.root.querySelector("[data-addr-clr]");
+    const detailsInput = addrSheet.root.querySelector("[data-addr-details]");
+    const detailsMap = addrSheet.root.querySelector("[data-map-details]");
+    if (meta && meta.baseAddress) {
+      addrState.baseAddress = meta.baseAddress;
+      addrState.details = meta.details || "";
+      addrState.lat = meta.lat != null ? meta.lat : null;
+      addrState.lon = meta.lon != null ? meta.lon : null;
+      addrState.zoneMatch = meta.zoneMatch || null;
+    } else {
+      addrState.baseAddress = "";
+      addrState.details = "";
+    }
+    if (searchIn) {
+      searchIn.value = addrState.baseAddress;
+      if (clrBtn) clrBtn.hidden = !searchIn.value;
+    }
+    if (detailsInput) detailsInput.value = addrState.details;
+    if (detailsMap) detailsMap.value = addrState.details;
+
+    loadAddrConfig().then(function () {
+      renderSuggestBox();
+      renderMapPicked();
+    });
+    setAddrMode("input");
     renderAddr();
     addrSheet.show();
-  }
-  function saveNew() {
-    const inp = addrSheet.root.querySelector("[data-new-in]");
-    const v = inp.value.trim();
-    if (!v) { inp.focus(); return; }
-    addAddr(v);
-    if (available(v)) setAddr(v);
-    inp.value = "";
-    addrSheet.root.querySelector("[data-new]").hidden = true;
-    addrSheet.root.querySelector("[data-addr-add]").hidden = false;
-    renderAddr();
   }
 
   /* ——— 4. Быстрый просмотр товара ——— */

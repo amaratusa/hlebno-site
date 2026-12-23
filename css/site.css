@@ -5704,3 +5704,285 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
 .tg-support:hover .tg-support-go{background:rgba(244,239,230,.14)}
 .cab-settings [data-tg-status] .tg-support{margin:0 0 6px}
 .cab-actions .cab-support-btn{grid-column:1/-1}
+
+
+/* ——— Шторка адреса: DaData подсказки + интерактивная карта OSM / MapTiler ——— */
+.s2-addr-root .s2-sheet{max-width:540px}
+.s2-tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  padding:0 18px 12px;
+}
+.s2-tab{
+  padding:10px 12px;
+  border-radius:14px;
+  border:1px solid rgba(244,239,230,.12);
+  background:rgba(244,239,230,.05);
+  color:rgba(244,239,230,.72);
+  font-family:inherit;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.s2-tab.is-on{
+  background:rgba(195,77,37,.22);
+  border-color:rgba(226,122,82,.55);
+  color:#FFF4EC;
+}
+.s2-addr-pane{display:flex;flex-direction:column;gap:10px}
+.s2-addr-pane[hidden]{display:none}
+.s2-addr-search{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:0 12px;
+  border-radius:16px;
+  background:rgba(45,33,28,.88);
+  border:1px solid rgba(244,239,230,.16);
+}
+.s2-addr-search:focus-within{
+  border-color:rgba(226,122,82,.75);
+  box-shadow:0 0 0 3px rgba(195,77,37,.18);
+}
+.s2-addr-search-ico{
+  display:inline-flex;
+  color:rgba(244,239,230,.62);
+  flex:0 0 auto;
+}
+.s2-addr-in{
+  flex:1 1 auto;
+  min-width:0;
+  height:44px;
+  border:none;
+  background:transparent;
+  color:#F4EFE6;
+  font-family:inherit;
+  font-size:15px;
+  outline:none;
+}
+.s2-addr-in::placeholder{color:rgba(244,239,230,.46)}
+.s2-addr-clr{
+  flex:0 0 auto;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  border:none;
+  background:rgba(244,239,230,.12);
+  color:#F4EFE6;
+  font-size:16px;
+  line-height:1;
+  cursor:pointer;
+}
+.s2-suggest-box{
+  border-radius:16px;
+  background:rgba(34,24,20,.96);
+  border:1px solid rgba(244,239,230,.14);
+  overflow:hidden;
+  box-shadow:0 12px 32px rgba(0,0,0,.38);
+}
+.s2-suggest-state{
+  padding:12px 14px;
+  font-size:13px;
+  color:rgba(244,239,230,.65);
+}
+.s2-suggest-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  max-height:240px;
+  overflow-y:auto;
+}
+.s2-suggest-item{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  padding:11px 14px;
+  border:none;
+  border-bottom:1px solid rgba(244,239,230,.08);
+  background:transparent;
+  color:#F4EFE6;
+  text-align:left;
+  font-family:inherit;
+  cursor:pointer;
+}
+.s2-suggest-item:hover,.s2-suggest-item:focus-visible{
+  background:rgba(195,77,37,.14);
+  outline:none;
+}
+.s2-suggest-main{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.s2-suggest-main b{
+  font-size:14px;
+  font-weight:600;
+  line-height:1.3;
+  color:#F4EFE6;
+}
+.s2-suggest-main small{
+  font-size:12px;
+  color:rgba(244,239,230,.58);
+}
+.s2-suggest-chip{
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  padding:3px 8px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+  white-space:nowrap;
+}
+.s2-suggest-chip.is-ok{
+  background:rgba(104,166,108,.18);
+  color:#A8E0AB;
+  border:1px solid rgba(104,166,108,.36);
+}
+.s2-suggest-chip.is-out{
+  background:rgba(195,77,37,.22);
+  color:#F3B994;
+  border:1px solid rgba(226,122,82,.42);
+}
+.s2-suggest-chip.is-neutral{
+  background:rgba(244,239,230,.08);
+  color:rgba(244,239,230,.75);
+  border:1px solid rgba(244,239,230,.14);
+}
+.s2-suggest-attr{
+  padding:7px 14px;
+  font-size:11px;
+  color:rgba(244,239,230,.48);
+  background:rgba(22,15,13,.55);
+  text-align:right;
+}
+.s2-suggest-attr a{
+  color:rgba(244,239,230,.74);
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.s2-dadata-hint{
+  margin:0;
+  padding:10px 12px;
+  border-radius:14px;
+  background:rgba(244,239,230,.06);
+  border:1px solid rgba(244,239,230,.1);
+  font-size:12.5px;
+  line-height:1.4;
+  color:rgba(244,239,230,.72);
+}
+.s2-addr-extra{
+  width:100%;
+  box-sizing:border-box;
+  height:42px;
+  padding:0 14px;
+  border-radius:14px;
+  border:1px solid rgba(244,239,230,.14);
+  background:rgba(45,33,28,.75);
+  color:#F4EFE6;
+  font-family:inherit;
+  font-size:14px;
+  outline:none;
+}
+.s2-addr-extra:focus{
+  border-color:rgba(226,122,82,.72);
+}
+.s2-addr-extra::placeholder{color:rgba(244,239,230,.44)}
+.s2-addr-go{margin-top:2px}
+.s2-addr-sec{
+  margin-top:6px;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  color:rgba(244,239,230,.48);
+}
+.s2-map-wrap{
+  position:relative;
+  width:100%;
+  height:280px;
+  border-radius:18px;
+  overflow:hidden;
+  border:1px solid rgba(244,239,230,.14);
+  background:#221814;
+}
+@media (min-width:768px){
+  .s2-map-wrap{height:320px}
+}
+.s2-map-el{
+  width:100%;
+  height:100%;
+  z-index:1;
+}
+.s2-map-tiles-warm{
+  filter:brightness(.93) contrast(.96) saturate(.88) sepia(.12);
+}
+.s2-map-pin{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-92%);
+  z-index:450;
+  pointer-events:none;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));
+  transition:transform .16s ease;
+}
+.s2-map-pin.is-moving{
+  transform:translate(-50%,-108%) scale(1.06);
+}
+.s2-map-loc{
+  position:absolute;
+  right:10px;
+  bottom:28px;
+  z-index:460;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 11px;
+  border-radius:999px;
+  border:1px solid rgba(244,239,230,.24);
+  background:rgba(22,15,13,.88);
+  color:#F4EFE6;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.s2-map-loc:hover{background:rgba(45,33,28,.96)}
+.s2-map-picked{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:11px 14px;
+  border-radius:16px;
+  background:rgba(45,33,28,.82);
+  border:1px solid rgba(244,239,230,.12);
+}
+.s2-map-picked-addr{
+  font-size:14.5px;
+  font-weight:600;
+  color:#F4EFE6;
+  line-height:1.3;
+}
+.s2-map-picked-meta{display:flex;flex-wrap:wrap;gap:6px}
+.s2-map-loc-msg{
+  margin:0;
+  font-size:12px;
+  color:#F3B994;
+}
+.s2-map-wrap .leaflet-control-attribution{
+  background:rgba(22,15,13,.76) !important;
+  color:rgba(244,239,230,.78) !important;
+  font-size:10px !important;
+  padding:1px 6px !important;
+}
+.s2-map-wrap .leaflet-control-attribution a{
+  color:#F3B994 !important;
+}

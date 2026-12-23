@@ -45,6 +45,7 @@
       body: o.body != null ? JSON.stringify(o.body) : undefined,
       mode: "cors",
       cache: "no-store",
+      signal: o.signal,
     });
     const data = await res.json().catch(function () { return {}; });
     if (!res.ok) {
@@ -718,6 +719,32 @@
     if (e.key === AUTH_KEY && !e.newValue) stopOrderPolling();
   });
 
+  let addressConfigPromise = null;
+  function getAddressConfig(force) {
+    if (!force && addressConfigPromise) return addressConfigPromise;
+    addressConfigPromise = api("/address/config").catch(function () {
+      addressConfigPromise = null;
+      return null;
+    });
+    return addressConfigPromise;
+  }
+
+  function suggestAddress(query, count, signal) {
+    return api("/address/suggest", {
+      method: "POST",
+      body: { query: String(query || ""), count: count || 6 },
+      signal: signal,
+    });
+  }
+
+  function geolocateAddress(lat, lon, signal) {
+    return api("/address/geolocate", {
+      method: "POST",
+      body: { lat: Number(lat), lon: Number(lon) },
+      signal: signal,
+    });
+  }
+
   w.HlebnoOS = {
     API_BASE: API_BASE,
     getToken: getToken,
@@ -738,6 +765,9 @@
     startOrderPolling: startOrderPolling,
     stopOrderPolling: stopOrderPolling,
     pollOrdersOnce: pollOrdersOnce,
+    getAddressConfig: getAddressConfig,
+    suggestAddress: suggestAddress,
+    geolocateAddress: geolocateAddress,
     isCatalogLoaded: function () { return catalogLoaded; },
   };
 
