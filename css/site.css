@@ -6399,3 +6399,22 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   font-size:13px;
   color:rgba(244,239,230,.52);
 }
+
+/* ——— Правка: плотный фон шторки адреса и одна кнопка удаления при свайпе ——— */
+body.lg-theme .s2-addr-root .s2-sheet,
+.s2-addr-root .s2-sheet{
+  background:rgba(22,15,13,.94);
+  -webkit-backdrop-filter:blur(28px) saturate(1.25);
+  backdrop-filter:blur(28px) saturate(1.25);
+}
+@media (hover: none), (pointer: coarse){
+  .s2-addr-del-hover{display:none !important}
+}
+.s2-addr-item.is-swiped .s2-addr-del-hover,
+.s2-addr-item.is-dragging .s2-addr-del-hover,
+.is-open .s2-addr-del-hover,
+.is-swiping .s2-addr-del-hover{
+  display:none !important;
+  opacity:0 !important;
+  pointer-events:none !important;
+}
