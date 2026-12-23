@@ -6403,7 +6403,7 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
 /* ——— Правка: плотный фон шторки адреса и одна кнопка удаления при свайпе ——— */
 body.lg-theme .s2-addr-root .s2-sheet,
 .s2-addr-root .s2-sheet{
-  background:rgba(22,15,13,.94);
+  background:rgba(22,15,13,.985);
   -webkit-backdrop-filter:blur(28px) saturate(1.25);
   backdrop-filter:blur(28px) saturate(1.25);
 }
