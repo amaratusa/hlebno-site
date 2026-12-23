@@ -6437,20 +6437,38 @@ body.lg-theme .s2-addr-root .s2-sheet,
   font:600 12.5px/1.1 var(--font,inherit);
   cursor:pointer;
 }
+.s3-pays{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  overflow-x:visible;
+}
+.s3-pay{
+  flex:initial;
+  width:100%;
+  min-width:0;
+  padding:11px 10px;
+  gap:8px;
+}
 .s3-pay-lbl{
   display:flex;
   flex-direction:column;
-  align-items:center;
+  align-items:flex-start;
   gap:2px;
-  text-align:center;
+  text-align:left;
+  min-width:0;
+  width:100%;
 }
 .s3-pay-lbl b{
   font-weight:600;
+  font-size:13px;
+  line-height:1.2;
 }
 .s3-pay-note{
-  font-size:11px;
+  font-size:10.5px;
   line-height:1.2;
-  color:rgba(244,239,230,.56);
+  color:rgba(244,239,230,.58);
+  overflow-wrap:break-word;
 }
 body.lg-theme .s3-pay.is-disabled,
 body.lg-theme .s3-pay:disabled{
