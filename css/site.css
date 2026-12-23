@@ -6302,3 +6302,100 @@ body.checkout-page .s3-sticky.s3-sticky-pay{
   outline:none;
   box-shadow:none;
 }
+
+
+/* ——— Удаление сохранённых адресов свайпом влево ——— */
+.s2-addr-item{
+  overflow:hidden;
+  border-radius:16px;
+  transition:max-height .2s ease, opacity .2s ease, margin .2s ease;
+}
+.s2-addr-item.is-removing{
+  max-height:0 !important;
+  opacity:0;
+  margin:0 !important;
+  pointer-events:none;
+}
+.s2-addr-swipe{
+  position:relative;
+  overflow:hidden;
+  border-radius:16px;
+  background:#B93822;
+}
+.s2-addr-del-bg{
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:0;
+  width:96px;
+  border:none;
+  background:linear-gradient(135deg,#C34D25,#A82E1B);
+  color:#F4EFE6;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:700;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  cursor:pointer;
+  padding:0 8px;
+}
+.s2-addr-del-bg:active{
+  filter:brightness(.92);
+}
+.s2-addr-fg{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:stretch;
+  background:#221814;
+  border-radius:16px;
+  touch-action:pan-y;
+  will-change:transform;
+  transition:transform .22s cubic-bezier(.22,1,.36,1);
+}
+.s2-addr-item.is-dragging .s2-addr-fg{
+  transition:none;
+}
+.s2-addr-fg .s2-addr{
+  flex:1 1 auto;
+  min-width:0;
+  border-radius:16px;
+}
+.s2-addr-del-hover{
+  display:none;
+  position:absolute;
+  right:10px;
+  top:50%;
+  transform:translateY(-50%);
+  z-index:3;
+  width:32px;
+  height:32px;
+  border-radius:999px;
+  border:1px solid rgba(244,239,230,.14);
+  background:rgba(22,15,13,.85);
+  color:rgba(244,239,230,.72);
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  opacity:0;
+  transition:opacity .15s ease, background .15s ease, color .15s ease;
+}
+@media (hover: hover) and (pointer: fine){
+  .s2-addr-del-hover{display:inline-flex}
+  .s2-addr-fg:hover .s2-addr-del-hover,
+  .s2-addr-del-hover:focus-visible{opacity:1}
+  .s2-addr-del-hover:hover{
+    background:#B93822;
+    border-color:rgba(244,239,230,.28);
+    color:#F4EFE6;
+  }
+}
+.s2-addr-empty{
+  padding:14px 12px;
+  text-align:center;
+  font-size:13px;
+  color:rgba(244,239,230,.52);
+}

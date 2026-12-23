@@ -6,6 +6,7 @@
 
   const ADDR_KEY = "hlebno-addr"; /* sessionStorage: тот же ключ читает оформление заказа */
   const ADDRS_KEY = "hlebno-addrs-v1"; /* localStorage: сохранённые адреса */
+  const HIDDEN_ADDRS_KEY = "hlebno-addrs-hidden-v1"; /* localStorage: удалённые пользователем адреса */
   const HIST_KEY = "hlebno-search-hist-v1";
   const DEMO_ADDR = "ул. Примерная, 10, Приморский район";
   const MOCK_ADDRS = [
@@ -24,6 +25,7 @@
     star: '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9Z"/></svg>',
     chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
     clock: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
   };
 
   function esc(s) {
@@ -61,28 +63,94 @@
     document.querySelectorAll(".v-addr-a span:not(.v-addr-m)").forEach(function (el) { el.textContent = shortAddr(a); });
     document.querySelectorAll("[data-addr-text]").forEach(function (el) { el.textContent = a; });
   }
+  function hiddenAddrs() {
+    try {
+      const v = JSON.parse(lsGet(HIDDEN_ADDRS_KEY) || "[]");
+      if (Array.isArray(v)) return v.map(norm).filter(Boolean);
+    } catch (e) { /* пусто */ }
+    return [];
+  }
+  function setHiddenAddrs(arr) {
+    lsSet(HIDDEN_ADDRS_KEY, JSON.stringify(arr));
+  }
   function addrList() {
+    const hidden = hiddenAddrs();
     let extra = [];
     try {
       const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
       if (Array.isArray(v)) extra = v.filter(function (x) { return typeof x === "string" && x.trim(); });
     } catch (e) { /* пусто */ }
-    const list = MOCK_ADDRS.map(function (x) { return { t: x.t, note: x.note }; });
+    const list = MOCK_ADDRS
+      .filter(function (x) { return hidden.indexOf(norm(x.t)) < 0; })
+      .map(function (x) { return { t: x.t, note: x.note }; });
     extra.forEach(function (t) {
+      if (hidden.indexOf(norm(t)) >= 0) return;
       if (!list.some(function (x) { return norm(x.t) === norm(t); })) list.push({ t: t, note: "Добавлен вами" });
     });
-    const cur = curAddr();
-    if (!list.some(function (x) { return norm(x.t) === norm(cur); })) list.unshift({ t: cur, note: "Текущий адрес" });
+    let storedCur = "";
+    try { storedCur = (sessionStorage.getItem(ADDR_KEY) || "").trim(); } catch (e) { /* ignore */ }
+    if (storedCur && hidden.indexOf(norm(storedCur)) < 0 && !list.some(function (x) { return norm(x.t) === norm(storedCur); })) {
+      list.unshift({ t: storedCur, note: "Текущий адрес" });
+    }
     return list;
   }
   function addAddr(t) {
+    const key = norm(t);
+    const hidden = hiddenAddrs().filter(function (x) { return x !== key; });
+    setHiddenAddrs(hidden);
     let extra = [];
     try {
       const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
       if (Array.isArray(v)) extra = v;
     } catch (e) { /* пусто */ }
-    if (!extra.some(function (x) { return norm(x) === norm(t); }) && !MOCK_ADDRS.some(function (x) { return norm(x.t) === norm(t); })) extra.push(t);
+    if (!extra.some(function (x) { return norm(x) === key; }) && !MOCK_ADDRS.some(function (x) { return norm(x.t) === key; })) extra.push(t);
     lsSet(ADDRS_KEY, JSON.stringify(extra));
+  }
+  function removeAddr(t) {
+    const key = norm(t);
+    if (!key) return;
+    let extra = [];
+    try {
+      const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
+      if (Array.isArray(v)) extra = v.filter(function (x) { return typeof x === "string" && norm(x) !== key; });
+    } catch (e) { /* пусто */ }
+    lsSet(ADDRS_KEY, JSON.stringify(extra));
+    if (MOCK_ADDRS.some(function (x) { return norm(x.t) === key; })) {
+      const hidden = hiddenAddrs();
+      if (hidden.indexOf(key) < 0) {
+        hidden.push(key);
+        setHiddenAddrs(hidden);
+      }
+    }
+    const meta = readAddrMeta();
+    const wasMeta = !!(meta && norm(meta.fullAddress || meta.baseAddress) === key);
+    let curSs = "";
+    try { curSs = (sessionStorage.getItem(ADDR_KEY) || "").trim(); } catch (e) { /* ignore */ }
+    const wasCurrent = norm(curSs || curAddr()) === key;
+    if (wasCurrent || wasMeta) {
+      const rest = addrList().filter(function (x) { return x.t !== "Невский проспект, 1"; });
+      if (rest.length) {
+        saveAddrMeta({
+          fullAddress: rest[0].t,
+          baseAddress: rest[0].t,
+          details: "",
+          apt: "",
+          entrance: "",
+          floor: "",
+          intercom: "",
+          lat: null,
+          lon: null,
+          zoneMatch: null,
+          picked: true,
+        });
+        setAddr(rest[0].t);
+      } else {
+        try { sessionStorage.removeItem(ADDR_KEY); } catch (e) { /* ignore */ }
+        saveAddrMeta(null);
+        paintAddr();
+        w.dispatchEvent(new CustomEvent("hlebno:addr", { detail: "" }));
+      }
+    }
   }
 
   /* ——— Блокировка прокрутки фона (общая для шторок и поиска) ——— */
@@ -417,21 +485,165 @@
     });
   }
 
+  const SWIPE_OPEN_X = 88;
+  let openSwipeItem = null;
+  let suppressPickUntil = 0;
+
+  function closeOpenSwipe(exceptItem) {
+    if (!openSwipeItem || openSwipeItem === exceptItem) return;
+    const fg = openSwipeItem.querySelector("[data-addr-fg]");
+    openSwipeItem.classList.remove("is-swiped", "is-dragging");
+    if (fg) fg.style.transform = "";
+    openSwipeItem = null;
+  }
+  function openSwipeRow(item) {
+    if (!item) return;
+    closeOpenSwipe(item);
+    const fg = item.querySelector("[data-addr-fg]");
+    item.classList.remove("is-dragging");
+    item.classList.add("is-swiped");
+    if (fg) fg.style.transform = "translate3d(-" + SWIPE_OPEN_X + "px, 0, 0)";
+    openSwipeItem = item;
+  }
+  function deleteAddrWithAnim(idx, itemEl) {
+    if (!addrSheet || !addrSheet.list) return;
+    const a = addrSheet.list[idx];
+    if (!a) return;
+    openSwipeItem = null;
+    if (itemEl) {
+      itemEl.style.maxHeight = itemEl.offsetHeight + "px";
+      void itemEl.offsetHeight;
+      itemEl.classList.add("is-removing");
+      setTimeout(function () {
+        removeAddr(a.t);
+        renderAddr();
+      }, 210);
+    } else {
+      removeAddr(a.t);
+      renderAddr();
+    }
+  }
+  function bindAddrListSwipe(ul) {
+    if (!ul || ul.__swipeBound) return;
+    ul.__swipeBound = true;
+    let drag = null;
+
+    function onStart(e) {
+      if (e.button != null && e.button !== 0) return;
+      if (e.target.closest("[data-addr-delete]")) return;
+      const fg = e.target.closest("[data-addr-fg]");
+      if (!fg) return;
+      const item = fg.closest("[data-addr-item]");
+      if (!item || item.classList.contains("is-removing")) return;
+      if (openSwipeItem && openSwipeItem !== item) closeOpenSwipe(item);
+      const pt = e.touches ? e.touches[0] : e;
+      drag = {
+        item: item,
+        fg: fg,
+        idx: Number(item.getAttribute("data-addr-item")),
+        startX: pt.clientX,
+        startY: pt.clientY,
+        baseX: item.classList.contains("is-swiped") ? -SWIPE_OPEN_X : 0,
+        curX: item.classList.contains("is-swiped") ? -SWIPE_OPEN_X : 0,
+        width: item.offsetWidth || 320,
+        axis: null,
+        pointerId: e.pointerId != null ? e.pointerId : null,
+      };
+    }
+
+    function onMove(e) {
+      if (!drag) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - drag.startX;
+      const dy = pt.clientY - drag.startY;
+      if (!drag.axis) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
+          drag.axis = "y";
+          drag = null;
+          return;
+        }
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+          drag.axis = "x";
+          drag.item.classList.add("is-dragging");
+        } else {
+          return;
+        }
+      }
+      if (drag.axis === "x") {
+        if (e.cancelable) e.preventDefault();
+        const nextX = Math.min(0, Math.max(-drag.width, drag.baseX + dx));
+        drag.curX = nextX;
+        drag.fg.style.transform = "translate3d(" + nextX + "px, 0, 0)";
+      }
+    }
+
+    function onEnd() {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      d.item.classList.remove("is-dragging");
+      if (d.axis !== "x") return;
+      suppressPickUntil = Date.now() + 280;
+      const revealed = -d.curX;
+      if (revealed > d.width * 0.55) {
+        d.fg.style.transform = "translate3d(-100%, 0, 0)";
+        deleteAddrWithAnim(d.idx, d.item);
+      } else if (revealed >= 44) {
+        openSwipeRow(d.item);
+      } else {
+        d.item.classList.remove("is-swiped");
+        d.fg.style.transform = "";
+        if (openSwipeItem === d.item) openSwipeItem = null;
+      }
+    }
+
+    if (typeof window.PointerEvent === "function") {
+      ul.addEventListener("pointerdown", onStart);
+      window.addEventListener("pointermove", onMove, { passive: false });
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
+    } else {
+      ul.addEventListener("touchstart", onStart, { passive: true });
+      ul.addEventListener("touchmove", onMove, { passive: false });
+      ul.addEventListener("touchend", onEnd);
+      ul.addEventListener("touchcancel", onEnd);
+    }
+  }
+
   function renderAddr() {
     if (!addrSheet) return;
+    openSwipeItem = null;
     const cur = norm(curAddr());
     const list = addrList();
-    addrSheet.root.querySelector("[data-addr-list]").innerHTML = list.map(function (a, i) {
+    const ul = addrSheet.root.querySelector("[data-addr-list]");
+    if (!ul) return;
+    if (!list.length) {
+      ul.innerHTML = '<li class="s2-addr-empty">Сохранённых адресов пока нет</li>';
+      addrSheet.list = [];
+      return;
+    }
+    ul.innerHTML = list.map(function (a, i) {
       const ok = a.t === "Невский проспект, 1" ? false : true;
       const on = ok && norm(a.t) === cur;
       return (
-        '<li><button type="button" class="s2-addr' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '" role="radio" aria-checked="' + (on ? "true" : "false") + '"' +
-        (ok ? ' data-addr-pick="' + i + '"' : ' disabled aria-disabled="true"') + ">" +
-        '<span class="s2-radio" aria-hidden="true"></span><span class="s2-addr-txt"><b>' + esc(a.t) + "</b>" +
-        "<small>" + (ok ? esc(a.note) : "Недоступен · вне зоны доставки") + "</small></span></button></li>"
+        '<li class="s2-addr-item" data-addr-item="' + i + '">' +
+          '<div class="s2-addr-swipe">' +
+            '<button type="button" class="s2-addr-del-bg" data-addr-delete="' + i + '" aria-label="Удалить адрес ' + esc(a.t) + '">' +
+              ICO.trash + '<span>Удалить</span>' +
+            '</button>' +
+            '<div class="s2-addr-fg" data-addr-fg>' +
+              '<button type="button" class="s2-addr' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '" role="radio" aria-checked="' + (on ? "true" : "false") + '"' +
+              (ok ? ' data-addr-pick="' + i + '"' : ' disabled aria-disabled="true"') + ">" +
+              '<span class="s2-radio" aria-hidden="true"></span><span class="s2-addr-txt"><b>' + esc(a.t) + "</b>" +
+              "<small>" + (ok ? esc(a.note) : "Недоступен · вне зоны доставки") + "</small></span></button>" +
+              '<button type="button" class="s2-addr-del-hover" data-addr-delete="' + i + '" aria-label="Удалить адрес" title="Удалить адрес">' + ICO.trash + "</button>" +
+            "</div>" +
+          "</div>" +
+        "</li>"
       );
     }).join("");
     addrSheet.list = list;
+    bindAddrListSwipe(ul);
   }
 
   function renderSuggestBox() {
@@ -895,6 +1107,20 @@
           );
           return;
         }
+        const delBtn = e.target.closest("[data-addr-delete]");
+        if (delBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const idx = Number(delBtn.getAttribute("data-addr-delete"));
+          const itemEl = delBtn.closest("[data-addr-item]");
+          deleteAddrWithAnim(idx, itemEl);
+          return;
+        }
+        if (openSwipeItem) {
+          closeOpenSwipe(null);
+          return;
+        }
+        if (Date.now() < suppressPickUntil) return;
         const pick = e.target.closest("[data-addr-pick]");
         if (pick) {
           const a = addrSheet.list[Number(pick.getAttribute("data-addr-pick"))];
