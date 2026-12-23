@@ -1116,11 +1116,11 @@
           deleteAddrWithAnim(idx, itemEl);
           return;
         }
+        if (Date.now() < suppressPickUntil) return;
         if (openSwipeItem) {
           closeOpenSwipe(null);
           return;
         }
-        if (Date.now() < suppressPickUntil) return;
         const pick = e.target.closest("[data-addr-pick]");
         if (pick) {
           const a = addrSheet.list[Number(pick.getAttribute("data-addr-pick"))];
