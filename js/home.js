@@ -4,7 +4,6 @@
   if (!H) return;
 
   const ADDR_KEY = "hlebno-addr";
-  const DEMO_ADDR = "ул. Примерная, 10";
   const ICO = {
     user: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
@@ -50,10 +49,10 @@
   }
   function curAddr() {
     try {
-      const s = sessionStorage.getItem(ADDR_KEY);
-      if (s != null && s.trim()) return s.replace(/,?\s*Приморский район\s*$/i, "");
-    } catch (e) { /* без хранилища показываем мок-адрес */ }
-    return DEMO_ADDR;
+      const s = sessionStorage.getItem(ADDR_KEY) || localStorage.getItem(ADDR_KEY);
+      if (s != null && s.trim() && !/примерная/i.test(s)) return s.replace(/,?\s*Приморский район\s*$/i, "");
+    } catch (e) { /* без хранилища */ }
+    return "";
   }
   function exists(id) {
     return !!H.P[id];
@@ -175,15 +174,16 @@
       pill = document.createElement("a");
       pill.href = "delivery.html";
       pill.className = "v-addr";
-      pill.setAttribute("aria-label", "Адрес доставки, мок");
+      pill.setAttribute("aria-label", "Адрес доставки");
       brand.appendChild(logo);
       brand.appendChild(pill);
       hdr.insertBefore(brand, hdr.firstChild);
     }
     if (pill) {
+      const a = curAddr();
       pill.innerHTML =
-        '<span class="v-addr-a">' + ICO.pin + "<span>" + esc(curAddr()) + "</span>" +
-        '<span class="v-addr-m" aria-hidden="true">· 15–30 мин · мок</span>' + ICO.chev + "</span>";
+        '<span class="v-addr-a">' + ICO.pin + "<span>" + esc(a || "Укажите адрес") + "</span>" +
+        (a ? '<span class="v-addr-m" aria-hidden="true">· 15–30 мин</span>' : "") + ICO.chev + "</span>";
     }
     mountActiveOrder();
   }

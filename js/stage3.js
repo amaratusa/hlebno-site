@@ -626,17 +626,20 @@
   const PAYS = [
     { id: "sbp", t: "СБП", ico: ICO.sbp },
     { id: "card", t: "Картой онлайн", ico: ICO.card },
-    { id: "cash", t: "При получении", ico: ICO.cash },
+    { id: "cash", t: "Наличные", ico: ICO.cash },
   ];
   function opts() {
     const o = jparse(ssGet(OPTS_KEY), {}) || {};
+    const pickup = !!o.pickup;
+    let pay = PAYS.some(function (p) { return p.id === o.pay; }) ? o.pay : "sbp";
+    if (!pickup && pay === "cash") pay = "sbp";
     return {
       speed: o.speed === "std" ? "std" : "fast",
-      pickup: !!o.pickup,
+      pickup: pickup,
       door: !!o.door,
       bag: o.bag !== false,
       tip: TIPS.indexOf(o.tip) >= 0 ? o.tip : 0,
-      pay: PAYS.some(function (p) { return p.id === o.pay; }) ? o.pay : "sbp",
+      pay: pay,
       slot: o.slot || "12:00–14:00",
       name: typeof o.name === "string" ? o.name : "",
       phone: typeof o.phone === "string" ? o.phone : "",
@@ -647,9 +650,39 @@
     };
   }
   function saveOpts(o) { ssSet(OPTS_KEY, JSON.stringify(o)); }
+  function readAddrMeta() {
+    try {
+      const raw = localStorage.getItem("hlebno-addr-meta") || ssGet("hlebno-addr-meta");
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function getVerifiedDeliveryAddress() {
+    const meta = readAddrMeta();
+    if (!meta || typeof meta.fullAddress !== "string") {
+      return { ok: false, address: "", lat: null, lng: null };
+    }
+    const addr = meta.fullAddress.trim();
+    if (addr.length < 4 || /примерная/i.test(addr)) {
+      return { ok: false, address: "", lat: null, lng: null };
+    }
+    const rawLat = meta.lat != null ? Number(meta.lat) : NaN;
+    const rawLng = meta.lon != null ? Number(meta.lon) : meta.lng != null ? Number(meta.lng) : NaN;
+    if (
+      !Number.isFinite(rawLat) ||
+      !Number.isFinite(rawLng) ||
+      Math.abs(rawLat) > 90 ||
+      Math.abs(rawLng) > 180 ||
+      (rawLat === 0 && rawLng === 0)
+    ) {
+      return { ok: false, address: "", lat: null, lng: null };
+    }
+    return { ok: true, address: addr, lat: rawLat, lng: rawLng };
+  }
   function curAddr() {
-    const s = ssGet("hlebno-addr");
-    return s != null && s.trim() ? s : "ул. Примерная, 10, Приморский район";
+    const v = getVerifiedDeliveryAddress();
+    return v.ok ? v.address : "";
   }
   function fees(sub, o) {
     const free = sub >= (C.FREE_AT || 2000);
@@ -726,8 +759,10 @@
     if (!selLines().length) { location.replace("cart.html"); return; }
     const t = totals();
     const o = t.o;
-    const addr = curAddr();
-    const zoneBad = !o.pickup && C.isPrimorsky && !C.isPrimorsky(addr);
+    const addrCheck = o.pickup ? { ok: true, address: "", lat: null, lng: null } : getVerifiedDeliveryAddress();
+    const addr = addrCheck.address;
+    const addrMissing = !o.pickup && !addrCheck.ok;
+    const zoneBad = !o.pickup && addrCheck.ok && C.isPrimorsky && !C.isPrimorsky(addr);
     const minBad = !o.pickup && t.sub < (C.MIN_DEL || 700);
     const feeTxt = function (v) { return v === 0 ? "Бесплатно" : money(v); };
 
@@ -784,15 +819,20 @@
     }
 
     const lines = selLines();
-    const canPay = !zoneBad && !minBad && t.n > 0;
+    const canPay = !addrMissing && !zoneBad && !minBad && t.n > 0;
     let warn = "";
-    if (zoneBad) warn = '<div class="s3-warn">Этот адрес вне зоны доставки. Возим только по Приморскому району. Демо</div>';
-    else if (minBad) warn = '<div class="s3-warn">Минимальная сумма доставки ' + money(C.MIN_DEL || 700) + ". Не хватает " + money((C.MIN_DEL || 700) - t.sub) + ".</div>";
+    if (addrMissing) {
+      warn = '<div class="s3-warn s3-warn-addr" data-s3-addr-warn><span>Укажите реальный адрес доставки из подсказок или на карте</span><button type="button" class="s3-warn-btn" data-s3-addr>Выбрать адрес</button></div>';
+    } else if (zoneBad) {
+      warn = '<div class="s3-warn">Этот адрес вне зоны доставки. Возим только по Приморскому району.</div>';
+    } else if (minBad) {
+      warn = '<div class="s3-warn">Минимальная сумма доставки ' + money(C.MIN_DEL || 700) + ". Не хватает " + money((C.MIN_DEL || 700) - t.sub) + ".</div>";
+    }
 
     root.innerHTML =
       '<div class="s3 s3-checkout">' + topHTML("Оформление заказа", "cart.html?step=upsell") +
-      '<button type="button" class="s3-card s3-addr" data-s3-addr><span class="s3-addr-ico">' + ICO.pin + "</span>" +
-      '<span class="s3-addr-txt"><small>' + (o.pickup ? "Самовывоз" : "Адрес доставки") + '</small><b data-addr-text>' + esc(o.pickup ? "Точка в Приморском районе · демо" : addr) + "</b></span>" +
+      '<button type="button" class="s3-card s3-addr' + (addrMissing ? " is-missing" : "") + '" data-s3-addr><span class="s3-addr-ico">' + ICO.pin + "</span>" +
+      '<span class="s3-addr-txt"><small>' + (o.pickup ? "Самовывоз" : "Адрес доставки") + '</small><b data-addr-text>' + esc(o.pickup ? "Точка в Приморском районе · ладно." : (addr || "Выберите адрес доставки")) + "</b></span>" +
       '<span class="s3-addr-chev">' + ICO.chev + "</span></button>" +
       '<div class="s3-modes" role="radiogroup" aria-label="Способ получения"><button type="button" class="' + (!o.pickup ? "is-on" : "") + '" data-s3-mode="delivery">Доставка</button><button type="button" class="' + (o.pickup ? "is-on" : "") + '" data-s3-mode="pickup">Самовывоз</button></div>' +
       warn +
@@ -802,9 +842,12 @@
         TIPS.map(function (v) {
           return '<button type="button" class="s3-tip' + (o.tip === v ? " is-on" : "") + '" role="radio" aria-checked="' + (o.tip === v) + '" data-s3-tip="' + v + '">' + (v ? money(v) : "Без чаевых") + "</button>";
         }).join("") + "</div></section>") +
-      '<section class="s3-card s3-sec"><h2 class="s3-h2">Способ оплаты <small>мок</small></h2><div class="s3-pays" role="radiogroup" aria-label="Способ оплаты">' +
+      '<section class="s3-card s3-sec"><h2 class="s3-h2">Способ оплаты</h2><div class="s3-pays" role="radiogroup" aria-label="Способ оплаты">' +
       PAYS.map(function (p) {
-        return '<button type="button" class="s3-pay' + (o.pay === p.id ? " is-on" : "") + '" role="radio" aria-checked="' + (o.pay === p.id) + '" data-s3-pay="' + p.id + '"><span class="s3-pay-ico">' + p.ico + "</span><span>" + p.t + "</span></button>";
+        const blocked = !o.pickup && p.id === "cash";
+        const active = !blocked && o.pay === p.id;
+        const note = blocked ? "Недоступно для доставки" : (o.pickup && p.id === "cash" ? "При самовывозе" : "");
+        return '<button type="button" class="s3-pay' + (active ? " is-on" : "") + (blocked ? " is-disabled" : "") + '" role="radio" aria-checked="' + active + '" data-s3-pay="' + p.id + '"' + (blocked ? ' disabled aria-disabled="true"' : "") + '><span class="s3-pay-ico">' + p.ico + '</span><span class="s3-pay-lbl"><b>' + p.t + "</b>" + (note ? '<small class="s3-pay-note">' + note + "</small>" : "") + "</span></button>";
       }).join("") + "</div></section>" +
       '<section class="s3-card s3-sec"><h2 class="s3-h2">Контакты и комментарий</h2>' +
       '<div class="s3-fields"><div class="s3-field-row">' +
@@ -828,13 +871,25 @@
       '<div class="s3-orow s3-total"><span>К оплате</span><span>' + money(t.total) + "</span></div>" +
       (q && q.earn ? '<p class="s3-hint">Начислим +' + q.earn + " бонусов после " + (o.pickup ? "выдачи" : "доставки") + (t.user && t.user.osSynced ? "" : " · демо") + "</p>" : "") +
       "</section>" +
+      '<div class="s3-warn" data-s3-submit-err hidden></div>' +
       '<div class="s3-sticky s3-sticky-pay"><div class="s3-sticky-in s3-sticky-col">' +
       (t.save || t.redeem ? '<div class="s3-econ"><span>Ваша экономия</span><span>−' + money(t.save + t.redeem) + "</span></div>" : "") +
       (canPay
         ? '<button type="button" class="s3-cta s3-cta-full" data-s3-paynow>Оплатить · ' + money(t.total) + "</button>"
-        : '<span class="s3-cta s3-cta-full is-off" aria-disabled="true">Оплатить · ' + money(t.total) + "</span>") +
+        : '<button type="button" class="s3-cta s3-cta-full is-off" disabled aria-disabled="true">' + (addrMissing ? "Выберите адрес доставки" : "Оплатить · " + money(t.total)) + "</button>") +
       "</div></div></div>";
     document.body.classList.add("s3-has-sticky");
+  }
+
+  function showSubmitError(msg) {
+    const el = document.querySelector("[data-s3-submit-err]");
+    if (el) {
+      el.textContent = msg;
+      el.hidden = false;
+      try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* ignore */ }
+    } else {
+      alert(msg);
+    }
   }
 
   let placing = false;
@@ -842,7 +897,20 @@
     if (placing) return;
     const t = totals();
     const o = t.o;
-    const addr = curAddr();
+    const addrCheck = o.pickup ? { ok: true, address: "", lat: null, lng: null } : getVerifiedDeliveryAddress();
+    if (!o.pickup && !addrCheck.ok) {
+      showSubmitError("Выберите реальный адрес доставки из подсказок или на карте");
+      if (w.HlebnoStage2 && w.HlebnoStage2.openAddr) w.HlebnoStage2.openAddr();
+      return;
+    }
+    if (!o.pickup && o.pay === "cash") {
+      o.pay = "sbp";
+      saveOpts(o);
+      renderCheckout();
+      showSubmitError("Доставку нельзя оплатить наличными — выберите онлайн-оплату");
+      return;
+    }
+    const addr = addrCheck.address;
     const lines = selLines();
     if (!lines.length) return;
     const before = C.items();
@@ -868,25 +936,14 @@
       if (btn) { btn.textContent = "Отправляем заказ…"; btn.setAttribute("aria-disabled", "true"); }
       const pSchedSubmit = o.pickup ? buildPickupSchedule(o) : null;
       const dueAtIso = pSchedSubmit && pSchedSubmit.when === "scheduled" && pSchedSubmit.active ? pSchedSubmit.active.iso : null;
-      let addrLat = null;
-      let addrLng = null;
-      if (!o.pickup) {
-        try {
-          const meta = JSON.parse(sessionStorage.getItem("hlebno-addr-meta") || "null");
-          const rawLat = meta && meta.lat != null ? Number(meta.lat) : NaN;
-          const rawLng = meta && (meta.lon != null ? Number(meta.lon) : meta.lng != null ? Number(meta.lng) : NaN);
-          if (Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180) {
-            addrLat = rawLat;
-            addrLng = rawLng;
-          }
-        } catch (e) { /* ignore */ }
-      }
+      const errEl = document.querySelector("[data-s3-submit-err]");
+      if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
       w.HlebnoOS.createOrder({
         items: lines.map(function (l) { return { slug: l.id, qty: l.qty }; }),
         method: o.pickup ? "pickup" : "delivery",
         address: o.pickup ? "" : addr,
-        addressLat: addrLat,
-        addressLng: addrLng,
+        addressLat: o.pickup ? null : addrCheck.lat,
+        addressLng: o.pickup ? null : addrCheck.lng,
         name: (o.name && o.name.trim()) || (user && user.name) || "Покупатель сайта",
         phone: (o.phone && o.phone.trim()) || (user && user.phone) || "+79990000000",
         email: (user && user.email) || "",
@@ -898,7 +955,7 @@
         if (!res.ok) {
           placing = false;
           if (btn) { btn.textContent = prevText; btn.removeAttribute("aria-disabled"); }
-          alert(res.error || "Не удалось оформить заказ");
+          showSubmitError(res.error || "Не удалось оформить заказ");
           return;
         }
         if (L && L.setRedeemWanted) L.setRedeemWanted(false);
@@ -1013,7 +1070,11 @@
     const sl = t.closest("[data-s3-slot]");
     if (sl) { o.slot = sl.getAttribute("data-s3-slot"); changed = true; }
     const md = t.closest("[data-s3-mode]");
-    if (md) { o.pickup = md.getAttribute("data-s3-mode") === "pickup"; changed = true; }
+    if (md) {
+      o.pickup = md.getAttribute("data-s3-mode") === "pickup";
+      if (!o.pickup && o.pay === "cash") o.pay = "sbp";
+      changed = true;
+    }
     const pw = t.closest("[data-s3-pwhen]");
     if (pw) { o.pickupWhen = pw.getAttribute("data-s3-pwhen"); changed = true; }
     const pd = t.closest("[data-s3-pday]");
@@ -1025,7 +1086,12 @@
     const tp = t.closest("[data-s3-tip]");
     if (tp) { o.tip = Number(tp.getAttribute("data-s3-tip")); changed = true; }
     const py = t.closest("[data-s3-pay]");
-    if (py) { o.pay = py.getAttribute("data-s3-pay"); changed = true; }
+    if (py) {
+      const nextPay = py.getAttribute("data-s3-pay");
+      if (py.disabled || py.getAttribute("aria-disabled") === "true" || (!o.pickup && nextPay === "cash")) return;
+      o.pay = nextPay;
+      changed = true;
+    }
     if (changed) { saveOpts(o); renderCheckout(); placeSticky(); return; }
     const bn = t.closest("[data-s3-bonus]");
     if (bn && !bn.disabled) {

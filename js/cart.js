@@ -155,7 +155,7 @@
     const t = (address || "").toLowerCase().replace(/ё/g, "е").trim();
     if (!t) return false;
     try {
-      const raw = sessionStorage.getItem("hlebno-addr-meta");
+      const raw = localStorage.getItem("hlebno-addr-meta") || sessionStorage.getItem("hlebno-addr-meta");
       if (raw) {
         const meta = JSON.parse(raw);
         if (meta && typeof meta.fullAddress === "string") {
@@ -654,7 +654,7 @@
       settleLoyalty();
       return list;
     }
-    var addr = (user.address && String(user.address).trim()) || "ул. Примерная, 10, Приморский район";
+    var addr = (user.address && String(user.address).trim()) || "Санкт-Петербург, Приморский район";
     var yest = new Date();
     yest.setDate(yest.getDate() - 1);
     yest.setHours(9, 20, 0, 0);

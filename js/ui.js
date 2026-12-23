@@ -876,12 +876,12 @@
   const footEl = root.querySelector("[data-sheet-foot]");
 
   function hintText() {
-    const q = C.quote("delivery", "ул. Примерная, 10, Приморский район");
     if (!C.lines().length) return "";
+    const sub = C.subtotal();
     // Короткая подсказка в одну строку; когда минимум 700 ₽ набран — строку не показываем
     // (стоимость доставки считается на оформлении).
-    if (q.note === "min") {
-      return "До доставки ещё " + H.money(C.MIN_DEL - q.sub) + " (от " + H.money(C.MIN_DEL) + ")";
+    if (sub < C.MIN_DEL) {
+      return "До доставки ещё " + H.money(C.MIN_DEL - sub) + " (от " + H.money(C.MIN_DEL) + ")";
     }
     return "";
   }
@@ -945,8 +945,9 @@
     const L = window.HlebnoLoyalty;
     const user = C.auth();
     if (C.settleLoyalty) C.settleLoyalty();
-    const addr = sessionStorage.getItem("hlebno-addr") || "ул. Примерная, 10, Приморский район";
-    const qDel = C.quote("delivery", addr);
+    const rawAddr = sessionStorage.getItem("hlebno-addr") || localStorage.getItem("hlebno-addr") || "";
+    const addr = rawAddr && !/примерная/i.test(rawAddr) ? rawAddr : "";
+    const qDel = addr ? C.quote("delivery", addr) : null;
     const payable = qDel && qDel.total != null ? qDel.total : sub;
     const apply = L && L.applyHTML ? L.applyHTML(user, payable, { next: "checkout.html" }) : null;
     const qL = apply ? apply.q : null;

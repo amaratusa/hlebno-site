@@ -6398,3 +6398,68 @@ body.lg-theme .s2-addr-root .s2-sheet,
   opacity:0 !important;
   pointer-events:none !important;
 }
+
+/* Валидация реального адреса доставки и запрет наличных при доставке */
+.s2-addr-need{
+  margin:0;
+  padding:9px 12px;
+  border-radius:12px;
+  background:rgba(195,77,37,.16);
+  border:1px solid rgba(226,122,82,.38);
+  color:#FFB094;
+  font-size:12.5px;
+  line-height:1.35;
+}
+.s2-addr-go:disabled,
+.s2-addr-go[aria-disabled="true"]{
+  opacity:.42;
+  cursor:not-allowed;
+  pointer-events:none;
+}
+.s3-addr.is-missing{
+  border-color:rgba(226,122,82,.56) !important;
+  box-shadow:0 0 0 1px rgba(195,77,37,.28);
+}
+.s3-warn-addr{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.s3-warn-btn{
+  flex:0 0 auto;
+  padding:7px 13px;
+  border-radius:999px;
+  border:1px solid rgba(255,224,206,.32);
+  background:linear-gradient(180deg,#CF562D 0%,#B8451F 100%);
+  color:#FFF9F3;
+  font:600 12.5px/1.1 var(--font,inherit);
+  cursor:pointer;
+}
+.s3-pay-lbl{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  text-align:center;
+}
+.s3-pay-lbl b{
+  font-weight:600;
+}
+.s3-pay-note{
+  font-size:11px;
+  line-height:1.2;
+  color:rgba(244,239,230,.56);
+}
+body.lg-theme .s3-pay.is-disabled,
+body.lg-theme .s3-pay:disabled{
+  opacity:.44;
+  cursor:not-allowed;
+  border-style:dashed;
+  filter:saturate(.35);
+}
+body.lg-theme .s3-pay.is-disabled .s3-pay-ico,
+body.lg-theme .s3-pay:disabled .s3-pay-ico{
+  color:rgba(244,239,230,.48);
+}

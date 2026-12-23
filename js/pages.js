@@ -38,22 +38,24 @@
       );
     }
 
-    /* Закреплённая строка: адрес доставки (мок) и поиск по названию. Только телефон. */
-    const DEMO_ADDR = "ул. Примерная, 10, Приморский район";
+    /* Закреплённая строка: адрес доставки и поиск по названию. Только телефон. */
     function esc(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
     }
     function curAddr() {
-      const s = sessionStorage.getItem("hlebno-addr");
-      return s != null && s.trim() ? s : DEMO_ADDR;
+      try {
+        const s = sessionStorage.getItem("hlebno-addr") || localStorage.getItem("hlebno-addr");
+        if (s != null && s.trim() && !/примерная/i.test(s)) return s.trim();
+      } catch (e) { /* ignore */ }
+      return "";
     }
     function findBarHTML() {
       return (
         '<div class="m-find" data-find>' +
         '<div class="m-addr" data-addr>' +
         '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>' +
-        '<button type="button" class="m-addr-btn" data-addr-btn aria-label="Изменить адрес доставки"><span class="m-addr-k">Доставка · мок-адрес</span><span class="m-addr-v" data-addr-text>' +
-        esc(curAddr()) +
+        '<button type="button" class="m-addr-btn" data-addr-btn aria-label="Изменить адрес доставки"><span class="m-addr-k">Доставка</span><span class="m-addr-v" data-addr-text>' +
+        esc(curAddr() || "Укажите адрес") +
         '</span></button>' +
         '<input class="m-addr-in" data-addr-in type="text" autocomplete="street-address" aria-label="Адрес доставки" hidden>' +
         '<button type="button" class="m-addr-edit" data-addr-edit>Изменить</button>' +

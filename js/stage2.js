@@ -4,17 +4,10 @@
   const C = w.HlebnoCart;
   if (!H || !C) return;
 
-  const ADDR_KEY = "hlebno-addr"; /* sessionStorage: тот же ключ читает оформление заказа */
-  const ADDRS_KEY = "hlebno-addrs-v1"; /* localStorage: сохранённые адреса */
+  const ADDR_KEY = "hlebno-addr"; /* синхронизируем в localStorage и sessionStorage */
+  const ADDRS_KEY = "hlebno-addrs-v1"; /* localStorage: сохранённые адреса с координатами */
   const HIDDEN_ADDRS_KEY = "hlebno-addrs-hidden-v1"; /* localStorage: удалённые пользователем адреса */
   const HIST_KEY = "hlebno-search-hist-v1";
-  const DEMO_ADDR = "ул. Примерная, 10, Приморский район";
-  const MOCK_ADDRS = [
-    { t: "ул. Примерная, 10, Приморский район", note: "Дом, кв. 12 · мок" },
-    { t: "Комендантский пр., 25, Приморский район", note: "Работа · мок" },
-    { t: "ул. Савушкина, 112, Приморский район", note: "Мок" },
-    { t: "Невский проспект, 1", note: "Недоступен" },
-  ];
   const MOCK_HIST = ["Хлеб", "Круассан", "Фокачча", "Сыр"];
 
   const ICO = {
@@ -43,25 +36,51 @@
   function available(t) {
     return C.isPrimorsky ? C.isPrimorsky(t) : /приморск/.test(norm(t));
   }
+  function isDemoAddr(t) {
+    return /примерная/i.test(String(t || ""));
+  }
+  function isValidCoordPair(lat, lon) {
+    if (lat == null || lon == null || lat === "" || lon === "") return false;
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return false;
+    if (Math.abs(la) > 90 || Math.abs(lo) > 180) return false;
+    if (la === 0 && lo === 0) return false;
+    return true;
+  }
   function shortAddr(t) {
     return String(t || "").replace(/,?\s*Приморский район\s*$/i, "");
   }
   function curAddr() {
-    try {
-      const s = sessionStorage.getItem(ADDR_KEY);
-      if (s != null && s.trim()) return s;
-    } catch (e) { /* мок */ }
-    return DEMO_ADDR;
+    const meta = readAddrMeta();
+    if (meta && typeof meta.fullAddress === "string") {
+      const a = meta.fullAddress.trim();
+      const lonVal = meta.lon != null ? meta.lon : meta.lng;
+      if (a.length >= 4 && !isDemoAddr(a) && isValidCoordPair(meta.lat, lonVal)) return a;
+    }
+    return "";
   }
   function setAddr(t) {
-    try { sessionStorage.setItem(ADDR_KEY, t); } catch (e) { /* мок */ }
+    const val = String(t || "").trim();
+    try {
+      if (val && !isDemoAddr(val)) {
+        sessionStorage.setItem(ADDR_KEY, val);
+        localStorage.setItem(ADDR_KEY, val);
+      } else {
+        sessionStorage.removeItem(ADDR_KEY);
+        localStorage.removeItem(ADDR_KEY);
+      }
+    } catch (e) { /* ignore */ }
     paintAddr();
-    w.dispatchEvent(new CustomEvent("hlebno:addr", { detail: t }));
+    w.dispatchEvent(new CustomEvent("hlebno:addr", { detail: val }));
   }
   function paintAddr() {
     const a = curAddr();
-    document.querySelectorAll(".v-addr-a span:not(.v-addr-m)").forEach(function (el) { el.textContent = shortAddr(a); });
-    document.querySelectorAll("[data-addr-text]").forEach(function (el) { el.textContent = a; });
+    document.querySelectorAll(".v-addr-a span:not(.v-addr-m)").forEach(function (el) { el.textContent = a ? shortAddr(a) : "Укажите адрес"; });
+    document.querySelectorAll("[data-addr-text]").forEach(function (el) {
+      if (el.closest("[data-checkout]")) return;
+      el.textContent = a || "Укажите адрес";
+    });
   }
   function hiddenAddrs() {
     try {
@@ -73,37 +92,69 @@
   function setHiddenAddrs(arr) {
     lsSet(HIDDEN_ADDRS_KEY, JSON.stringify(arr));
   }
+  function normalizeSavedAddr(item) {
+    if (typeof item === "string") {
+      const t = item.trim();
+      if (!t || isDemoAddr(t)) return null;
+      return { t: t, baseAddress: t, details: "", apt: "", entrance: "", floor: "", intercom: "", lat: null, lon: null, zoneMatch: null, note: "Уточните адрес из подсказок или на карте", verified: false };
+    }
+    if (!item || typeof item !== "object") return null;
+    const t = String(item.t || item.fullAddress || "").trim();
+    if (!t || isDemoAddr(t)) return null;
+    const lonVal = item.lon != null ? item.lon : item.lng;
+    const verified = isValidCoordPair(item.lat, lonVal);
+    return {
+      t: t,
+      baseAddress: String(item.baseAddress || t).trim(),
+      details: String(item.details || ""),
+      apt: String(item.apt || ""),
+      entrance: String(item.entrance || ""),
+      floor: String(item.floor || ""),
+      intercom: String(item.intercom || ""),
+      lat: verified ? Number(item.lat) : null,
+      lon: verified ? Number(lonVal) : null,
+      zoneMatch: item.zoneMatch || null,
+      note: verified ? (item.note || "Сохранённый адрес") : "Уточните адрес из подсказок или на карте",
+      verified: verified,
+    };
+  }
   function addrList() {
     const hidden = hiddenAddrs();
-    let extra = [];
+    const list = [];
     try {
       const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
-      if (Array.isArray(v)) extra = v.filter(function (x) { return typeof x === "string" && x.trim(); });
+      if (Array.isArray(v)) {
+        v.forEach(function (raw) {
+          const item = normalizeSavedAddr(raw);
+          if (!item) return;
+          if (hidden.indexOf(norm(item.t)) >= 0) return;
+          if (!list.some(function (x) { return norm(x.t) === norm(item.t); })) list.push(item);
+        });
+      }
     } catch (e) { /* пусто */ }
-    const list = MOCK_ADDRS
-      .filter(function (x) { return hidden.indexOf(norm(x.t)) < 0; })
-      .map(function (x) { return { t: x.t, note: x.note }; });
-    extra.forEach(function (t) {
-      if (hidden.indexOf(norm(t)) >= 0) return;
-      if (!list.some(function (x) { return norm(x.t) === norm(t); })) list.push({ t: t, note: "Добавлен вами" });
-    });
-    let storedCur = "";
-    try { storedCur = (sessionStorage.getItem(ADDR_KEY) || "").trim(); } catch (e) { /* ignore */ }
-    if (storedCur && hidden.indexOf(norm(storedCur)) < 0 && !list.some(function (x) { return norm(x.t) === norm(storedCur); })) {
-      list.unshift({ t: storedCur, note: "Текущий адрес" });
+    const meta = readAddrMeta();
+    if (meta && meta.fullAddress) {
+      const curItem = normalizeSavedAddr(Object.assign({ note: "Текущий адрес" }, meta));
+      if (curItem && curItem.verified && hidden.indexOf(norm(curItem.t)) < 0 && !list.some(function (x) { return norm(x.t) === norm(curItem.t); })) {
+        list.unshift(curItem);
+      }
     }
     return list;
   }
-  function addAddr(t) {
-    const key = norm(t);
+  function addAddr(entry) {
+    const item = normalizeSavedAddr(entry);
+    if (!item || !item.verified) return;
+    const key = norm(item.t);
     const hidden = hiddenAddrs().filter(function (x) { return x !== key; });
     setHiddenAddrs(hidden);
     let extra = [];
     try {
       const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
-      if (Array.isArray(v)) extra = v;
+      if (Array.isArray(v)) extra = v.map(normalizeSavedAddr).filter(Boolean);
     } catch (e) { /* пусто */ }
-    if (!extra.some(function (x) { return norm(x) === key; }) && !MOCK_ADDRS.some(function (x) { return norm(x.t) === key; })) extra.push(t);
+    const idx = extra.findIndex(function (x) { return norm(x.t) === key; });
+    if (idx >= 0) extra[idx] = item;
+    else extra.unshift(item);
     lsSet(ADDRS_KEY, JSON.stringify(extra));
   }
   function removeAddr(t) {
@@ -112,43 +163,36 @@
     let extra = [];
     try {
       const v = JSON.parse(lsGet(ADDRS_KEY) || "[]");
-      if (Array.isArray(v)) extra = v.filter(function (x) { return typeof x === "string" && norm(x) !== key; });
+      if (Array.isArray(v)) {
+        extra = v.map(normalizeSavedAddr).filter(function (x) { return x && norm(x.t) !== key; });
+      }
     } catch (e) { /* пусто */ }
     lsSet(ADDRS_KEY, JSON.stringify(extra));
-    if (MOCK_ADDRS.some(function (x) { return norm(x.t) === key; })) {
-      const hidden = hiddenAddrs();
-      if (hidden.indexOf(key) < 0) {
-        hidden.push(key);
-        setHiddenAddrs(hidden);
-      }
-    }
     const meta = readAddrMeta();
     const wasMeta = !!(meta && norm(meta.fullAddress || meta.baseAddress) === key);
     let curSs = "";
-    try { curSs = (sessionStorage.getItem(ADDR_KEY) || "").trim(); } catch (e) { /* ignore */ }
+    try { curSs = (sessionStorage.getItem(ADDR_KEY) || localStorage.getItem(ADDR_KEY) || "").trim(); } catch (e) { /* ignore */ }
     const wasCurrent = norm(curSs || curAddr()) === key;
     if (wasCurrent || wasMeta) {
-      const rest = addrList().filter(function (x) { return x.t !== "Невский проспект, 1"; });
+      const rest = addrList().filter(function (x) { return x.verified; });
       if (rest.length) {
         saveAddrMeta({
           fullAddress: rest[0].t,
-          baseAddress: rest[0].t,
-          details: "",
-          apt: "",
-          entrance: "",
-          floor: "",
-          intercom: "",
-          lat: null,
-          lon: null,
-          zoneMatch: null,
+          baseAddress: rest[0].baseAddress,
+          details: rest[0].details,
+          apt: rest[0].apt,
+          entrance: rest[0].entrance,
+          floor: rest[0].floor,
+          intercom: rest[0].intercom,
+          lat: rest[0].lat,
+          lon: rest[0].lon,
+          zoneMatch: rest[0].zoneMatch,
           picked: true,
         });
         setAddr(rest[0].t);
       } else {
-        try { sessionStorage.removeItem(ADDR_KEY); } catch (e) { /* ignore */ }
         saveAddrMeta(null);
-        paintAddr();
-        w.dispatchEvent(new CustomEvent("hlebno:addr", { detail: "" }));
+        setAddr("");
       }
     }
   }
@@ -334,16 +378,26 @@
 
   function readAddrMeta() {
     try {
-      const raw = sessionStorage.getItem(ADDR_META_KEY);
-      return raw ? JSON.parse(raw) : null;
+      const raw = localStorage.getItem(ADDR_META_KEY) || sessionStorage.getItem(ADDR_META_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || isDemoAddr(parsed.fullAddress) || isDemoAddr(parsed.baseAddress)) return null;
+      if (!localStorage.getItem(ADDR_META_KEY)) localStorage.setItem(ADDR_META_KEY, raw);
+      return parsed;
     } catch (e) {
       return null;
     }
   }
   function saveAddrMeta(meta) {
     try {
-      if (meta) sessionStorage.setItem(ADDR_META_KEY, JSON.stringify(meta));
-      else sessionStorage.removeItem(ADDR_META_KEY);
+      if (meta) {
+        const str = JSON.stringify(meta);
+        localStorage.setItem(ADDR_META_KEY, str);
+        sessionStorage.setItem(ADDR_META_KEY, str);
+      } else {
+        localStorage.removeItem(ADDR_META_KEY);
+        sessionStorage.removeItem(ADDR_META_KEY);
+      }
     } catch (e) { /* ignore */ }
   }
   function composeDetailsFields(st) {
@@ -623,7 +677,7 @@
       return;
     }
     ul.innerHTML = list.map(function (a, i) {
-      const ok = a.t === "Невский проспект, 1" ? false : true;
+      const ok = Boolean(a.verified);
       const on = ok && norm(a.t) === cur;
       return (
         '<li class="s2-addr-item" data-addr-item="' + i + '">' +
@@ -632,10 +686,9 @@
               ICO.trash + '<span>Удалить</span>' +
             '</button>' +
             '<div class="s2-addr-fg" data-addr-fg>' +
-              '<button type="button" class="s2-addr' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '" role="radio" aria-checked="' + (on ? "true" : "false") + '"' +
-              (ok ? ' data-addr-pick="' + i + '"' : ' disabled aria-disabled="true"') + ">" +
+              '<button type="button" class="s2-addr' + (on ? " is-on" : "") + (ok ? "" : " is-off") + '" role="radio" aria-checked="' + (on ? "true" : "false") + '" data-addr-pick="' + i + '">' +
               '<span class="s2-radio" aria-hidden="true"></span><span class="s2-addr-txt"><b>' + esc(a.t) + "</b>" +
-              "<small>" + (ok ? esc(a.note) : "Недоступен · вне зоны доставки") + "</small></span></button>" +
+              "<small>" + esc(a.note) + "</small></span></button>" +
               '<button type="button" class="s2-addr-del-hover" data-addr-delete="' + i + '" aria-label="Удалить адрес" title="Удалить адрес">' + ICO.trash + "</button>" +
             "</div>" +
           "</div>" +
@@ -723,6 +776,7 @@
       locMsg.hidden = !addrState.locMessage;
       locMsg.textContent = addrState.locMessage || "";
     }
+    updateAddrConfirmUI();
   }
 
   function renderZonesOnMap(L, zones) {
@@ -866,6 +920,7 @@
       const inp = addrSheet.root.querySelector("[data-addr-in]");
       if (inp && addrState.baseAddress && !inp.value) inp.value = addrState.baseAddress;
     }
+    updateAddrConfirmUI();
   }
 
   function scheduleSuggest(rawQuery) {
@@ -901,36 +956,83 @@
             addrState.suggestions = Array.isArray(res.suggestions) ? res.suggestions : [];
           }
           renderSuggestBox();
+          updateAddrConfirmUI();
         })
         .catch(function (err) {
           if (err && err.name === "AbortError") return;
           addrState.loadingSuggest = false;
           addrState.suggestions = [];
           renderSuggestBox();
+          updateAddrConfirmUI();
         });
     }, 350);
   }
 
+  function canConfirmAddr() {
+    if (!addrSheet) return false;
+    const isMap = addrState.mode === "map";
+    const hasCoords = isValidCoordPair(addrState.lat, addrState.lon);
+    if (!hasCoords) return false;
+    if (isMap) {
+      if (addrState.loadingGeo) return false;
+      const manualIn = addrSheet.root.querySelector("[data-map-manual]");
+      const base = (manualIn && !manualIn.hidden && manualIn.value.trim()) || addrState.baseAddress;
+      if (base && isDemoAddr(base)) return false;
+      return Boolean(base || addrState.dadataConfigured === false);
+    }
+    const searchIn = addrSheet.root.querySelector("[data-addr-in]");
+    const base = (searchIn ? searchIn.value.trim() : "") || addrState.baseAddress;
+    return base.length >= 4 && !isDemoAddr(base);
+  }
+
+  function updateAddrConfirmUI(forceShowNeed) {
+    if (!addrSheet) return;
+    const ok = canConfirmAddr();
+    addrSheet.root.querySelectorAll("[data-addr-confirm]").forEach(function (btn) {
+      btn.disabled = !ok;
+      btn.setAttribute("aria-disabled", ok ? "false" : "true");
+    });
+    const needEl = addrSheet.root.querySelector("[data-addr-need]");
+    const searchIn = addrSheet.root.querySelector("[data-addr-in]");
+    if (needEl) {
+      const typed = searchIn ? searchIn.value.trim() : "";
+      const hasCoords = isValidCoordPair(addrState.lat, addrState.lon);
+      const show = Boolean(
+        addrState.mode === "input" &&
+        !hasCoords &&
+        !addrState.loadingSuggest &&
+        (typed.length > 0 || forceShowNeed)
+      );
+      needEl.hidden = !show;
+    }
+  }
+
   function confirmSelectedAddress() {
     if (!addrSheet) return;
+    if (!canConfirmAddr()) {
+      updateAddrConfirmUI(true);
+      const searchIn = addrSheet.root.querySelector("[data-addr-in]");
+      if (searchIn && addrState.mode !== "map") searchIn.focus();
+      return;
+    }
     const isMap = addrState.mode === "map";
     const manualIn = addrSheet.root.querySelector("[data-map-manual]");
     const searchIn = addrSheet.root.querySelector("[data-addr-in]");
-
 
     let base = "";
     if (isMap) {
       base = (manualIn && !manualIn.hidden && manualIn.value.trim())
         ? manualIn.value.trim()
         : (addrState.baseAddress || (searchIn ? searchIn.value.trim() : ""));
-      if (!base && addrState.lat != null && addrState.lon != null) {
-        base = "Точка на карте (" + addrState.lat.toFixed(5) + ", " + addrState.lon.toFixed(5) + ")";
+      if (!base && isValidCoordPair(addrState.lat, addrState.lon)) {
+        base = "Точка на карте (" + Number(addrState.lat).toFixed(5) + ", " + Number(addrState.lon).toFixed(5) + ")";
       }
     } else {
       base = (searchIn ? searchIn.value.trim() : "") || addrState.baseAddress;
     }
 
-    if (!base) {
+    if (!base || isDemoAddr(base) || !isValidCoordPair(addrState.lat, addrState.lon)) {
+      updateAddrConfirmUI(true);
       if (searchIn && !isMap) searchIn.focus();
       else if (manualIn && !manualIn.hidden) manualIn.focus();
       return;
@@ -939,8 +1041,7 @@
     const details = composeDetailsFields(addrState);
     addrState.details = details;
     const full = composeFullAddress(base, details);
-    addAddr(full);
-    saveAddrMeta({
+    const meta = {
       fullAddress: full,
       baseAddress: base,
       details: details,
@@ -948,11 +1049,13 @@
       entrance: addrState.entrance.trim(),
       floor: addrState.floor.trim(),
       intercom: addrState.intercom.trim(),
-      lat: addrState.lat,
-      lon: addrState.lon,
+      lat: Number(addrState.lat),
+      lon: Number(addrState.lon),
       zoneMatch: addrState.zoneMatch,
       picked: true,
-    });
+    };
+    addAddr(Object.assign({ t: full, note: "Сохранённый адрес" }, meta));
+    saveAddrMeta(meta);
     setAddr(full);
     renderAddr();
     addrSheet.close();
@@ -978,9 +1081,10 @@
                 '<button type="button" class="s2-addr-clr" data-addr-clr aria-label="Очистить" hidden>×</button>' +
               "</div>" +
               '<div class="s2-suggest-box" data-suggest-box hidden></div>' +
-              '<p class="s2-dadata-hint" data-dadata-hint hidden>Автоподсказки появятся после подключения ключа DaData — сейчас можно ввести адрес вручную или выбрать точку на карте.</p>' +
+              '<p class="s2-addr-need" data-addr-need hidden>Выберите адрес из списка или на карте</p>' +
+              '<p class="s2-dadata-hint" data-dadata-hint hidden>Автоподсказки недоступны — выберите точку на вкладке «На карте».</p>' +
               renderDetailsGridHtml("input") +
-              '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
+              '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm disabled aria-disabled="true">Привезти сюда</button>' +
               '<div class="s2-addr-sec">Сохранённые адреса</div>' +
               '<ul class="s2-addr-list" role="radiogroup" aria-label="Сохранённые адреса" data-addr-list></ul>' +
             "</div>" +
@@ -1002,7 +1106,7 @@
               '<p class="s2-map-loc-msg" data-map-loc-msg hidden></p>' +
               '<input type="text" class="s2-addr-extra" data-map-manual placeholder="Улица и дом для выбранной точки" aria-label="Улица и дом" hidden>' +
               renderDetailsGridHtml("map") +
-              '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm>Привезти сюда</button>' +
+              '<button type="button" class="s2-cta s2-addr-go" data-addr-confirm disabled aria-disabled="true">Привезти сюда</button>' +
             "</div>" +
           "</div>"
       );
@@ -1015,6 +1119,10 @@
         const val = searchIn.value;
         clrBtn.hidden = !val;
         addrState.baseAddress = val.trim();
+        addrState.lat = null;
+        addrState.lon = null;
+        addrState.zoneMatch = null;
+        updateAddrConfirmUI();
         scheduleSuggest(val);
       });
       searchIn.addEventListener("keydown", function (e) {
@@ -1051,9 +1159,13 @@
           searchIn.value = "";
           clrBtn.hidden = true;
           addrState.baseAddress = "";
+          addrState.lat = null;
+          addrState.lon = null;
+          addrState.zoneMatch = null;
           addrState.suggestions = [];
           addrState.loadingSuggest = false;
           renderSuggestBox();
+          updateAddrConfirmUI();
           searchIn.focus();
           return;
         }
@@ -1062,15 +1174,16 @@
           const item = addrState.suggestions[Number(sPick.getAttribute("data-suggest-pick"))];
           if (item) {
             addrState.baseAddress = item.title || item.value;
-            addrState.lat = item.lat;
-            addrState.lon = item.lon;
+            addrState.lat = item.lat != null ? Number(item.lat) : null;
+            addrState.lon = item.lon != null ? Number(item.lon) : null;
             addrState.zoneMatch = item.zoneMatch || null;
             addrState.suggestions = [];
             searchIn.value = addrState.baseAddress;
             clrBtn.hidden = false;
             renderSuggestBox();
-            if (mapInst && item.lat != null && item.lon != null) {
-              mapInst.setView([item.lat, item.lon], 16, { animate: false });
+            updateAddrConfirmUI();
+            if (mapInst && isValidCoordPair(addrState.lat, addrState.lon)) {
+              mapInst.setView([addrState.lat, addrState.lon], 16, { animate: false });
             }
             if (firstAptInput) firstAptInput.focus();
           }
@@ -1125,14 +1238,32 @@
         if (pick) {
           const a = addrSheet.list[Number(pick.getAttribute("data-addr-pick"))];
           if (a) {
+            if (!a.verified) {
+              addrState.baseAddress = a.baseAddress || a.t;
+              addrState.lat = null;
+              addrState.lon = null;
+              addrState.zoneMatch = null;
+              if (searchIn) {
+                searchIn.value = addrState.baseAddress;
+                clrBtn.hidden = !searchIn.value;
+                searchIn.focus();
+              }
+              updateAddrConfirmUI(true);
+              scheduleSuggest(addrState.baseAddress);
+              return;
+            }
             saveAddrMeta({
               fullAddress: a.t,
-              baseAddress: a.t,
-              details: "",
-              lat: null,
-              lon: null,
-              zoneMatch: null,
-              picked: a.t !== "Невский проспект, 1",
+              baseAddress: a.baseAddress || a.t,
+              details: a.details || "",
+              apt: a.apt || "",
+              entrance: a.entrance || "",
+              floor: a.floor || "",
+              intercom: a.intercom || "",
+              lat: a.lat,
+              lon: a.lon,
+              zoneMatch: a.zoneMatch || null,
+              picked: true,
             });
             setAddr(a.t);
           }
@@ -1171,6 +1302,9 @@
       addrState.entrance = "";
       addrState.floor = "";
       addrState.intercom = "";
+      addrState.lat = null;
+      addrState.lon = null;
+      addrState.zoneMatch = null;
     }
     if (searchIn) {
       searchIn.value = addrState.baseAddress;
@@ -1181,9 +1315,11 @@
     loadAddrConfig().then(function () {
       renderSuggestBox();
       renderMapPicked();
+      updateAddrConfirmUI();
     });
     setAddrMode("input");
     renderAddr();
+    updateAddrConfirmUI();
     addrSheet.show();
   }
 
