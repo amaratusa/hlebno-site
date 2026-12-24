@@ -7,14 +7,17 @@
    - при активации удаляются старые кэши ladno-*, новая версия сразу берёт управление. */
 "use strict";
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = "ladno-shell-" + VERSION;
 const STATIC_CACHE = "ladno-static-" + VERSION;
 const KEEP = [SHELL_CACHE, STATIC_CACHE];
 const OFFLINE_URL = "/offline.html";
+// Vercel с cleanUrls перенаправляет /offline.html → /offline, поэтому кэшируем и чистый адрес.
+const OFFLINE_CLEAN_URL = "/offline";
 
 const PRECACHE = [
   OFFLINE_URL,
+  OFFLINE_CLEAN_URL,
   "/css/site.css",
   "/fonts/Onest.ttf",
   "/manifest.webmanifest",
@@ -28,7 +31,13 @@ self.addEventListener("install", function (event) {
     caches.open(SHELL_CACHE).then(function (cache) {
       return Promise.all(PRECACHE.map(function (url) {
         return fetch(new Request(url, { cache: "reload" })).then(function (res) {
-          if (res && res.ok && !res.redirected) return cache.put(url, res);
+          if (!res || !res.ok) return;
+          if (!res.redirected) return cache.put(url, res);
+          // Редирект (cleanUrls): сохраняем полученное тело как обычный ответ без признака редиректа,
+          // иначе навигация не сможет показать его из кэша.
+          return res.blob().then(function (body) {
+            return cache.put(url, new Response(body, { status: 200, headers: { "Content-Type": res.headers.get("Content-Type") || "text/html; charset=utf-8" } }));
+          });
         }).catch(function () {});
       }));
     }).then(function () { return self.skipWaiting(); })
@@ -62,7 +71,7 @@ function cacheable(res) {
 
 async function offlineFallback() {
   const cache = await caches.open(SHELL_CACHE);
-  const hit = (await cache.match(OFFLINE_URL)) || (await caches.match(OFFLINE_URL));
+  const hit = (await cache.match(OFFLINE_URL)) || (await cache.match(OFFLINE_CLEAN_URL)) || (await caches.match(OFFLINE_URL));
   if (hit) return hit;
   return new Response(
     "<!doctype html><html lang=\"ru\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>ладно. — нет связи</title><body style=\"background:#160F0D;color:#F4EFE6;font-family:sans-serif;text-align:center;padding:40px 20px\"><h1>Нет связи с пекарней</h1><p>Проверьте интернет и обновите страницу.</p></body></html>",
