@@ -6484,7 +6484,7 @@ body.lg-theme .s3-pay:disabled .s3-pay-ico{
 
 /* ——— PWA: установка на экран «Домой», push-статус, безопасные зоны iPhone ——— */
 .hdr{padding-top:env(safe-area-inset-top,0px)}
-.drawer.dw-drawer .drawer-top{padding-top:env(safe-area-inset-top,0px);height:calc(64px + env(safe-area-inset-top,0px));box-sizing:border-box}
+/* 24.12.2026: убран второй safe-area-inset-top у .drawer-top — отступ сверху меню задаёт только .drawer.dw-drawer. */
 
 .pwa-dw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;margin:10px 0 0;padding:9px 14px;border-radius:20px;text-align:left;color:#F4EFE6;font:inherit;cursor:pointer;
   background:linear-gradient(155deg, rgba(244,239,230,.09) 0%, rgba(244,239,230,.04) 100%);
@@ -6557,3 +6557,73 @@ html.pwa-sheet-open,html.pwa-sheet-open body{overflow:hidden}
 .pwa-step-t b{font-size:15px;font-weight:600;letter-spacing:-.02em}
 .pwa-step-t span{font-size:13px;line-height:1.35;color:rgba(244,239,230,.64)}
 button.pw-row.pwa-pw-row{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0}
+
+/* ==========================================================================
+   24.12.2026 — Единый бесшовный верх: «ладно.» в меню на высоте главной,
+   скрытый скроллбар меню, тёплое боке меню на всех экранах (макет v3)
+   ========================================================================== */
+@media (max-width:768px){
+  .drawer.dw-drawer,
+  body.lg-theme .drawer.dw-drawer{padding-top:calc(2px + env(safe-area-inset-top, 0px))}
+  .drawer.dw-drawer .drawer-top{height:40px}
+}
+.drawer.dw-drawer .dw-body{scrollbar-width:none;-ms-overflow-style:none}
+.drawer.dw-drawer .dw-body::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Тёплое боке как в меню — общий верхний фон всех экранов */
+body.lg-theme::before{
+  background:
+    radial-gradient(circle at 86% 6%, rgba(195,77,37,.28) 0%, rgba(195,77,37,.08) 32%, transparent 62%),
+    radial-gradient(circle at 12% 92%, rgba(233,201,166,.08) 0%, transparent 50%),
+    #160F0D;
+}
+
+/* Шапка прозрачная и бесшовная вверху страницы */
+body.lg-theme .hdr,
+body.lg-theme.home .hdr,
+body.lg-theme.catalog .hdr,
+body.lg-theme.is-cab .hdr,
+body.lg-theme.auth-page .hdr{
+  background:transparent;
+  box-shadow:none;
+  border-bottom:0;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  transition:background-color .22s ease;
+}
+body.lg-theme.home .v-search-wrap,
+body.lg-theme.catalog .m-find{
+  background:transparent;
+  box-shadow:none;
+}
+
+/* При прокрутке — мягкий градиент с размытием без жёсткой нижней рамки */
+body.lg-theme.is-scrolled .hdr,
+body.lg-theme.home.is-scrolled .hdr,
+body.lg-theme.catalog.is-scrolled .hdr,
+body.lg-theme.is-cab.is-scrolled .hdr,
+body.lg-theme.auth-page.is-scrolled .hdr{
+  background:linear-gradient(180deg, rgba(22,15,13,.84) 0%, rgba(22,15,13,.50) 70%, rgba(22,15,13,0) 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);
+  backdrop-filter:blur(18px) saturate(1.2);
+  box-shadow:none;
+}
+/* Главная прокручивается под липкой шапкой: держим зону «ладно.» плотнее и уводим градиент
+   мягко ниже шапки (без рамки), иначе заголовки разделов наезжают на «ладно.». */
+@media (max-width:768px){
+  body.lg-theme.home.is-scrolled .hdr{
+    background:linear-gradient(180deg, #160F0D 0%, rgba(22,15,13,.97) 75%, rgba(22,15,13,.8) 100%);
+  }
+  body.lg-theme.home.is-scrolled .hdr::after{
+    content:"";
+    position:absolute;
+    left:0;right:0;top:100%;
+    height:56px;
+    pointer-events:none;
+    background:linear-gradient(180deg, rgba(22,15,13,.8) 0%, rgba(22,15,13,.36) 55%, rgba(22,15,13,0) 100%);
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+    -webkit-mask-image:linear-gradient(180deg, #000 0%, transparent 100%);
+    mask-image:linear-gradient(180deg, #000 0%, transparent 100%);
+  }
+}

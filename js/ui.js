@@ -1408,3 +1408,36 @@
   window.HlebnoQuick = { paint: paintAll };
   paintAll();
 })();
+
+/* 24.12.2026: мягкий фон шапки при прокрутке (body.is-scrolled, scrollY > 12).
+     Главная и десктоп прокручиваются окном, остальные страницы на телефоне — внутри .mob-scroll,
+     который создаётся после загрузки, поэтому scroll слушаем на document в фазе перехвата. */
+  (function headerScrolled() {
+    let raf = 0;
+    function pos() {
+      const ms = document.querySelector(".mob-scroll");
+      const wy = window.scrollY || window.pageYOffset || 0;
+      const my = ms ? ms.scrollTop : 0;
+      return Math.max(wy, my);
+    }
+    function update() {
+      raf = 0;
+      document.body.classList.toggle("is-scrolled", pos() > 12);
+    }
+    function schedule() {
+      if (raf) return;
+      raf = requestAnimationFrame(update);
+    }
+    document.addEventListener("scroll", function (e) {
+      const t = e.target;
+      if (t && t !== document && t !== window && t !== document.scrollingElement &&
+          !(t.classList && t.classList.contains("mob-scroll"))) return;
+      schedule();
+    }, { passive: true, capture: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("pageshow", schedule);
+    window.addEventListener("hlebno:navigate", schedule);
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule);
+    else schedule();
+    setTimeout(schedule, 300);
+  })();
