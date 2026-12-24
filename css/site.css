@@ -421,7 +421,9 @@ button.link:disabled{color:var(--soft);text-decoration:none;cursor:default}
 .login .demo{text-align:left}
 
 /* —— cart sheet —— */
-body.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
+/* 24.12.2026: body.lg-theme{position:relative} ниже по файлу перебивал position:fixed (та же специфичность),
+   и top:-scrollY сдвигал страницу вверх на scrollY — фон под шторкой «уезжал». Поэтому селектор с .lg-theme. */
+body.sheet-open,body.lg-theme.sheet-open{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 .sheet-root{position:fixed;inset:0;z-index:80}
 .sheet-backdrop{position:absolute;inset:0;background:rgba(17,17,17,.45);opacity:0;
   transition:opacity .4s cubic-bezier(.22,1,.36,1)}
@@ -1363,7 +1365,7 @@ html,body{overflow-x:clip}
 :root:not([data-theme="dark"]) .promo{background:var(--card)}
 
 /* ——— Редизайн, этап 2 ——— */
-body.s2-lock{overflow:hidden;position:fixed;left:0;right:0;width:100%}
+body.s2-lock,body.lg-theme.s2-lock{overflow:hidden;position:fixed;left:0;right:0;width:100%}
 body.s2-lock .mob-scroll{overflow:hidden}
 body.s2-lock .promo,body.s2-lock .cartbar,body.s2-search-open .promo,body.s2-search-open .cartbar{display:none}
 

@@ -1046,15 +1046,23 @@
     if (bd) bd.style.opacity = "";
   }
 
+  /* Липкая шапка уезжает вверх вместе с зафиксированным body (top:-scrollY) — возвращаем её на место. */
+  function pinHeader(y) {
+    const hdr = document.querySelector(".hdr");
+    if (!hdr) return;
+    hdr.style.transform = y > 0 ? "translateY(" + y + "px)" : "";
+  }
   function lockScroll() {
     unlockY = window.scrollY || window.pageYOffset || 0;
     document.body.classList.add("sheet-open");
     document.body.style.top = "-" + unlockY + "px";
+    pinHeader(unlockY);
   }
   function unlockScroll() {
     document.body.classList.remove("sheet-open");
     document.body.style.top = "";
-    window.scrollTo(0, unlockY);
+    pinHeader(0);
+    try { window.scrollTo({ top: unlockY, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, unlockY); }
   }
 
   function finishClose() {
@@ -1064,7 +1072,7 @@
     clearOffset();
     unlockScroll();
     if (prevFocus && typeof prevFocus.focus === "function") {
-      try { prevFocus.focus(); } catch (e) {}
+      try { prevFocus.focus({ preventScroll: true }); } catch (e) {}
     }
   }
 
@@ -1098,7 +1106,7 @@
     open = true;
     if (reduced.matches) {
       root.classList.add("is-open");
-      sheet.focus();
+      sheet.focus({ preventScroll: true });
       return;
     }
     root.classList.remove("is-open", "is-closing");
@@ -1107,7 +1115,7 @@
     void sheet.offsetWidth;
     requestAnimationFrame(function () {
       root.classList.add("is-open");
-      sheet.focus();
+      sheet.focus({ preventScroll: true });
     });
   }
 
@@ -1428,7 +1436,12 @@
     let raf = 0;
     function pos() {
       const ms = document.querySelector(".mob-scroll");
-      const wy = window.scrollY || window.pageYOffset || 0;
+      let wy = window.scrollY || window.pageYOffset || 0;
+      /* Пока открыта шторка, body зафиксирован и scrollY окна = 0 — берём сохранённое смещение из body.style.top. */
+      if (!wy && /\bsheet-open\b|\bs2-lock\b/.test(document.body.className)) {
+        const t = parseFloat(document.body.style.top);
+        if (t < 0) wy = -t;
+      }
       const my = ms ? ms.scrollTop : 0;
       return Math.max(wy, my);
     }

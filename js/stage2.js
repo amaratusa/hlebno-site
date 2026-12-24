@@ -211,6 +211,13 @@
     mobY = ms ? ms.scrollTop : 0;
     document.body.classList.add("s2-lock");
     document.body.style.top = "-" + lockY + "px";
+    pinHeader(lockY);
+  }
+  /* Липкая шапка уезжает вверх вместе с зафиксированным body — возвращаем её на место. */
+  function pinHeader(y) {
+    const hdr = document.querySelector(".hdr");
+    if (!hdr) return;
+    hdr.style.transform = y > 0 ? "translateY(" + y + "px)" : "";
   }
   function unlock(name) {
     if (!locks[name]) return;
@@ -219,6 +226,7 @@
     if (document.body.classList.contains("sheet-open")) return; /* шторка корзины сама вернёт прокрутку */
     document.body.classList.remove("s2-lock");
     document.body.style.top = "";
+    pinHeader(0);
     w.scrollTo(0, lockY);
     const ms = document.querySelector(".mob-scroll");
     if (ms) ms.scrollTop = mobY;
