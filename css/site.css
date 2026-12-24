@@ -6670,3 +6670,35 @@ body.lg-theme .promo[data-glass]{
   border:1px solid rgba(244,239,230,.14);
 }
 body.lg-theme .promo .promo-tag{background:#C34D25;color:#FFF9F3}
+
+/* ==========================================================================
+   24.12.2026 — iPhone 17 Pro: шапка оформления/корзины под статус-баром и «дыра» под нижней капсулой
+   ========================================================================== */
+/* Сверху: на телефоне body.s3-page .hdr{display:none} прячет .hdr с padding-top:env(safe-area-inset-top),
+   а своя шапка .s3-top (checkout, cart) отступа сверху не имела — «<» и заголовок уходили под статус-бар.
+   Делаем .s3-top липкой с отступом safe-area и подложкой, чтобы при прокрутке контент не просвечивал сверху. */
+@media (max-width:768px){
+  body.s3-profile-page main{padding-top:calc(6px + env(safe-area-inset-top,0px))}
+  body.s3-page .s3-top{
+    position:sticky;top:0;z-index:45;
+    margin:0 0 10px;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 10px 12px;
+    /* min-height:48px у .s3-top вместе с box-sizing:border-box меньше padding — кнопки вылезали вверх. */
+    min-height:calc(60px + env(safe-area-inset-top,0px));
+    background:linear-gradient(180deg,#160F0D 0%,#160F0D calc(100% - 10px),rgba(22,15,13,0) 100%);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 calc(100% - 10px),transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0%,#000 calc(100% - 10px),transparent 100%);
+  }
+  body.s3-page .s3-checkout .s3-top{margin-bottom:0}
+}
+/* Снизу: капсула .tabbar плавает над нижним краем (bottom = 10px + safe-area), и в полосе под ней
+   был виден прокручиваемый контент (карточки оплаты на checkout и т.п.). Подложка-градиент закрывает
+   зону под капсулой и мягко гасит контент вокруг неё. Ниже .s3-sticky (58) и .tabbar (60). */
+@media (max-width:768px){
+  body.lg-theme::after{
+    content:"";position:fixed;left:0;right:0;bottom:0;z-index:55;pointer-events:none;
+    height:calc(var(--tabbar-h,52px) + var(--tabbar-gap,10px) + 26px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(180deg,rgba(22,15,13,0) 0%,rgba(22,15,13,.72) 30%,rgba(22,15,13,.96) 52%,#160F0D 100%);
+  }
+}

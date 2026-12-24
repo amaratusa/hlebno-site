@@ -1028,7 +1028,7 @@
       if (i >= 0) off.splice(i, 1); else off.push(id);
       setOff(off);
       renderCart();
-      placeSticky();
+      placeSticky(); placeTop();
       return;
     }
     if (t.closest("[data-s3-all]")) {
@@ -1036,7 +1036,7 @@
       const all = lines.every(function (l) { return isSel(l.id); });
       setOff(all ? lines.map(function (l) { return l.id; }) : []);
       renderCart();
-      placeSticky();
+      placeSticky(); placeTop();
       return;
     }
     const qb = t.closest("[data-s3-q]");
@@ -1044,7 +1044,7 @@
       const parts = qb.getAttribute("data-s3-q").split(":");
       C.setQty(parts[0], Number(parts[1]));
       renderCart();
-      placeSticky();
+      placeSticky(); placeTop();
       return;
     }
     if (t.closest("[data-s3-addr]")) {
@@ -1092,12 +1092,12 @@
       o.pay = nextPay;
       changed = true;
     }
-    if (changed) { saveOpts(o); renderCheckout(); placeSticky(); return; }
+    if (changed) { saveOpts(o); renderCheckout(); placeSticky(); placeTop(); return; }
     const bn = t.closest("[data-s3-bonus]");
     if (bn && !bn.disabled) {
       if (w.HlebnoLoyalty && w.HlebnoLoyalty.setRedeemWanted) w.HlebnoLoyalty.setRedeemWanted(bn.getAttribute("data-s3-bonus") === "1");
       renderCheckout();
-      placeSticky();
+      placeSticky(); placeTop();
       return;
     }
     if (t.closest("[data-s3-paynow]")) { placeOrder(); }
@@ -1114,19 +1114,19 @@
     if (document.querySelector("[data-cart]")) {
       if (param("step") === "upsell" && document.querySelector(".s3-up")) paintUpsellSticky();
       else renderCart();
-      placeSticky();
+      placeSticky(); placeTop();
     }
   });
   w.addEventListener("hlebno:addr", function () {
-    if (document.querySelector("[data-checkout]")) { renderCheckout(); placeSticky(); }
+    if (document.querySelector("[data-checkout]")) { renderCheckout(); placeSticky(); placeTop(); }
     if (document.querySelector("[data-cabinet]")) setTimeout(renderProfile, 0);
   });
   w.addEventListener("hlebno:orders", function () {
     if (document.querySelector("[data-cabinet]")) setTimeout(renderProfile, 0);
   });
   w.addEventListener("hlebno:loyalty", function () {
-    if (document.querySelector("[data-cart]")) { renderCart(); placeSticky(); }
-    if (document.querySelector("[data-checkout]")) { renderCheckout(); placeSticky(); }
+    if (document.querySelector("[data-cart]")) { renderCart(); placeSticky(); placeTop(); }
+    if (document.querySelector("[data-checkout]")) { renderCheckout(); placeSticky(); placeTop(); }
     if (document.querySelector("[data-cabinet]")) setTimeout(renderProfile, 0);
   });
   w.addEventListener("hlebno:auth", function () {
@@ -1167,7 +1167,37 @@
     }
     if (isC) renderCart();
     if (isK) renderCheckout();
-    placeSticky();
+    placeSticky(); placeTop();
+  }
+  /* 24.12.2026: на телефоне шапка .s3-top (checkout, cart) закреплена сверху (position:sticky).
+     Внутри .s3 она «уезжала» вверх в конце прокрутки, потому что подвал .ft лежит вне .s3.
+     Переносим её прямым потомком .mob-scroll — тогда она держится до самого низа страницы. */
+  function placeTop(retried) {
+    /* Перенесённая шапка живёт вне main: при SPA-переходе, смене ширины окна .mob-scroll может исчезнуть,
+       и шапка оказывается прямо в body — поэтому ищем её везде вне main. */
+    const hostS3 = document.querySelector("main .s3");
+    const outside = Array.prototype.filter.call(document.querySelectorAll(".s3-top"), function (t) { return !t.closest("main"); });
+    const inMain = hostS3 ? hostS3.querySelector(":scope > .s3-top") : null;
+    if (!hostS3 || (!inMain && !outside.length)) {
+      outside.forEach(function (t) { t.remove(); });
+      return;
+    }
+    if (!mqNarrow.matches) {
+      if (inMain) outside.forEach(function (t) { t.remove(); });
+      else if (outside.length) { hostS3.insertBefore(outside[0], hostS3.firstChild); outside.slice(1).forEach(function (t) { t.remove(); }); }
+      return;
+    }
+    const ms = document.querySelector(".mob-scroll");
+    /* При переходе с главной .mob-scroll создаётся уже после mount() — повторяем перенос следующим тактом. */
+    if (!ms) { if (!retried) setTimeout(function () { placeTop(true); }, 0); return; }
+    if (inMain) {
+      /* После перерисовки корзины/оформления в main появляется новая шапка — старую перенесённую убираем. */
+      outside.forEach(function (t) { t.remove(); });
+      ms.insertBefore(inMain, ms.firstChild);
+    } else if (outside.length) {
+      outside.slice(1).forEach(function (t) { t.remove(); });
+      if (outside[0].parentElement !== ms) ms.insertBefore(outside[0], ms.firstChild);
+    }
   }
   if (w.HlebnoPages && w.HlebnoPages.mount && !w.HlebnoPages.__s3) {
     const orig = w.HlebnoPages.mount;
