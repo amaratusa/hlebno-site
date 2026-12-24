@@ -26,10 +26,15 @@
     "<span>Меню</span></button>";
   document.body.appendChild(tabbar);
 
-  /* Плашка с акцией над нижней капсулой (только телефон). Закрытие запоминаем в localStorage. */
+  /* Плашка с акцией (только телефон). Закрытие запоминаем в localStorage.
+     24.12.2026: плавающая плашка над нижней капсулой перекрывала карточки на главной/каталоге и цену с кнопкой
+     «В корзину» на карточке товара. Теперь это узкая полоса в потоке страницы сразу под шапкой — только на
+     главной и в каталоге; на остальных страницах (товар, инфо-страницы и т.д.) акция не показывается. */
   const PROMO_KEY = "hlebno-promo-focaccia-v1";
   /* Плашку акции не показываем в корзине, после заказа и на страницах форм/кабинета — там она мешает вводу. */
   const PROMO_HIDDEN_ON = ["cart", "checkout", "success", "register", "login", "forgot", "profile", "settings", "orders"];
+  /* Полосу акции показываем только на главной и в каталоге. */
+  const PROMO_SHOWN_ON = ["index", "catalog", "menu"];
   const promoPct = window.HLEBNO && window.HLEBNO.discount ? window.HLEBNO.discount("focaccia") : 20;
   const promo = document.createElement("div");
   promo.className = "promo";
@@ -42,6 +47,12 @@
     '<button type="button" class="promo-close" aria-label="Закрыть акцию">' +
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
   document.body.insertBefore(promo, tabbar);
+  /* Полоса акции стоит в потоке сразу после шапки (вне .mob-scroll), поэтому не перекрывает содержимое. */
+  function placePromo() {
+    const hdr = document.querySelector("header.hdr");
+    if (hdr && hdr.nextElementSibling !== promo) hdr.insertAdjacentElement("afterend", promo);
+  }
+  placePromo();
   function promoClosed() {
     try { return localStorage.getItem(PROMO_KEY) === "1"; } catch (e) { return false; }
   }
@@ -92,7 +103,8 @@
     const C = window.HlebnoCart;
     const name = pageName(location.pathname + location.search).split("?")[0];
     const empty = !C || C.count() < 1;
-    const show = empty && !promoClosed() && PROMO_HIDDEN_ON.indexOf(name) < 0;
+    const show = empty && !promoClosed() && PROMO_HIDDEN_ON.indexOf(name) < 0 && PROMO_SHOWN_ON.indexOf(name) >= 0;
+    if (show) placePromo();
     promo.hidden = !show;
     document.body.classList.toggle("has-promo", show);
     paintCartbar();

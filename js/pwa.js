@@ -67,9 +67,9 @@
       return { code: "unsupported", label: "Не поддерживается", detail: "Этот браузер не поддерживает push-уведомления." };
     }
     var p = Notification.permission;
-    if (p === "granted") return { code: "granted", label: "Разрешено", detail: "Разрешение получено. Серверная отправка push скоро — нужны VAPID-ключи в ладно. OS, поэтому уведомления пока не приходят." };
+    if (p === "granted") return { code: "granted", label: "Разрешено", detail: "Разрешение получено. Уведомления о статусе заказов скоро заработают." };
     if (p === "denied") return { code: "denied", label: "Запрещено", detail: "Уведомления запрещены в настройках браузера. Разрешить их можно только там." };
-    return { code: "default", label: "Поддерживается", detail: "Можно разрешить уведомления. Серверная отправка push скоро — нужны VAPID-ключи в ладно. OS." };
+    return { code: "default", label: "Поддерживается", detail: "Можно разрешить уведомления о статусе заказов — отправка скоро заработает." };
   }
   function requestPushPermission() {
     if (!pushSupported()) return Promise.resolve(getPushStatus());

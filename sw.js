@@ -7,7 +7,7 @@
    - при активации удаляются старые кэши ladno-*, новая версия сразу берёт управление. */
 "use strict";
 
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL_CACHE = "ladno-shell-" + VERSION;
 const STATIC_CACHE = "ladno-static-" + VERSION;
 const KEEP = [SHELL_CACHE, STATIC_CACHE];

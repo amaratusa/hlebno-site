@@ -1,0 +1,7 @@
+# Прототип/демо-стенд ладно. (hlebno-site-proto): индексация закрыта намеренно.
+# На боевом домене заменить на:
+#   User-agent: *
+#   Allow: /
+#   Sitemap: https://<боевой-домен>/sitemap.xml
+User-agent: *
+Disallow: /

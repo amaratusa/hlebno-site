@@ -1,0 +1,7 @@
+# Служебные файлы прототипа не публикуем на Vercel (в git остаются).
+serve.py
+docs/
+README.md
+__pycache__/
+*.pyc
+.git/
