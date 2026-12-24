@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Локальный сервер прототипа. Неизвестные пути отдают 404.html со статусом 404."""
 import http.server
+import mimetypes
 import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("text/javascript", ".js")
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 4173
 
 
@@ -58,6 +61,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
         return super().do_HEAD()
+
+    def end_headers(self):
+        path = self.path.split("?", 1)[0]
+        if path == "/sw.js":
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Service-Worker-Allowed", "/")
+        elif path == "/manifest.webmanifest":
+            self.send_header("Cache-Control", "public, max-age=3600")
+        super().end_headers()
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))

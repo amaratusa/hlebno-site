@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#160F0D">
+  <meta name="robots" content="noindex">
+  <title>ладно. — Нет связи</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/pwa/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/pwa/favicon-32.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <style>
+    @font-face{font-family:Onest;src:url('/fonts/Onest.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%}
+    body{
+      min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));
+      font-family:Onest,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#F4EFE6;
+      background:
+        radial-gradient(120% 70% at 50% -10%, rgba(92,62,48,.55) 0%, rgba(45,33,28,.25) 42%, rgba(22,15,13,0) 72%),
+        radial-gradient(80% 50% at 50% 110%, rgba(195,77,37,.16) 0%, rgba(22,15,13,0) 70%),
+        #160F0D;
+      -webkit-font-smoothing:antialiased;
+    }
+    .off-card{
+      width:100%;max-width:400px;padding:34px 26px 28px;border-radius:30px;text-align:center;
+      background:linear-gradient(155deg, rgba(244,239,230,.10) 0%, rgba(244,239,230,.04) 100%);
+      -webkit-backdrop-filter:blur(26px) saturate(1.2);backdrop-filter:blur(26px) saturate(1.2);
+      border:1px solid rgba(244,239,230,.13);
+      box-shadow:0 24px 50px -20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14);
+    }
+    .off-icon{width:84px;height:84px;border-radius:22px;margin:0 auto 22px;display:block;box-shadow:0 14px 30px -12px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08)}
+    .off-brand{font-size:22px;font-weight:700;letter-spacing:-.04em;margin:0 0 18px}
+    .off-brand span{color:#C34D25}
+    h1{font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.03em;margin:0 0 12px}
+    p{margin:0 0 26px;font-size:15px;line-height:1.5;color:rgba(244,239,230,.72)}
+    .off-btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:999px;border:0;
+      background:#F4EFE6;color:#2D211C;font:inherit;font-size:16px;font-weight:600;cursor:pointer;
+      box-shadow:0 10px 24px -12px rgba(0,0,0,.6);
+    }
+    .off-btn:active{transform:scale(.985)}
+    .off-btn svg{width:18px;height:18px}
+    .off-home{display:inline-block;margin-top:16px;color:rgba(244,239,230,.7);font-size:14px;text-decoration:none;border-bottom:1px solid rgba(244,239,230,.25)}
+    .off-status{margin:18px 0 0;font-size:13px;color:rgba(244,239,230,.5)}
+  </style>
+</head>
+<body>
+  <main class="off-card" role="main">
+    <img class="off-icon" src="/img/pwa/icon-192.png" width="84" height="84" alt="">
+    <p class="off-brand">ладно<span>.</span></p>
+    <h1>Нет связи с пекарней</h1>
+    <p>Похоже, интернет пропал. Корзина и заказы никуда не денутся — как только связь вернётся, всё снова заработает.</p>
+    <button class="off-btn" type="button" data-retry>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+      Попробовать снова
+    </button>
+    <a class="off-home" href="/">На главную</a>
+    <p class="off-status" data-status aria-live="polite"></p>
+  </main>
+  <script>
+    (function () {
+      var btn = document.querySelector("[data-retry]");
+      var status = document.querySelector("[data-status]");
+      btn.addEventListener("click", function () {
+        status.textContent = "Проверяем связь…";
+        location.reload();
+      });
+      window.addEventListener("online", function () {
+        status.textContent = "Связь появилась, обновляем…";
+        location.reload();
+      });
+    })();
+  </script>
+  <script src="/js/pwa.js" defer></script>
+</body>
+</html>
